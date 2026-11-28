@@ -543,7 +543,7 @@
                                                       } elseif ($prodStockCount === 0 || (!empty($stockMap[(string)$product->id]))) {
                                                           $prodStockLabel = 'Stok Habis';
                                                       } else {
-                                                          $prodStockLabel = 'Tersedia';
+                                                          $prodStockLabel = 'Manual';
                                                       }
                                                      $displayName = $product->name;
                                                      $displayName = preg_replace('/\s*\(\s*\d+\s*(?:\+\s*\d+)?\s*(?:Bonus|bonus)?\s*\)/i', '', $displayName);
@@ -612,6 +612,15 @@
                                                          <template x-if="stockMap['{{ $product->id }}']">
                                                              <span class="inline-block text-[10px] font-black text-red-600 dark:text-red-400 bg-red-100 dark:bg-red-950/80 px-2 py-0.5 rounded-md border border-red-200 dark:border-red-800/60 mt-1">Stok Habis</span>
                                                          </template>
+                                                          @if($prodStockCount !== null && $prodStockCount > 0)
+                                                          <template x-if="!stockMap['{{ $product->id }}']">
+                                                              <span class="inline-block text-[10px] font-black text-emerald-600 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-950/80 px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-800/60 mt-1">Sisa {{ $prodStockCount }}</span>
+                                                          </template>
+                                                          @elseif($prodStockCount === null)
+                                                          <template x-if="!stockMap['{{ $product->id }}']">
+                                                              <span class="inline-block text-[10px] font-black text-blue-600 dark:text-blue-400 bg-blue-100 dark:bg-blue-950/80 px-2 py-0.5 rounded-md border border-blue-200 dark:border-blue-800/60 mt-1">Manual</span>
+                                                          </template>
+                                                          @endif
                                                      </div>
                                                  </div>
                                              @endforeach
