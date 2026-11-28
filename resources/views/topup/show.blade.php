@@ -491,7 +491,7 @@
                                                          {{ $promoSettings['promo_day_title'] ?: 'Promo Spesial Hari '.$dayCheck['day_name'] }}
                                                      </h5>
                                                      <p class="text-xs text-gray-700 dark:text-gray-200 font-medium mt-0.5 leading-relaxed">
-                                                         Nikmati potongan <strong class="text-amber-500 dark:text-amber-300 font-black text-sm">{{ $promoSettings['day_promo_type'] === 'percent' ? $promoSettings['day_promo_value'].'%' : 'Rp'.number_format($promoSettings['day_promo_value'], 0, ',', '.') }}</strong> otomatis saat checkout!
+                                                         Nikmati potongan hingga <strong class="text-amber-500 dark:text-amber-300 font-black text-sm">{{ $promoSettings['day_promo_type'] === 'percent' ? $promoSettings['day_promo_value'].'%' : 'Rp'.number_format($promoSettings['day_promo_value'], 0, ',', '.') }}</strong> otomatis saat checkout!
                                                          @if($promoSettings['day_promo_min_spend'] > 0)
                                                              <span class="text-gray-500 dark:text-gray-400 text-[11px] font-normal">(*Min. belanja Rp{{ number_format($promoSettings['day_promo_min_spend'], 0, ',', '.') }})</span>
                                                          @endif
@@ -846,6 +846,12 @@
                             <div class="flex justify-between items-center py-1.5 border-b border-gray-200 dark:border-gray-700">
                                 <span class="text-gray-500 dark:text-gray-400 font-semibold">Paket:</span>
                                 <span class="font-bold text-indigo-600 dark:text-indigo-400">${productName}</span>
+                            </div>
+                            <div class="flex justify-between items-center py-1.5 border-b border-gray-200 dark:border-gray-700">
+                                <span class="text-gray-500 dark:text-gray-400 font-semibold">Sisa Produk:</span>
+                                <span class="font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+                                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Tersedia
+                                </span>
                             </div>
                             <div class="flex justify-between items-center py-1.5 border-b border-gray-200 dark:border-gray-700">
                                 <span class="text-gray-500 dark:text-gray-400 font-semibold">Metode Bayar:</span>
