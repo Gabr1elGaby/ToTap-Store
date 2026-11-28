@@ -283,6 +283,7 @@
                     zoneId: sessionStorage.getItem('totap_zone_id_{{ $game->slug }}') || '',
                     stockMap: {{ json_encode($stockMap ?? []) }},
                     queueMap: {{ json_encode($queueMap ?? []) }},
+                    stockCountMap: {{ json_encode($stockCountMap ?? []) }},
                     productPromoMap: {{ json_encode($productPromoMap) }},
                     getAvailablePromos() {
                         if (!this.selectedProduct || !this.productPromoMap[this.selectedProduct]) return [];
@@ -308,6 +309,9 @@
                                     this.stockMap = data.stock_map;
                                     if (data.queue_map) {
                                         this.queueMap = data.queue_map;
+                                    }
+                                    if (data.stock_count_map) {
+                                        this.stockCountMap = data.stock_count_map;
                                     }
                                     if (this.selectedProduct && this.stockMap[this.selectedProduct]) {
                                         this.selectedProduct = null;
@@ -553,6 +557,8 @@
                                                       data-product-price="Rp{{ number_format($prodCalc['final_amount'], 0, ',', '.') }}"
                                                       data-product-original-price="Rp{{ number_format($product->price_sell, 0, ',', '.') }}"
                                                       data-is-queue="{{ (!empty($queueMap[$product->id])) ? '1' : '0' }}"
+                                                       data-product-stock-label="{{ $prodStockLabel }}"
+                                                       data-product-stock-count="{{ $prodStockCount !== null ? $prodStockCount : '' }}"
                                                       :class="{
                                                           'border-2 border-dashed border-gray-300 dark:border-gray-700 bg-gray-100/50 dark:bg-gray-800/40 opacity-40 cursor-not-allowed select-none': stockMap['{{ $product->id }}'],
                                                           'border-2 border-indigo-500 bg-indigo-50/60 dark:bg-gray-900 shadow-lg shadow-indigo-500/20 ring-2 ring-indigo-500/50 scale-[1.02] cursor-pointer': !stockMap['{{ $product->id }}'] && selectedProduct == '{{ $product->id }}',
@@ -787,6 +793,7 @@
             const productName = prodEl ? prodEl.getAttribute('data-product-name') : 'Item Game';
             const productPrice = prodEl ? prodEl.getAttribute('data-product-price') : '';
             const productRawPrice = prodEl ? parseInt(productPrice.replace(/[^0-9]/g, '')) : 0;
+            const productStockLabel = prodEl ? (prodEl.getAttribute('data-product-stock-label') || 'Tersedia') : 'Tersedia';
 
             if (payMethodVal === 'balance' && currentUserBalance < productRawPrice) {
                 Swal.fire({
@@ -850,7 +857,7 @@
                             <div class="flex justify-between items-center py-1.5 border-b border-gray-200 dark:border-gray-700">
                                 <span class="text-gray-500 dark:text-gray-400 font-semibold">Sisa Produk:</span>
                                 <span class="font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
-                                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Tersedia
+                                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> ${productStockLabel}
                                 </span>
                             </div>
                             <div class="flex justify-between items-center py-1.5 border-b border-gray-200 dark:border-gray-700">

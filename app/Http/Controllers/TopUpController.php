@@ -280,6 +280,7 @@ class TopUpController extends Controller
 
         $stockMap = [];
         $queueMap = [];
+        $stockCountMap = [];
         foreach ($uniqueProducts as $p) {
             $modal = (float) $p->price_modal;
             $isManual = ($p->provider === 'manual') 
@@ -289,13 +290,15 @@ class TopUpController extends Controller
                 || str_contains(strtolower($game->slug ?? ''), 'youku') || str_contains(strtolower($game->name ?? ''), 'youku')
                 || str_contains(strtolower($game->slug ?? ''), 'claude') || str_contains(strtolower($game->name ?? ''), 'claude');
             $isQueue = false;
+            $stockCount = null;
 
             if ($isManual) {
                 // Untuk produk manual (ChatGPT, Youku, dll): jika statusnya 'available', pembeli langsung bisa order!
                 // Jika produk memiliki stok database yang diisi (misal Claude), cek ketersediaan stoknya.
                 $hasStockPool = $p->stocks()->exists();
                 if ($hasStockPool) {
-                    $isOutOfStock = ($p->status !== 'available' || $p->availableStocks()->count() <= 0);
+                    $stockCount = $p->availableStocks()->count();
+                    $isOutOfStock = ($p->status !== 'available' || $stockCount <= 0);
                 } else {
                     $isOutOfStock = ($p->status !== 'available');
                 }
@@ -311,6 +314,7 @@ class TopUpController extends Controller
             }
             $stockMap[(string)$p->id] = $isOutOfStock;
             $queueMap[(string)$p->id] = $isQueue;
+            $stockCountMap[(string)$p->id] = $stockCount;
         }
 
         $user = auth()->user();
@@ -324,6 +328,7 @@ class TopUpController extends Controller
             'vipBalance' => $vipBalance,
             'stockMap' => $stockMap,
             'queueMap' => $queueMap,
+            'stockCountMap' => $stockCountMap,
             'promoSettings' => $promoSettings,
             'dayCheck' => $dayCheck,
             'isFirstTime' => $isFirstTime,
@@ -452,6 +457,7 @@ class TopUpController extends Controller
             'vip_balance' => $vipBalance,
             'stock_map' => $stockMap,
             'queue_map' => $queueMap,
+            'stock_count_map' => $stockCountMap ?? [],
         ])->header('Cache-Control', 'no-store, no-cache, must-revalidate');
     }
 
