@@ -311,6 +311,11 @@ class TopUpController extends Controller
                 if ($hasBalanceThreshold && $modal > $vipBalance) {
                     $isQueue = true;
                 }
+                // Cek juga apakah ada stok pool di database (untuk produk VIP Reseller dengan stok fisik)
+                $hasStockPool = $p->stocks()->exists();
+                if ($hasStockPool) {
+                    $stockCount = $p->availableStocks()->count();
+                }
             }
             $stockMap[(string)$p->id] = $isOutOfStock;
             $queueMap[(string)$p->id] = $isQueue;
@@ -446,6 +451,11 @@ class TopUpController extends Controller
                 $isOutOfStock = ($p->status !== 'available');
                 if ($hasBalanceThreshold && $modal > $vipBalance) {
                     $isQueue = true;
+                }
+                // Cek juga apakah ada stok pool di database (untuk produk VIP Reseller dengan stok fisik)
+                $hasStockPool = $p->stocks()->exists();
+                if ($hasStockPool) {
+                    $stockCount = $p->availableStocks()->count();
                 }
             }
             $stockMap[(string)$p->id] = $isOutOfStock;
