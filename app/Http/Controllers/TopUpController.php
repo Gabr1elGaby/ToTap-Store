@@ -755,33 +755,8 @@ class TopUpController extends Controller
             // 0. KHUSUS APLIKASI PREMIUM & STREAMING:
             // Tidak perlu cek nickname / API provider sama sekali! Langsung tampilkan modal konfirmasi
             if ($isAppOrVoucher) {
-                $payMethod = $request->input('payment_method', 'qris');
-                $serviceFee = 0;
-                if ($payMethod === 'qris') {
-                    $pendingAmounts = \App\Models\Transaction::where('payment_method', 'qris')
-                        ->where('status', 'pending')
-                        ->where('created_at', '>=', now()->subMinutes(60))
-                        ->where('amount', '>=', $discountInfo['final_amount'])
-                        ->where('amount', '<=', $discountInfo['final_amount'] + 999)
-                        ->pluck('amount')
-                        ->toArray();
-
-                    $randomCandidates = range(100, 499);
-                    shuffle($randomCandidates);
-                    foreach ($randomCandidates as $candidate) {
-                        $candidateAmount = (int) $discountInfo['final_amount'] + $candidate;
-                        if (!in_array($candidateAmount, $pendingAmounts)) {
-                            $serviceFee = $candidate;
-                            break;
-                        }
-                    }
-                    if ($serviceFee === 0) {
-                        $serviceFee = rand(100, 499);
-                    }
-                }
-
-                $discountInfo['service_fee'] = $serviceFee;
-                $discountInfo['total_with_fee'] = (int)$discountInfo['final_amount'] + $serviceFee;
+                $discountInfo['service_fee'] = 0;
+                $discountInfo['total_with_fee'] = (int)$discountInfo['final_amount'];
 
                 return response()->json([
                     'result' => true,
@@ -791,33 +766,8 @@ class TopUpController extends Controller
                 ]);
             }
 
-            $payMethod = $request->input('payment_method', 'qris');
-            $serviceFee = 0;
-            if ($payMethod === 'qris') {
-                $pendingAmounts = \App\Models\Transaction::where('payment_method', 'qris')
-                    ->where('status', 'pending')
-                    ->where('created_at', '>=', now()->subMinutes(60))
-                    ->where('amount', '>=', $discountInfo['final_amount'])
-                    ->where('amount', '<=', $discountInfo['final_amount'] + 999)
-                    ->pluck('amount')
-                    ->toArray();
-
-                $randomCandidates = range(100, 499);
-                shuffle($randomCandidates);
-                foreach ($randomCandidates as $candidate) {
-                    $candidateAmount = (int) $discountInfo['final_amount'] + $candidate;
-                    if (!in_array($candidateAmount, $pendingAmounts)) {
-                        $serviceFee = $candidate;
-                        break;
-                    }
-                }
-                if ($serviceFee === 0) {
-                    $serviceFee = rand(100, 499);
-                }
-            }
-
-            $discountInfo['service_fee'] = $serviceFee;
-            $discountInfo['total_with_fee'] = (int)$discountInfo['final_amount'] + $serviceFee;
+            $discountInfo['service_fee'] = 0;
+            $discountInfo['total_with_fee'] = (int)$discountInfo['final_amount'];
 
             // 1. VALIDASI KHUSUS VALORANT: HANYA Valorant yang boleh dan wajib memakai tanda '#' (Riot ID: Username#TAG)
             if ($gameSlug === 'valorant') {

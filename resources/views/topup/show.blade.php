@@ -810,31 +810,19 @@
 
             @if($isAppCategory)
                 // KHUSUS SEMUA APLIKASI PREMIUM & STREAMING:
-                // Tidak perlu request ke backend / provider! Langsung hitung biaya layanan & tampilkan pop-up rincian harga!
-                const serviceFeeVal = (payMethodVal === 'qris') ? (Math.floor(Math.random() * 399) + 100) : 0;
+                // Tidak perlu request ke backend / provider! Langsung tampilkan pop-up konfirmasi pesanan tanpa biaya layanan
                 const serviceFeeEl = document.getElementById('service-fee-input');
                 if (serviceFeeEl) {
-                    serviceFeeEl.value = serviceFeeVal;
+                    serviceFeeEl.value = 0;
                 }
 
-                let feeHtml = '';
-                let finalTotalVal = productRawPrice + serviceFeeVal;
-
-                if (payMethodVal === 'qris' && serviceFeeVal > 0) {
-                    feeHtml = `
-                        <div class="flex justify-between items-center py-1.5 border-b border-gray-200 dark:border-gray-700 text-indigo-600 dark:text-indigo-400">
-                            <span class="font-bold flex items-center gap-1">Biaya Layanan:</span>
-                            <span class="font-black font-mono">+ Rp${Number(serviceFeeVal).toLocaleString('id-ID')}</span>
-                        </div>
-                    `;
-                }
+                let finalTotalVal = productRawPrice;
 
                 const priceBreakdownHtml = `
                     <div class="flex justify-between items-center py-1.5 border-b border-gray-200 dark:border-gray-700">
                         <span class="text-gray-500 dark:text-gray-400 font-semibold">Harga Produk:</span>
                         <span class="font-bold text-gray-900 dark:text-white font-mono">Rp${Number(productRawPrice).toLocaleString('id-ID')}</span>
                     </div>
-                    ${feeHtml}
                     <div class="flex justify-between items-center pt-2">
                         <span class="text-gray-900 dark:text-white font-black text-sm">Total Pembayaran:</span>
                         <span class="font-black text-base text-emerald-600 dark:text-emerald-400 font-mono">Rp${Number(finalTotalVal).toLocaleString('id-ID')}</span>
@@ -953,17 +941,7 @@
 
                     const payMethodDisplay = payMethodVal === 'balance' ? 'Saldo Akun (Dompet Web)' : 'QRIS All Payment';
 
-                    let feeHtml = '';
-                    let finalTotalVal = data.discount_info ? (data.discount_info.total_with_fee || data.discount_info.final_amount) : productRawPrice;
-
-                    if (payMethodVal === 'qris' && data.discount_info && data.discount_info.service_fee > 0) {
-                        feeHtml = `
-                            <div class="flex justify-between items-center py-1.5 border-b border-gray-200 dark:border-gray-700 text-indigo-600 dark:text-indigo-400">
-                                <span class="font-bold flex items-center gap-1">Biaya Layanan:</span>
-                                <span class="font-black font-mono">+ Rp${Number(data.discount_info.service_fee).toLocaleString('id-ID')}</span>
-                            </div>
-                        `;
-                    }
+                    let finalTotalVal = data.discount_info ? (data.discount_info.final_amount || productRawPrice) : productRawPrice;
 
                     let priceBreakdownHtml = '';
                     if (data.discount_info && data.discount_info.has_discount) {
@@ -976,7 +954,6 @@
                                 <span class="font-bold flex items-center gap-1">🎁 ${data.discount_info.promo_title}:</span>
                                 <span class="font-black font-mono">- Rp${Number(data.discount_info.discount_amount).toLocaleString('id-ID')}</span>
                             </div>
-                            ${feeHtml}
                             <div class="flex justify-between items-center pt-2">
                                 <span class="text-gray-900 dark:text-white font-black text-sm">Total Pembayaran:</span>
                                 <span class="font-black text-base text-emerald-600 dark:text-emerald-400 font-mono">Rp${Number(finalTotalVal).toLocaleString('id-ID')}</span>
@@ -989,7 +966,6 @@
                                 <span class="text-gray-500 dark:text-gray-400 font-semibold">Harga Produk:</span>
                                 <span class="font-bold text-gray-900 dark:text-white font-mono">Rp${Number(basePriceVal).toLocaleString('id-ID')}</span>
                             </div>
-                            ${feeHtml}
                             <div class="flex justify-between items-center pt-2">
                                 <span class="text-gray-900 dark:text-white font-black text-sm">Total Pembayaran:</span>
                                 <span class="font-black text-base text-emerald-600 dark:text-emerald-400 font-mono">Rp${Number(finalTotalVal).toLocaleString('id-ID')}</span>
