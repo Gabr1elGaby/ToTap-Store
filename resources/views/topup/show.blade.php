@@ -537,6 +537,14 @@
                                                          'has_discount' => false,
                                                          'default_final_amount' => $product->price_sell,
                                                      ];
+                                                      $prodStockCount = $stockCountMap[(string)$product->id] ?? null;
+                                                      if ($prodStockCount !== null && $prodStockCount > 0) {
+                                                          $prodStockLabel = $prodStockCount . ' Tersedia';
+                                                      } elseif ($prodStockCount === 0 || (!empty($stockMap[(string)$product->id]))) {
+                                                          $prodStockLabel = 'Stok Habis';
+                                                      } else {
+                                                          $prodStockLabel = 'Tersedia';
+                                                      }
                                                      $displayName = $product->name;
                                                      $displayName = preg_replace('/\s*\(\s*\d+\s*(?:\+\s*\d+)?\s*(?:Bonus|bonus)?\s*\)/i', '', $displayName);
                                                      if (preg_match('/(?:Mobile Legends|Free Fire)\s*-\s*(\d+)\s*Diamonds?\s*\+\s*(\d+)\s*Bonus/i', $displayName, $m)) {
