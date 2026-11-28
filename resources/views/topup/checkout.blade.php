@@ -420,14 +420,6 @@
                         </div>
                     </div>
 
-                    @if(!empty($paymentData['checkout_url']))
-                    <div class="mb-4">
-                        <a href="{{ $paymentData['checkout_url'] }}" target="_blank" class="inline-flex items-center gap-2 px-4 py-2 bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 rounded-xl text-xs font-bold transition">
-                            <i class="fas fa-external-link-alt"></i> Buka Halaman Pembayaran Fintar
-                        </a>
-                    </div>
-                    @endif
-
                     <!-- Supported E-Wallets -->
                     <div class="flex flex-wrap items-center justify-center gap-2 mb-6">
                         <span class="px-2.5 py-1 bg-gray-200 dark:bg-gray-800 text-xs font-bold text-gray-700 dark:text-gray-300 rounded-lg">GoPay</span>
