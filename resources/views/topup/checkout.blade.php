@@ -405,15 +405,28 @@
                     <!-- QR Box -->
                     <div class="inline-block p-4 bg-white rounded-2xl shadow-md border-2 border-gray-200 dark:border-gray-600 mb-4">
                         @php
-                            $dynamicQris = \App\Helpers\QrisHelper::getDynamicQrisForAmount((int) $transaction->amount);
-                            $qrSrc = 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=' . urlencode($dynamicQris);
+                            $qrString = $paymentData['qr_string'] ?? null;
+                            if (!empty($qrString)) {
+                                $qrSrc = 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=' . urlencode($qrString);
+                            } else {
+                                $dynamicQris = \App\Helpers\QrisHelper::getDynamicQrisForAmount((int) $transaction->amount);
+                                $qrSrc = 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=' . urlencode($dynamicQris);
+                            }
                         @endphp
                         <img src="{{ $qrSrc }}" alt="QRIS Dinamis ToTap Store" class="w-56 h-56 mx-auto rounded-lg">
                         <div class="mt-3 text-center space-y-0.5">
-                            <span class="text-xs font-black text-gray-900 block">TOTAP STORE, GAMING</span>
-                            <span class="text-[11px] font-mono text-gray-600 block">NMID: ID1026577601523</span>
+                            <span class="text-xs font-black text-gray-900 block">TOTAP STORE</span>
+                            <span class="text-[11px] font-mono text-gray-600 block">QRIS Dinamis Otomatis</span>
                         </div>
                     </div>
+
+                    @if(!empty($paymentData['checkout_url']))
+                    <div class="mb-4">
+                        <a href="{{ $paymentData['checkout_url'] }}" target="_blank" class="inline-flex items-center gap-2 px-4 py-2 bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 rounded-xl text-xs font-bold transition">
+                            <i class="fas fa-external-link-alt"></i> Buka Halaman Pembayaran Fintar
+                        </a>
+                    </div>
+                    @endif
 
                     <!-- Supported E-Wallets -->
                     <div class="flex flex-wrap items-center justify-center gap-2 mb-6">

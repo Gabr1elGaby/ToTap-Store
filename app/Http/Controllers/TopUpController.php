@@ -662,36 +662,47 @@ class TopUpController extends Controller
         }
         }
 
-        // JIKA PEMBAYARAN QRIS (DENGAN BIAYA LAYANAN / KODE UNIK VERIFIKASI OTOMATIS GOPAY/QRIS)
-        // Cari kode unik (100 - 499) yang belum digunakan oleh transaksi pending dalam 60 menit terakhir
-        $pendingAmounts = \App\Models\Transaction::where('payment_method', 'qris')
-            ->where('status', 'pending')
-            ->where('created_at', '>=', now()->subMinutes(60))
-            ->where('amount', '>=', $finalAmount)
-            ->where('amount', '<=', $finalAmount + 999)
-            ->pluck('amount')
-            ->toArray();
+        // JIKA PEMBAYARAN QRIS VIA FINTAR PAYMENT GATEWAY
+        $totalPayAmount = (int) $finalAmount;
 
-        $requestedFee = (int) $request->input('service_fee', 0);
-        if ($requestedFee >= 1 && $requestedFee <= 499 && !in_array((int)$finalAmount + $requestedFee, $pendingAmounts)) {
-            $uniqueCode = $requestedFee;
+        $custName = auth()->check() ? auth()->user()->name : ($playerId ?: 'Pelanggan ToTap');
+        $custEmail = auth()->check() ? auth()->user()->email : (filter_var($playerId, FILTER_VALIDATE_EMAIL) ? $playerId : 'customer@totapstore.com');
+        $productTitle = ($game->name ?? 'Game') . ' - ' . ($product->name ?? 'Top Up');
+
+        $fintar = app(\App\Services\FintarService::class);
+        $fintarRes = $fintar->createTransaction([
+            'external_id'    => $orderId,
+            'amount'         => $totalPayAmount,
+            'product_name'   => $productTitle,
+            'customer_name'  => $custName,
+            'customer_email' => $custEmail,
+            'return_url'     => 'https://totapstore.com/topup/checkout/' . $orderId,
+        ]);
+
+        if (!empty($fintarRes['success'])) {
+            $snapData = json_encode([
+                'type'         => 'dynamic_qris',
+                'gateway'      => 'fintar',
+                'fintar_id'    => $fintarRes['id'] ?? null,
+                'method'       => 'qris',
+                'base_amount'  => (int) $finalAmount,
+                'unique_code'  => 0,
+                'amount'       => (int) $totalPayAmount,
+                'qr_string'    => $fintarRes['qr_string'] ?? null,
+                'qr_url'       => $fintarRes['qr_url'] ?? null,
+                'checkout_url' => $fintarRes['checkout_url'] ?? null,
+            ]);
         } else {
-            $randomCandidates = range(100, 499);
-            shuffle($randomCandidates);
-            $uniqueCode = 0;
-            foreach ($randomCandidates as $candidate) {
-                $candidateAmount = (int) $finalAmount + $candidate;
-                if (!in_array($candidateAmount, $pendingAmounts)) {
-                    $uniqueCode = $candidate;
-                    break;
-                }
-            }
-            if ($uniqueCode === 0) {
-                $uniqueCode = rand(100, 499);
-            }
+            \Illuminate\Support\Facades\Log::warning('Fintar transaction creation failed, fallback to static QRIS: ' . ($fintarRes['message'] ?? ''));
+            $snapData = json_encode([
+                'type'        => 'manual_qris',
+                'gateway'     => 'manual',
+                'method'      => 'qris',
+                'base_amount' => (int) $finalAmount,
+                'unique_code' => 0,
+                'amount'      => (int) $totalPayAmount,
+            ]);
         }
-
-        $totalPayAmount = (int) $finalAmount + $uniqueCode;
 
         $transaction = \App\Models\Transaction::create([
             'id' => $orderId,
@@ -706,19 +717,6 @@ class TopUpController extends Controller
             'promo_title' => $promoTitle,
             'payment_method' => 'qris',
             'status' => 'pending',
-        ]);
-        
-        // Set snap_token for Manual QRIS & WhatsApp Flow
-        $snapData = json_encode([
-            'type'        => 'manual_qris',
-            'gateway'     => 'manual',
-            'method'      => 'qris',
-            'base_amount' => (int) $finalAmount,
-            'unique_code' => $uniqueCode,
-            'amount'      => (int) $totalPayAmount,
-        ]);
-
-        $transaction->update([
             'snap_token' => $snapData,
         ]);
 

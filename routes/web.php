@@ -182,6 +182,7 @@ Route::get('/api/system-status', function () {
 
 Route::match(['get', 'post'], '/api/tripay/callback', [\App\Http\Controllers\Api\TripayCallbackController::class, 'handle'])->name('tripay.callback');
 Route::match(['get', 'post'], '/api/duitku/callback', [\App\Http\Controllers\Api\DuitkuCallbackController::class, 'handle'])->name('duitku.callback');
+Route::match(['get', 'post'], '/api/webhook/fintar', [\App\Http\Controllers\Api\FintarWebhookController::class, 'handle'])->name('fintar.webhook.web');
 Route::get('/api/cron/sync-all', [\App\Http\Controllers\Admin\GameProductController::class, 'cronSyncAll'])->name('cron.sync-all');
 Route::get('/topup-status/{slug}', [\App\Http\Controllers\TopUpController::class, 'stockStatus'])->name('topup.stock-status');
 Route::get('/topup', [\App\Http\Controllers\TopUpController::class, 'index'])->name('topup.index');

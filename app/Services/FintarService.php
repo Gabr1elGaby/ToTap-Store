@@ -1,0 +1,172 @@
+<?php
+
+namespace App\Services;
+
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+
+class FintarService
+{
+    protected string $apiKey;
+    protected string $webhookSecret;
+    protected string $baseUrl;
+
+    public function __construct()
+    {
+        $this->apiKey = config('services.fintar.api_key', env('FINTAR_API_KEY', 'ft_live_kqr3Cwzmp60DXoX_4CTrA4qWW5mhmlZbzBD3y-SIE3A'));
+        $this->webhookSecret = config('services.fintar.webhook_secret', env('FINTAR_WEBHOOK_SECRET', 'whsec_geCuVM4rAzPzyx2-0SOgHrD8f81yrxbElDybggMJDx0'));
+        $this->baseUrl = config('services.fintar.base_url', env('FINTAR_BASE_URL', 'https://api.fintar.id/v1'));
+    }
+
+    /**
+     * Buat transaksi QRIS Dinamis di Fintar.
+     */
+    public function createTransaction(array $params): array
+    {
+        $orderId = (string) ($params['external_id'] ?? ('TRX-' . time()));
+        $amount = (int) ($params['amount'] ?? 0);
+        $productName = substr((string) ($params['product_name'] ?? 'Top Up Produk Digital'), 0, 100);
+        $customerName = substr((string) ($params['customer_name'] ?? 'Pelanggan ToTap'), 0, 50);
+        $customerEmail = filter_var($params['customer_email'] ?? '', FILTER_VALIDATE_EMAIL) ? $params['customer_email'] : 'customer@totapstore.com';
+        $returnUrl = $params['return_url'] ?? ('https://totapstore.com/topup/checkout/' . $orderId);
+        if (!str_starts_with($returnUrl, 'https://')) {
+            $returnUrl = preg_replace('/^http:\/\//i', 'https://', $returnUrl);
+            if (!str_starts_with($returnUrl, 'https://')) {
+                $returnUrl = 'https://totapstore.com/topup/checkout/' . $orderId;
+            }
+        }
+
+        $payload = [
+            'order_items' => [
+                [
+                    'name'     => $productName,
+                    'price'    => $amount,
+                    'quantity' => 1,
+                ]
+            ],
+            'external_id' => $orderId,
+            'return_url'  => $returnUrl,
+            'customer'    => [
+                'name'  => $customerName,
+                'email' => $customerEmail,
+            ],
+        ];
+
+        try {
+            $response = Http::withoutVerifying()
+                ->withHeaders([
+                    'Authorization'   => 'Bearer ' . $this->apiKey,
+                    'Content-Type'    => 'application/json',
+                    'Idempotency-Key' => 'fintar_' . md5($orderId . '_' . $amount),
+                ])
+                ->post("{$this->baseUrl}/transactions", $payload);
+
+            $result = $response->json();
+            $statusCode = $response->status();
+
+            if ($statusCode >= 200 && $statusCode < 300 && isset($result['id'])) {
+                $qrString = $result['payment']['qr_string'] ?? null;
+                $checkoutUrl = $result['checkout_url'] ?? null;
+                $qrUrl = $qrString ? 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=' . urlencode($qrString) : null;
+
+                return [
+                    'success'      => true,
+                    'id'           => $result['id'],
+                    'status'       => $result['status'] ?? 'pending',
+                    'amount'       => $result['amount'] ?? $amount,
+                    'qr_string'    => $qrString,
+                    'qr_url'       => $qrUrl,
+                    'checkout_url' => $checkoutUrl,
+                    'raw'          => $result,
+                ];
+            }
+
+            Log::error('Fintar createTransaction failed: ' . json_encode($result));
+            return [
+                'success' => false,
+                'message' => $result['message'] ?? 'Gagal membuat transaksi di Fintar',
+                'raw'     => $result,
+            ];
+        } catch (\Throwable $e) {
+            Log::error('Fintar createTransaction Exception: ' . $e->getMessage());
+            return [
+                'success' => false,
+                'message' => $e->getMessage(),
+            ];
+        }
+    }
+
+    /**
+     * Cek status transaksi langsung ke API Fintar.
+     */
+    public function checkTransaction(string $transactionId): array
+    {
+        try {
+            $response = Http::withoutVerifying()
+                ->withHeaders([
+                    'Authorization' => 'Bearer ' . $this->apiKey,
+                    'Content-Type'  => 'application/json',
+                ])
+                ->get("{$this->baseUrl}/transactions/{$transactionId}");
+
+            $result = $response->json();
+            $statusCode = $response->status();
+
+            if ($statusCode >= 200 && $statusCode < 300) {
+                $status = strtolower($result['status'] ?? 'pending');
+                $isPaid = in_array($status, ['paid', 'succeeded', 'success']);
+
+                return [
+                    'success' => true,
+                    'is_paid' => $isPaid,
+                    'status'  => $status,
+                    'data'    => $result,
+                ];
+            }
+
+            return [
+                'success' => false,
+                'is_paid' => false,
+                'status'  => 'unknown',
+                'raw'     => $result,
+            ];
+        } catch (\Throwable $e) {
+            Log::error('Fintar checkTransaction Exception: ' . $e->getMessage());
+            return [
+                'success' => false,
+                'is_paid' => false,
+                'message' => $e->getMessage(),
+            ];
+        }
+    }
+
+    /**
+     * Verifikasi Signature Webhook HMAC-SHA256 dari Fintar.
+     */
+    public function verifyWebhookSignature(string $rawBody, ?string $signatureHeader): bool
+    {
+        if (empty($signatureHeader) || empty($this->webhookSecret)) {
+            return false;
+        }
+
+        // Fintar format bisa 't=...,v1=...' atau raw hex signature
+        if (str_contains($signatureHeader, 'v1=')) {
+            preg_match('/t=([0-9]+)/', $signatureHeader, $mTime);
+            preg_match('/v1=([a-zA-Z0-9]+)/', $signatureHeader, $mSig);
+
+            $timestamp = $mTime[1] ?? '';
+            $actualSignature = $mSig[1] ?? '';
+
+            if (empty($timestamp) || empty($actualSignature)) {
+                return false;
+            }
+
+            $expected = hash_hmac('sha256', "{$timestamp}.{$rawBody}", $this->webhookSecret);
+            return hash_equals($expected, $actualSignature);
+        }
+
+        // Simple raw HMAC-SHA256
+        $expected = hash_hmac('sha256', $rawBody, $this->webhookSecret);
+        return hash_equals($expected, $signatureHeader);
+    }
+}

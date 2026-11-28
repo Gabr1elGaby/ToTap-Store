@@ -14,9 +14,7 @@ class TopUpPaymentController extends Controller
     public function show($id)
     {
         $transaction = Transaction::with(['game', 'gameProduct'])
-            ->where(function ($q) use ($id) {
-                $q->where('id', $id)->orWhere('invoice_number', $id);
-            })
+            ->where('id', $id)
             ->firstOrFail();
 
         // Jika produk manual: hanya alokasikan stok jika statusnya SUDAH DIBAYAR/LUNAS (processing/paid)
@@ -44,9 +42,7 @@ class TopUpPaymentController extends Controller
     public function verify($id)
     {
         $transaction = Transaction::with(['game', 'gameProduct'])
-            ->where(function ($q) use ($id) {
-                $q->where('id', $id)->orWhere('invoice_number', $id);
-            })
+            ->where('id', $id)
             ->firstOrFail();
         $paymentData = json_decode($transaction->snap_token, true);
 
@@ -59,6 +55,62 @@ class TopUpPaymentController extends Controller
                 }
             }
             return response()->json(['success' => true, 'status' => $transaction->status, 'message' => 'Pembayaran Berhasil!']);
+        }
+
+        // 0. Verifikasi via Fintar Payment Gateway
+        $fintarId = $paymentData['fintar_id'] ?? null;
+        if (($paymentData['gateway'] ?? '') === 'fintar' || !empty($fintarId)) {
+            $fintar = app(\App\Services\FintarService::class);
+            $checkRes = $fintar->checkTransaction($fintarId ?: $transaction->id);
+
+            if (!empty($checkRes['is_paid'])) {
+                $transaction->update([
+                    'status' => 'processing',
+                ]);
+
+                // Eksekusi otomatis ke VIP Reseller / Fulfill Manual Stok
+                try {
+                    $product = $transaction->gameProduct ?? $transaction->product;
+                    $game = $transaction->game;
+                    if ($product) {
+                        if ($product->provider === 'manual' || ($game && $game->category === 'manual')) {
+                            \App\Models\GameProductStock::fulfillManualStock($transaction);
+                        } else {
+                            $vipService = app(VipResellerService::class);
+                            if (method_exists($vipService, 'order')) {
+                                $orderRes = $vipService->order(
+                                    $product->product_code,
+                                    $transaction->target_field_1,
+                                    $transaction->target_field_2,
+                                    $transaction->id
+                                );
+                            } else {
+                                $orderRes = $vipService->createOrder(
+                                    $product->product_code,
+                                    $transaction->target_field_1,
+                                    $transaction->target_field_2 ?? ''
+                                );
+                            }
+
+                            if (isset($orderRes['result']) && $orderRes['result'] === true) {
+                                $pData = $orderRes['data'] ?? [];
+                                $trxId = $pData['trxid'] ?? ($pData['id'] ?? null);
+                                $sn = VipResellerService::extractSnFromData($pData);
+                                $transaction->update([
+                                    'status'          => 'success',
+                                    'provider_trx_id' => $trxId,
+                                    'provider_sn'     => $sn,
+                                ]);
+                            }
+                        }
+                    }
+                    \App\Services\NotificationService::sendAdminPaymentReceivedNotification($transaction->fresh(), 'transaction');
+                } catch (\Throwable $e) {
+                    Log::error('Fintar Verify Auto-Fulfillment Error: ' . $e->getMessage());
+                }
+
+                return response()->json(['success' => true, 'status' => 'processing', 'message' => 'Pembayaran Berhasil & Pesanan Sedang Diproses!']);
+            }
         }
 
         // 1. Verifikasi via Duitku

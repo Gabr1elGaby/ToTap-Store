@@ -28,6 +28,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'api/callback/*',
             'api/tripay/*',
             'api/duitku/*',
+            'api/webhook/*',
+            'api/webhook/fintar',
             'cv/preview/*',
             'topup/*/check-nickname',
             'topup/*/process',

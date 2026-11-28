@@ -69,6 +69,12 @@ return [
         'webhook_secret' => env('GOPAY_WEBHOOK_SECRET', 'G4b-4M3l_T0T4p'),
     ],
 
+    'fintar' => [
+        'api_key' => env('FINTAR_API_KEY', 'ft_live_kqr3Cwzmp60DXoX_4CTrA4qWW5mhmlZbzBD3y-SIE3A'),
+        'webhook_secret' => env('FINTAR_WEBHOOK_SECRET', 'whsec_geCuVM4rAzPzyx2-0SOgHrD8f81yrxbElDybggMJDx0'),
+        'base_url' => env('FINTAR_BASE_URL', 'https://api.fintar.id/v1'),
+    ],
+
     'google' => [
         'client_id'     => env('GOOGLE_CLIENT_ID', '741753420595-5srp3jlkhoh4lqr7ao775j4ssuac7ge3.apps.googleusercontent.com'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
