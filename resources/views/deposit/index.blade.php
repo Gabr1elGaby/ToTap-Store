@@ -115,6 +115,11 @@
                             </div>
                         </div>
 
+                        <p class="text-[11px] text-gray-500 dark:text-gray-400 font-medium flex items-center gap-1.5">
+                            <i class="fas fa-info-circle text-indigo-400"></i>
+                            Pembayaran QRIS dikenakan biaya 0,7% + Rp250 yang ditambahkan pada total bayar. Saldo yang masuk tetap sesuai nominal yang kamu pilih.
+                        </p>
+
                         <!-- Tombol Submit -->
                         <button type="submit" 
                                 style="background-color: #10b981; color: #022c22;"

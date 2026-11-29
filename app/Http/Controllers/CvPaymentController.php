@@ -27,8 +27,13 @@ class CvPaymentController extends Controller
 
         $qrString = null;
 
+        // Biaya QRIS Fintar dibebankan ke pembeli (gross up).
+        $qrisFeeCalc = \App\Helpers\QrisFeeHelper::grossUp((int) $cv->price);
+        $qrisFee = $qrisFeeCalc['fee'];
+        $payTotal = $qrisFeeCalc['total'];
+
         if (($cv->status ?? 'PENDING') !== 'PAID') {
-            $cacheKey = 'cv_fintar_qr_' . $cv->id;
+            $cacheKey = 'cv_fintar_qr_v2_' . $cv->id;
             $cached = \Illuminate\Support\Facades\Cache::get($cacheKey);
 
             if (!empty($cached['qr_string'])) {
@@ -37,7 +42,7 @@ class CvPaymentController extends Controller
                 // Satu-satunya gateway QRIS adalah Fintar.
                 $fintarRes = app(\App\Services\FintarService::class)->createTransaction([
                     'external_id'    => 'CV-' . $cv->id,
-                    'amount'         => (int) $cv->price,
+                    'amount'         => $payTotal,
                     'product_name'   => 'CV ATS - ' . ($cv->template_name ?? 'Template CV'),
                     'customer_name'  => $cv->name ?? 'Pelanggan ToTap',
                     'customer_email' => $cv->email ?? 'customer@totapstore.com',
@@ -56,7 +61,7 @@ class CvPaymentController extends Controller
             }
         }
 
-        return view('checkout.cv', compact('cv', 'qrString'));
+        return view('checkout.cv', compact('cv', 'qrString', 'qrisFee', 'payTotal'));
     }
 
     public function statusApi($token)
@@ -72,7 +77,7 @@ class CvPaymentController extends Controller
 
         // Jika webhook belum sampai, verifikasi langsung ke Fintar.
         if ($cv->status !== 'PAID') {
-            $cached = \Illuminate\Support\Facades\Cache::get('cv_fintar_qr_' . $cv->id);
+            $cached = \Illuminate\Support\Facades\Cache::get('cv_fintar_qr_v2_' . $cv->id);
             if (!empty($cached['fintar_id'])) {
                 $check = app(\App\Services\FintarService::class)->checkTransaction($cached['fintar_id']);
                 if (!empty($check['is_paid'])) {

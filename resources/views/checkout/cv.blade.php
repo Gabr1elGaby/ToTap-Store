@@ -119,12 +119,12 @@
                             <span class="font-bold text-slate-900 dark:text-white text-sm">Rp{{ number_format($cv->price, 0, ',', '.') }}</span>
                         </div>
                         <div class="flex items-center justify-between py-2.5 text-xs text-slate-500 dark:text-slate-400">
-                            <span>Biaya Layanan & Gateway</span>
-                            <span class="text-emerald-600 dark:text-emerald-400 font-bold">GRATIS (Rp0)</span>
+                            <span>Biaya QRIS</span>
+                            <span class="font-bold">Rp{{ number_format($qrisFee, 0, ',', '.') }}</span>
                         </div>
                         <div class="flex items-center justify-between pt-4 mt-2 border-t border-slate-200 dark:border-slate-700">
                             <span class="text-base font-extrabold text-slate-900 dark:text-white">Total Tagihan</span>
-                            <span class="text-2xl font-black text-blue-600 dark:text-blue-400">Rp{{ number_format($cv->price, 0, ',', '.') }}</span>
+                            <span class="text-2xl font-black text-blue-600 dark:text-blue-400">Rp{{ number_format($payTotal, 0, ',', '.') }}</span>
                         </div>
                     </div>
                 </div>
@@ -274,7 +274,7 @@
                     <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-5">
                         Scan menggunakan M-Banking / E-Wallet apa pun. <br>
                         <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-bold rounded-full mt-2 text-xs border border-emerald-200 dark:border-emerald-800">
-                            ⚡ Nominal Terisi Otomatis: Rp{{ number_format($cv->price, 0, ',', '.') }}
+                            ⚡ Nominal Terisi Otomatis: Rp{{ number_format($payTotal, 0, ',', '.') }}
                         </span>
                     </p>
 
@@ -317,7 +317,7 @@
                                . "• No. Invoice: " . $invNo . "\n"
                                . "• Nama Pemesan: " . $cv->name . "\n"
                                . "• Template: " . ($cv->template_name ?? 'CV') . "\n"
-                               . "• Total Tagihan: Rp " . number_format($cv->price, 0, ',', '.') . "\n\n"
+                               . "• Total Tagihan: Rp " . number_format($payTotal, 0, ',', '.') . "\n\n"
                                . "Berikut saya kirimkan bukti transfernya. Mohon bantu di-ACC ya min agar link download PDF aktif. Terima kasih!";
                         $waUrl = "https://wa.me/{$adminWa}?text=" . urlencode($waMsg);
                     @endphp

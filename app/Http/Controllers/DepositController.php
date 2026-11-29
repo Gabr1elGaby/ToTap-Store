@@ -37,11 +37,16 @@ class DepositController extends Controller
         $user = Auth::user();
 
         // Satu-satunya gateway QRIS adalah Fintar: buat transaksi QRIS
-        // dinamis di Fintar dengan nominal pas (tanpa kode unik).
+        // dinamis di Fintar. Biaya QRIS dibebankan ke pembeli (gross up):
+        // pembeli membayar nominal + biaya, saldo yang masuk tetap nominal.
+        $qrisFeeCalc = \App\Helpers\QrisFeeHelper::grossUp($amount);
+        $qrisFee = $qrisFeeCalc['fee'];
+        $payAmount = $qrisFeeCalc['total'];
+
         $fintar = app(FintarService::class);
         $fintarRes = $fintar->createTransaction([
             'external_id'    => $invoiceId,
-            'amount'         => $amount,
+            'amount'         => $payAmount,
             'product_name'   => 'Isi Saldo Akun ToTap Store',
             'customer_name'  => $user->name ?? 'Pelanggan ToTap',
             'customer_email' => $user->email ?? 'customer@totapstore.com',
@@ -68,8 +73,9 @@ class DepositController extends Controller
                 'qr_url'       => $fintarRes['qr_url'] ?? null,
                 'checkout_url' => $fintarRes['checkout_url'] ?? null,
                 'base_amount'  => $amount,
+                'qris_fee'     => $qrisFee,
                 'unique_code'  => 0,
-                'amount'       => $amount,
+                'amount'       => $payAmount,
             ]),
         ]);
 

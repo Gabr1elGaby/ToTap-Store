@@ -723,7 +723,11 @@ class TopUpController extends Controller
         }
 
         // JIKA PEMBAYARAN QRIS VIA FINTAR PAYMENT GATEWAY
-        $totalPayAmount = (int) $finalAmount;
+        // Biaya QRIS Fintar dibebankan ke pembeli (gross up), sehingga dana
+        // bersih yang diterima tetap persis $finalAmount.
+        $qrisFeeCalc = \App\Helpers\QrisFeeHelper::grossUp((int) $finalAmount);
+        $qrisFee = $qrisFeeCalc['fee'];
+        $totalPayAmount = $qrisFeeCalc['total'];
 
         $custName = auth()->check() ? auth()->user()->name : ($playerId ?: 'Pelanggan ToTap');
         $custEmail = auth()->check() ? auth()->user()->email : (filter_var($playerId, FILTER_VALIDATE_EMAIL) ? $playerId : 'customer@totapstore.com');
@@ -746,6 +750,7 @@ class TopUpController extends Controller
                 'fintar_id'    => $fintarRes['id'] ?? null,
                 'method'       => 'qris',
                 'base_amount'  => (int) $finalAmount,
+                'qris_fee'     => (int) $qrisFee,
                 'unique_code'  => 0,
                 'amount'       => (int) $totalPayAmount,
                 'qr_string'    => $fintarRes['qr_string'] ?? null,
@@ -811,8 +816,9 @@ class TopUpController extends Controller
             // 0. KHUSUS APLIKASI PREMIUM & STREAMING:
             // Tidak perlu cek nickname / API provider sama sekali! Langsung tampilkan modal konfirmasi
             if ($isAppOrVoucher) {
-                $discountInfo['service_fee'] = 0;
-                $discountInfo['total_with_fee'] = (int)$discountInfo['final_amount'];
+                $qrisFeeCalc = \App\Helpers\QrisFeeHelper::grossUp((int) $discountInfo['final_amount']);
+                $discountInfo['service_fee'] = $qrisFeeCalc['fee'];
+                $discountInfo['total_with_fee'] = $qrisFeeCalc['total'];
 
                 return response()->json([
                     'result' => true,
@@ -822,8 +828,9 @@ class TopUpController extends Controller
                 ]);
             }
 
-            $discountInfo['service_fee'] = 0;
-            $discountInfo['total_with_fee'] = (int)$discountInfo['final_amount'];
+            $qrisFeeCalc = \App\Helpers\QrisFeeHelper::grossUp((int) $discountInfo['final_amount']);
+            $discountInfo['service_fee'] = $qrisFeeCalc['fee'];
+            $discountInfo['total_with_fee'] = $qrisFeeCalc['total'];
 
             // 1. VALIDASI KHUSUS VALORANT: HANYA Valorant yang boleh dan wajib memakai tanda '#' (Riot ID: Username#TAG)
             if ($gameSlug === 'valorant') {

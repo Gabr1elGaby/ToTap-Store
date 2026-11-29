@@ -51,9 +51,9 @@
                 <div class="flex justify-between items-center bg-indigo-50 dark:bg-gray-900 p-5 rounded-2xl border border-indigo-200 dark:border-gray-700 mb-8">
                     <div class="text-left">
                         <span class="text-xs font-black text-indigo-600 dark:text-indigo-300 uppercase tracking-wider block">Metode: QRIS All Payment</span>
-                        <span class="text-xs text-gray-600 dark:text-gray-300 font-medium">Bebas biaya admin gateway (Rp0)</span>
+                        <span class="text-xs text-gray-600 dark:text-gray-300 font-medium">Harga Rp{{ number_format($order->amount, 0, ',', '.') }} + Biaya QRIS Rp{{ number_format($qrisFee, 0, ',', '.') }}</span>
                     </div>
-                    <span class="text-3xl font-black text-indigo-600 dark:text-emerald-400 font-mono">Rp{{ number_format($order->amount, 0, ',', '.') }}</span>
+                    <span class="text-3xl font-black text-indigo-600 dark:text-emerald-400 font-mono">Rp{{ number_format($payTotal, 0, ',', '.') }}</span>
                 </div>
 
                 @php
@@ -62,7 +62,7 @@
                            . "• No. Invoice: " . $order->order_number . "\n"
                            . "• Layanan: " . ($order->product->name ?? 'Sistem Kasir (POS)') . " (" . ($order->plan->name ?? 'Tahunan') . ")\n"
                            . "• Akun: " . ($order->user->email ?? '-') . "\n"
-                           . "• Total: Rp " . number_format($order->amount, 0, ',', '.') . "\n\n"
+                           . "• Total: Rp " . number_format($payTotal, 0, ',', '.') . "\n\n"
                            . "Berikut saya lampirkan bukti transfernya. Mohon segera di-ACC agar akses lisensi saya aktif. Terima kasih!";
                     $waUrl = "https://wa.me/{$adminWa}?text=" . urlencode($waMsg);
                 @endphp
@@ -78,7 +78,7 @@
                     <p class="text-xs font-semibold text-gray-600 dark:text-gray-300 mb-6">
                         Scan QRIS di bawah menggunakan M-Banking atau E-Wallet apa pun. <br>
                         <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-bold rounded-full mt-2 text-xs border border-emerald-300 dark:border-emerald-700">
-                            ⚡ Nominal Terisi Otomatis: Rp{{ number_format($order->amount, 0, ',', '.') }}
+                            ⚡ Nominal Terisi Otomatis: Rp{{ number_format($payTotal, 0, ',', '.') }}
                         </span>
                     </p>
                     

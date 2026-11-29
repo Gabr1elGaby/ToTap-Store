@@ -298,8 +298,19 @@
                         const chosen = item.eligible_promos.find(ep => ep.type === this.selectedPromo);
                         return chosen ? chosen.final_amount : item.default_final_amount;
                     },
+                    getQrisFee() {
+                        if (this.selectedPayment !== 'qris') return 0;
+                        const base = Number(this.getCurrentPrice()) || 0;
+                        if (base <= 0) return 0;
+                        const feeFor = (t) => Math.ceil(t * 0.007) + (t > 250000 ? 700 : 250);
+                        let total = Math.ceil((base + 250) / 0.993);
+                        if (total > 250000) total = Math.ceil((base + 700) / 0.993);
+                        while (total - feeFor(total) < base) total++;
+                        while (total > 1 && (total - 1) - feeFor(total - 1) >= base) total--;
+                        return total - base;
+                    },
                     getCurrentPriceFormatted() {
-                        return 'Rp' + Number(this.getCurrentPrice()).toLocaleString('id-ID');
+                        return 'Rp' + Number(Number(this.getCurrentPrice()) + this.getQrisFee()).toLocaleString('id-ID');
                     },
                     fetchStock() {
                         fetch('{{ route('topup.stock-status', $game->slug) }}', { headers: { 'Accept': 'application/json' } })
@@ -744,6 +755,7 @@
                                     <div>
                                         <span class="text-gray-500 dark:text-gray-400 block text-[11px] font-semibold">Total Pembayaran:</span>
                                         <span class="text-base sm:text-lg font-black font-mono text-indigo-600 dark:text-indigo-400" x-text="getCurrentPriceFormatted()"></span>
+                                        <span x-show="selectedPayment === 'qris' && getQrisFee() > 0" class="block text-[10px] text-gray-400 dark:text-gray-500 font-semibold" x-text="'Termasuk biaya QRIS Rp' + Number(getQrisFee()).toLocaleString('id-ID')"></span>
                                     </div>
                                     <template x-if="selectedPromo !== 'none' && selectedProduct && productPromoMap[selectedProduct]?.has_discount">
                                         <span class="px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
@@ -809,6 +821,16 @@
             }
 
             const payMethodVal = formData.get('payment_method') || 'qris';
+            const qrisFeeForBase = (base) => {
+                base = Number(base) || 0;
+                if (base <= 0) return 0;
+                const feeFor = (t) => Math.ceil(t * 0.007) + (t > 250000 ? 700 : 250);
+                let total = Math.ceil((base + 250) / 0.993);
+                if (total > 250000) total = Math.ceil((base + 700) / 0.993);
+                while (total - feeFor(total) < base) total++;
+                while (total > 1 && (total - 1) - feeFor(total - 1) >= base) total--;
+                return total - base;
+            };
             const prodEl = document.querySelector(`[data-product-id="${formData.get('product_id')}"]`);
             const productName = prodEl ? prodEl.getAttribute('data-product-name') : 'Item Game';
             const productPrice = prodEl ? prodEl.getAttribute('data-product-price') : '';
@@ -838,18 +860,27 @@
             @if($isAppCategory)
                 // KHUSUS SEMUA APLIKASI PREMIUM & STREAMING:
                 // Tidak perlu request ke backend / provider! Langsung tampilkan pop-up konfirmasi pesanan tanpa biaya layanan
+                const qrisFeeVal = (payMethodVal === 'qris') ? qrisFeeForBase(productRawPrice) : 0;
                 const serviceFeeEl = document.getElementById('service-fee-input');
                 if (serviceFeeEl) {
-                    serviceFeeEl.value = 0;
+                    serviceFeeEl.value = qrisFeeVal;
                 }
 
-                let finalTotalVal = productRawPrice;
+                let finalTotalVal = productRawPrice + qrisFeeVal;
+
+                const qrisFeeRowHtml = qrisFeeVal > 0 ? `
+                    <div class="flex justify-between items-center py-1.5 border-b border-gray-200 dark:border-gray-700">
+                        <span class="text-gray-500 dark:text-gray-400 font-semibold">Biaya QRIS:</span>
+                        <span class="font-bold text-gray-900 dark:text-white font-mono">+ Rp${Number(qrisFeeVal).toLocaleString('id-ID')}</span>
+                    </div>
+                ` : '';
 
                 const priceBreakdownHtml = `
                     <div class="flex justify-between items-center py-1.5 border-b border-gray-200 dark:border-gray-700">
                         <span class="text-gray-500 dark:text-gray-400 font-semibold">Harga Produk:</span>
                         <span class="font-bold text-gray-900 dark:text-white font-mono">Rp${Number(productRawPrice).toLocaleString('id-ID')}</span>
                     </div>
+                    ${qrisFeeRowHtml}
                     <div class="flex justify-between items-center pt-2">
                         <span class="text-gray-900 dark:text-white font-black text-sm">Total Pembayaran:</span>
                         <span class="font-black text-base text-emerald-600 dark:text-emerald-400 font-mono">Rp${Number(finalTotalVal).toLocaleString('id-ID')}</span>
@@ -975,6 +1006,14 @@
                     const payMethodDisplay = payMethodVal === 'balance' ? 'Saldo Akun (Dompet Web)' : 'QRIS All Payment';
 
                     let finalTotalVal = data.discount_info ? (data.discount_info.final_amount || productRawPrice) : productRawPrice;
+                    const qrisFeeVal = (payMethodVal === 'qris') ? Number(serviceFeeVal || 0) : 0;
+                    finalTotalVal = Number(finalTotalVal) + qrisFeeVal;
+                    const qrisFeeRowHtml = qrisFeeVal > 0 ? `
+                        <div class="flex justify-between items-center py-1.5 border-b border-gray-200 dark:border-gray-700">
+                            <span class="text-gray-500 dark:text-gray-400 font-semibold">Biaya QRIS:</span>
+                            <span class="font-bold text-gray-900 dark:text-white font-mono">+ Rp${Number(qrisFeeVal).toLocaleString('id-ID')}</span>
+                        </div>
+                    ` : '';
 
                     let priceBreakdownHtml = '';
                     if (data.discount_info && data.discount_info.has_discount) {
@@ -987,6 +1026,7 @@
                                 <span class="font-bold flex items-center gap-1">🎁 ${data.discount_info.promo_title}:</span>
                                 <span class="font-black font-mono">- Rp${Number(data.discount_info.discount_amount).toLocaleString('id-ID')}</span>
                             </div>
+                            ${qrisFeeRowHtml}
                             <div class="flex justify-between items-center pt-2">
                                 <span class="text-gray-900 dark:text-white font-black text-sm">Total Pembayaran:</span>
                                 <span class="font-black text-base text-emerald-600 dark:text-emerald-400 font-mono">Rp${Number(finalTotalVal).toLocaleString('id-ID')}</span>
@@ -999,6 +1039,7 @@
                                 <span class="text-gray-500 dark:text-gray-400 font-semibold">Harga Produk:</span>
                                 <span class="font-bold text-gray-900 dark:text-white font-mono">Rp${Number(basePriceVal).toLocaleString('id-ID')}</span>
                             </div>
+                            ${qrisFeeRowHtml}
                             <div class="flex justify-between items-center pt-2">
                                 <span class="text-gray-900 dark:text-white font-black text-sm">Total Pembayaran:</span>
                                 <span class="font-black text-base text-emerald-600 dark:text-emerald-400 font-mono">Rp${Number(finalTotalVal).toLocaleString('id-ID')}</span>

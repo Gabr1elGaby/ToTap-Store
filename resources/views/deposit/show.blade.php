@@ -63,11 +63,26 @@
                     </div>
 
                     <!-- Nominal Tagihan -->
+                    @php
+                        $snapData = json_decode($deposit->snap_token, true) ?: [];
+                        $qrisFee = (int) ($snapData['qris_fee'] ?? 0);
+                        $payAmount = (int) ($snapData['amount'] ?? $deposit->amount);
+                    @endphp
                     <div class="p-4 rounded-2xl bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700">
                         <div class="text-xs text-gray-500 dark:text-gray-400 font-semibold">Nominal Saldo yang Masuk:</div>
                         <div class="text-3xl font-black text-emerald-600 dark:text-emerald-400 font-mono tracking-tight mt-0.5">
                             Rp{{ number_format($deposit->amount, 0, ',', '.') }}
                         </div>
+                        @if($qrisFee > 0)
+                            <div class="flex justify-between items-center text-xs mt-2 pt-2 border-t border-gray-200 dark:border-gray-700">
+                                <span class="text-gray-500 dark:text-gray-400 font-semibold">Biaya QRIS:</span>
+                                <span class="font-bold font-mono">Rp{{ number_format($qrisFee, 0, ',', '.') }}</span>
+                            </div>
+                            <div class="flex justify-between items-center text-sm mt-1">
+                                <span class="font-black">Total Bayar:</span>
+                                <span class="font-black font-mono text-indigo-600 dark:text-indigo-400">Rp{{ number_format($payAmount, 0, ',', '.') }}</span>
+                            </div>
+                        @endif
                     </div>
 
                     <!-- Kotak QR Code (Selalu Jelas & Kontras) -->
@@ -102,7 +117,7 @@
                         </div>
                         <div>1. Buka aplikasi e-Wallet atau M-Banking favorit Anda.</div>
                         <div>2. Pilih menu <strong>Scan QR / Bayar</strong> lalu arahkan kamera ke kode QRIS di atas.</div>
-                        <div>3. Nominal akan otomatis terisi <strong>Rp{{ number_format($deposit->amount, 0, ',', '.') }}</strong>, lalu selesaikan pembayaran.</div>
+                        <div>3. Nominal akan otomatis terisi <strong>Rp{{ number_format($payAmount ?? $deposit->amount, 0, ',', '.') }}</strong>, lalu selesaikan pembayaran.</div>
                     </div>
 
                     <!-- Tombol Cek Status & WhatsApp -->
