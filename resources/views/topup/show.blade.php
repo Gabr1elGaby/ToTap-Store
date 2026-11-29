@@ -538,8 +538,11 @@
                                                          'default_final_amount' => $product->price_sell,
                                                      ];
                                                       $prodStockCount = $stockCountMap[(string)$product->id] ?? null;
+                                                      $catLowerProd = strtolower($game->category ?? '');
+                                                      $isAppPremiumProd = str_contains($catLowerProd, 'app') || str_contains($catLowerProd, 'aplikasi') || str_contains($catLowerProd, 'streaming') || str_contains($catLowerProd, 'voucher') || str_contains($catLowerProd, 'entertainment');
                                                       if ($prodStockCount !== null && $prodStockCount > 0) {
-                                                          $prodStockLabel = $prodStockCount . ' Tersedia';
+                                                          // Khusus Aplikasi Premium: tampilkan jumlah stok sebagai Pcs (samakan dengan badge Stok VIP di admin)
+                                                          $prodStockLabel = $isAppPremiumProd ? ($prodStockCount . ' Pcs') : ($prodStockCount . ' Tersedia');
                                                       } elseif ($prodStockCount === 0 || (!empty($stockMap[(string)$product->id]))) {
                                                           $prodStockLabel = 'Stok Habis';
                                                       } else {
@@ -810,7 +813,7 @@
             const productName = prodEl ? prodEl.getAttribute('data-product-name') : 'Item Game';
             const productPrice = prodEl ? prodEl.getAttribute('data-product-price') : '';
             const productRawPrice = prodEl ? parseInt(productPrice.replace(/[^0-9]/g, '')) : 0;
-            const productStockLabel = prodEl ? (prodEl.getAttribute('data-product-stock-label') || 'Tersedia') : 'Tersedia';
+            const productStockLabel = prodEl ? (prodEl.getAttribute('data-product-stock-label') || '{{ $isApp ? 'Manual' : 'Tersedia' }}') : '{{ $isApp ? 'Manual' : 'Tersedia' }}';
 
             if (payMethodVal === 'balance' && currentUserBalance < productRawPrice) {
                 Swal.fire({
