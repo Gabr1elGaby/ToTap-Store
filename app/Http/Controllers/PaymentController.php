@@ -17,8 +17,13 @@ class PaymentController extends Controller
 
         $qrString = null;
 
+        // Biaya QRIS Fintar dibebankan ke pembeli (gross up).
+        $qrisFeeCalc = \App\Helpers\QrisFeeHelper::grossUp((int) $order->amount);
+        $qrisFee = $qrisFeeCalc['fee'];
+        $payTotal = $qrisFeeCalc['total'];
+
         if ($order->payment_status === 'PENDING') {
-            $cacheKey = 'order_fintar_qr_' . $order->order_number;
+            $cacheKey = 'order_fintar_qr_v2_' . $order->order_number;
             $cached = Cache::get($cacheKey);
 
             if (!empty($cached['qr_string'])) {
@@ -28,7 +33,7 @@ class PaymentController extends Controller
                 $fintar = app(FintarService::class);
                 $fintarRes = $fintar->createTransaction([
                     'external_id'    => $order->order_number,
-                    'amount'         => (int) $order->amount,
+                    'amount'         => $payTotal,
                     'product_name'   => ($order->product->name ?? 'Software') . ' - ' . ($order->plan->name ?? 'Paket'),
                     'customer_name'  => $order->user->name ?? 'Pelanggan ToTap',
                     'customer_email' => $order->user->email ?? 'customer@totapstore.com',
@@ -51,7 +56,7 @@ class PaymentController extends Controller
             }
         }
 
-        return view('checkout.payment', compact('order', 'qrString'));
+        return view('checkout.payment', compact('order', 'qrString', 'qrisFee', 'payTotal'));
     }
 
     public function status($order_number)
