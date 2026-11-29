@@ -3,8 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Helpers\InvoiceHelper;
-use App\Helpers\QrisHelper;
 use App\Models\Deposit;
+use App\Services\FintarService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -32,46 +32,44 @@ class DepositController extends Controller
             'amount.max' => 'Nominal isi saldo maksimal adalah Rp5.000.000.',
         ]);
 
-        $baseAmount = (float) $request->amount;
-
-        // Cari kode unik (1 - 499) yang belum digunakan deposit pending 60 menit terakhir
-        $pendingAmounts = Deposit::where('payment_method', 'qris')
-            ->where('status', 'pending')
-            ->where('created_at', '>=', now()->subMinutes(60))
-            ->where('amount', '>=', $baseAmount)
-            ->where('amount', '<=', $baseAmount + 999)
-            ->pluck('amount')
-            ->toArray();
-
-        $uniqueCode = 0;
-        for ($i = 1; $i <= 499; $i++) {
-            $candidate = (int) $baseAmount + $i;
-            if (!in_array($candidate, $pendingAmounts)) {
-                $uniqueCode = $i;
-                break;
-            }
-        }
-        if ($uniqueCode === 0) {
-            $uniqueCode = rand(1, 499);
-        }
-
-        $totalDepositAmount = (int) $baseAmount + $uniqueCode;
+        $amount = (int) $request->amount;
         $invoiceId = InvoiceHelper::generateDepositInvoice();
-        $qrisString = QrisHelper::getDynamicQrisForAmount($totalDepositAmount);
+        $user = Auth::user();
+
+        // Satu-satunya gateway QRIS adalah Fintar: buat transaksi QRIS
+        // dinamis di Fintar dengan nominal pas (tanpa kode unik).
+        $fintar = app(FintarService::class);
+        $fintarRes = $fintar->createTransaction([
+            'external_id'    => $invoiceId,
+            'amount'         => $amount,
+            'product_name'   => 'Isi Saldo Akun ToTap Store',
+            'customer_name'  => $user->name ?? 'Pelanggan ToTap',
+            'customer_email' => $user->email ?? 'customer@totapstore.com',
+            'return_url'     => 'https://totapstore.com/deposit/' . $invoiceId,
+        ]);
+
+        if (empty($fintarRes['success'])) {
+            \Illuminate\Support\Facades\Log::error('Fintar deposit creation failed: ' . ($fintarRes['message'] ?? ''));
+            return back()->with('error', 'Pembayaran QRIS sedang bermasalah. Silakan coba lagi beberapa saat lagi.');
+        }
 
         $deposit = Deposit::create([
             'id'             => $invoiceId,
             'user_id'        => Auth::id(),
-            'amount'         => $totalDepositAmount,
+            'amount'         => $amount,
             'payment_method' => 'qris',
             'status'         => 'pending',
             'snap_token'     => json_encode([
-                'type'        => 'manual_qris',
-                'gateway'     => 'qris_static',
-                'qris_string' => $qrisString,
-                'base_amount' => (int) $baseAmount,
-                'unique_code' => $uniqueCode,
-                'amount'      => (int) $totalDepositAmount,
+                'type'         => 'dynamic_qris',
+                'gateway'      => 'fintar',
+                'fintar_id'    => $fintarRes['id'] ?? null,
+                'method'       => 'qris',
+                'qr_string'    => $fintarRes['qr_string'] ?? null,
+                'qr_url'       => $fintarRes['qr_url'] ?? null,
+                'checkout_url' => $fintarRes['checkout_url'] ?? null,
+                'base_amount'  => $amount,
+                'unique_code'  => 0,
+                'amount'       => $amount,
             ]),
         ]);
 
@@ -84,7 +82,9 @@ class DepositController extends Controller
         $deposit = Deposit::where('id', $id)->where('user_id', $user->id)->firstOrFail();
 
         $snapData = json_decode($deposit->snap_token, true) ?? [];
-        $qrisString = $snapData['qris_string'] ?? QrisHelper::getDynamicQrisForAmount($deposit->amount);
+        // Hanya tampilkan QRIS dari Fintar. Deposit lama tanpa qr_string
+        // Fintar tidak lagi difallback ke QRIS statis.
+        $qrisString = $snapData['qr_string'] ?? null;
 
         return view('deposit.show', compact('deposit', 'qrisString'));
     }
@@ -92,6 +92,24 @@ class DepositController extends Controller
     public function statusApi($id)
     {
         $deposit = Deposit::where('id', $id)->where('user_id', Auth::id())->firstOrFail();
+
+        // Jika webhook belum sampai, verifikasi langsung ke Fintar.
+        if ($deposit->status === 'pending') {
+            $snapData = json_decode($deposit->snap_token, true) ?? [];
+            if (($snapData['gateway'] ?? '') === 'fintar' && !empty($snapData['fintar_id'])) {
+                $check = app(FintarService::class)->checkTransaction($snapData['fintar_id']);
+                if (!empty($check['is_paid'])) {
+                    \Illuminate\Support\Facades\DB::transaction(function () use ($deposit) {
+                        $fresh = Deposit::where('id', $deposit->id)->lockForUpdate()->first();
+                        if ($fresh && $fresh->status === 'pending') {
+                            $fresh->update(['status' => 'success', 'paid_at' => now()]);
+                            $fresh->user?->increment('balance', (int) $fresh->amount);
+                        }
+                    });
+                    $deposit->refresh();
+                }
+            }
+        }
 
         return response()->json([
             'id'     => $deposit->id,

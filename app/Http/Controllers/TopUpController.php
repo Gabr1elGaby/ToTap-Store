@@ -709,15 +709,11 @@ class TopUpController extends Controller
                 'checkout_url' => $fintarRes['checkout_url'] ?? null,
             ]);
         } else {
-            \Illuminate\Support\Facades\Log::warning('Fintar transaction creation failed, fallback to static QRIS: ' . ($fintarRes['message'] ?? ''));
-            $snapData = json_encode([
-                'type'        => 'manual_qris',
-                'gateway'     => 'manual',
-                'method'      => 'qris',
-                'base_amount' => (int) $finalAmount,
-                'unique_code' => 0,
-                'amount'      => (int) $totalPayAmount,
-            ]);
+            // Fintar adalah satu-satunya gateway QRIS. Jika Fintar gagal,
+            // jangan fallback ke QRIS statis lain: batalkan pembuatan
+            // transaksi dan minta pelanggan mencoba lagi.
+            \Illuminate\Support\Facades\Log::error('Fintar transaction creation failed, transaction aborted: ' . ($fintarRes['message'] ?? ''));
+            return back()->with('error', 'Pembayaran QRIS sedang bermasalah. Silakan coba lagi beberapa saat lagi. Jika masih gagal, hubungi Admin ToTap Store.');
         }
 
         $transaction = \App\Models\Transaction::create([

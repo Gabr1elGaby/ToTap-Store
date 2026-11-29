@@ -281,13 +281,21 @@
                     <!-- QR Box -->
                     <div class="inline-block p-4 bg-white rounded-2xl shadow-inner border border-slate-200 dark:border-slate-700 mb-4">
                         @php
-                            $dynamicQris = \App\Helpers\QrisHelper::getDynamicQrisForAmount((int) $cv->price);
-                            $qrSrc = 'https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=' . urlencode($dynamicQris);
+                            // QRIS hanya dari Fintar.
+                            $qrSrc = !empty($qrString ?? null)
+                                ? 'https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=' . urlencode($qrString)
+                                : null;
                         @endphp
+                        @if($qrSrc)
                         <img src="{{ $qrSrc }}" alt="QRIS Dinamis ToTap Store" class="w-52 h-52 mx-auto rounded-lg">
+                        @else
+                        <div class="w-52 mx-auto p-4 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs font-bold">
+                            QRIS pembayaran sedang tidak tersedia. Silakan muat ulang halaman ini beberapa saat lagi. Jangan membayar ke QRIS lain.
+                        </div>
+                        @endif
                         <div class="mt-3 text-center space-y-0.5">
-                            <span class="text-xs font-black text-gray-900 block">TOTAP STORE, GAMING</span>
-                            <span class="text-[11px] font-mono text-gray-600 block">NMID: ID1026577601523</span>
+                            <span class="text-xs font-black text-gray-900 block">TOTAP STORE</span>
+                            <span class="text-[11px] font-mono text-gray-600 block">QRIS via Fintar</span>
                         </div>
                     </div>
 

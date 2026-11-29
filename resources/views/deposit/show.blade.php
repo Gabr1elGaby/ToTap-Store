@@ -74,16 +74,22 @@
                     <div class="bg-white p-6 rounded-3xl border-2 border-dashed border-gray-300 shadow-md inline-block max-w-full text-gray-900">
                         <div class="flex items-center justify-between mb-3 px-2">
                             <img src="https://upload.wikimedia.org/wikipedia/commons/a/a2/Logo_QRIS.svg" alt="QRIS" class="h-6 object-contain">
-                            <span class="text-[11px] font-black text-gray-600 uppercase tracking-wider">NMID: ID1026577601523</span>
+                            <span class="text-[11px] font-black text-gray-600 uppercase tracking-wider">QRIS via Fintar</span>
                         </div>
                         
+                        @if(!empty($qrisString))
                         @php
                             $qrImgUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=10&data=' . urlencode($qrisString);
                         @endphp
                         <img src="{{ $qrImgUrl }}" alt="QRIS Deposit" class="w-64 h-64 mx-auto rounded-xl object-contain border border-gray-100 shadow-inner bg-white">
+                        @else
+                        <div class="w-64 mx-auto p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold">
+                            QRIS deposit tidak tersedia untuk tagihan ini. Silakan buat permintaan isi saldo baru. Jangan membayar ke QRIS lain.
+                        </div>
+                        @endif
 
                         <div class="text-center mt-3 text-gray-900">
-                            <div class="text-xs font-black text-gray-900">ToTap Store, Gaming</div>
+                            <div class="text-xs font-black text-gray-900">TOTAP STORE</div>
                             <div class="text-[11px] text-gray-600 font-semibold">QRIS Dinamis • Nominal Pas Otomatis</div>
                         </div>
                     </div>

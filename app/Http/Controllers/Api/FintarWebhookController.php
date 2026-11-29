@@ -78,19 +78,60 @@ class FintarWebhookController extends Controller
             return $this->processDeposit($deposit, $amount, $data);
         }
 
-        // 3. Cek Transaksi Order Software / Lisensi POS
+        // 3. Cek Pembayaran CV (external_id format: CV-<id>)
+        if (str_starts_with($externalId, 'CV-')) {
+            $cvId = (int) substr($externalId, 3);
+            $cv = DB::table('cvs')->where('id', $cvId)->first();
+
+            if ($cv) {
+                if ($cv->status !== 'PAID') {
+                    DB::table('cvs')->where('id', $cvId)->update([
+                        'status' => 'PAID',
+                        'updated_at' => now(),
+                    ]);
+                }
+                Log::info("Fintar Webhook: CV #{$cvId} marked as PAID.");
+                return response()->json(['success' => true, 'type' => 'cv', 'message' => 'CV marked as paid']);
+            }
+        }
+
+        // 4. Cek Transaksi Order Software / Lisensi POS
         $order = Order::where('order_number', $externalId)
             ->orWhere('id', $externalId)
             ->first();
 
         if ($order) {
-            $order->update(['payment_status' => 'PAID']);
-            Log::info("Fintar Webhook: Order software #{$order->order_number} marked as PAID.");
+            $this->activateOrder($order);
+            Log::info("Fintar Webhook: Order software #{$order->order_number} activated via Fintar payment.");
             return response()->json(['success' => true, 'message' => 'Order marked as paid']);
         }
 
         Log::warning("Fintar Webhook: No matching transaction, deposit, or order for external_id: {$externalId}");
         return response()->json(['success' => true, 'message' => 'No matching entity, acknowledged']);
+    }
+
+    /**
+     * Aktivasi order software setelah pembayaran Fintar terverifikasi:
+     * menandai order PAID dan menjalankan pembuatan langganan serta
+     * provisioning yang sama seperti webhook pembayaran sebelumnya.
+     */
+    public function activateOrder(Order $order): void
+    {
+        if ($order->payment_status === 'PAID') {
+            return;
+        }
+
+        $payload = [
+            'order_id' => $order->order_number,
+            'transaction_status' => 'settlement',
+            'transaction_id' => $order->gateway_transaction_id ?? ('FINTAR-' . $order->order_number),
+            'gross_amount' => $order->amount,
+            'payment_type' => 'qris',
+            'signature_key' => hash('sha512', $order->order_number . '200' . $order->amount . env('PAYMENT_GATEWAY_SECRET', 'secret')),
+        ];
+
+        $webhookRequest = \Illuminate\Http\Request::create('/api/payment/webhook', 'POST', $payload);
+        (new \App\Http\Controllers\Api\WebhookController())->handle($webhookRequest);
     }
 
     /**
