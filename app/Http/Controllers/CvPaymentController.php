@@ -25,7 +25,38 @@ class CvPaymentController extends Controller
             abort(403, 'Akses tidak diizinkan untuk CV ini.');
         }
 
-        return view('checkout.cv', compact('cv'));
+        $qrString = null;
+
+        if (($cv->status ?? 'PENDING') !== 'PAID') {
+            $cacheKey = 'cv_fintar_qr_' . $cv->id;
+            $cached = \Illuminate\Support\Facades\Cache::get($cacheKey);
+
+            if (!empty($cached['qr_string'])) {
+                $qrString = $cached['qr_string'];
+            } else {
+                // Satu-satunya gateway QRIS adalah Fintar.
+                $fintarRes = app(\App\Services\FintarService::class)->createTransaction([
+                    'external_id'    => 'CV-' . $cv->id,
+                    'amount'         => (int) $cv->price,
+                    'product_name'   => 'CV ATS - ' . ($cv->template_name ?? 'Template CV'),
+                    'customer_name'  => $cv->name ?? 'Pelanggan ToTap',
+                    'customer_email' => $cv->email ?? 'customer@totapstore.com',
+                    'return_url'     => 'https://totapstore.com/checkout/cv/' . ($cv->access_token ?? $cv->id),
+                ]);
+
+                if (!empty($fintarRes['success']) && !empty($fintarRes['qr_string'])) {
+                    $qrString = $fintarRes['qr_string'];
+                    \Illuminate\Support\Facades\Cache::put($cacheKey, [
+                        'fintar_id' => $fintarRes['id'] ?? null,
+                        'qr_string' => $qrString,
+                    ], now()->addHours(24));
+                } else {
+                    \Illuminate\Support\Facades\Log::error('Fintar CV creation failed for CV #' . $cv->id . ': ' . ($fintarRes['message'] ?? ''));
+                }
+            }
+        }
+
+        return view('checkout.cv', compact('cv', 'qrString'));
     }
 
     public function statusApi($token)
@@ -37,6 +68,18 @@ class CvPaymentController extends Controller
 
         if (!$cv) {
             return response()->json(['status' => 'NOT_FOUND'], 404);
+        }
+
+        // Jika webhook belum sampai, verifikasi langsung ke Fintar.
+        if ($cv->status !== 'PAID') {
+            $cached = \Illuminate\Support\Facades\Cache::get('cv_fintar_qr_' . $cv->id);
+            if (!empty($cached['fintar_id'])) {
+                $check = app(\App\Services\FintarService::class)->checkTransaction($cached['fintar_id']);
+                if (!empty($check['is_paid'])) {
+                    DB::table('cvs')->where('id', $cv->id)->update(['status' => 'PAID', 'updated_at' => now()]);
+                    $cv->status = 'PAID';
+                }
+            }
         }
 
         return response()->json([

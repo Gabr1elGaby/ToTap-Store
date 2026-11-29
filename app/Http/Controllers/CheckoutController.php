@@ -91,10 +91,10 @@ class CheckoutController extends Controller
             'amount' => $plan->price,
             'payment_status' => 'PENDING',
             'order_status' => 'PENDING',
-            'gateway' => 'manual', // default for now, could be qris/transfer
+            'gateway' => 'fintar', // QRIS via Fintar, dibuat di halaman pembayaran
         ]);
 
-        // 2. Redirect to simulated payment page
+        // 2. Redirect to payment page (QRIS Fintar)
         return redirect()->route('payment.page', $order->order_number);
     }
 }

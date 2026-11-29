@@ -85,13 +85,21 @@
                     <!-- QR Box -->
                     <div class="inline-block p-4 bg-white rounded-2xl shadow-md border-2 border-gray-200 dark:border-gray-600 mb-4">
                         @php
-                            $dynamicQris = \App\Helpers\QrisHelper::getDynamicQrisForAmount((int) $order->amount);
-                            $qrSrc = 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=' . urlencode($dynamicQris);
+                            // QRIS hanya dari Fintar.
+                            $qrSrc = !empty($qrString ?? null)
+                                ? 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=' . urlencode($qrString)
+                                : null;
                         @endphp
+                        @if($qrSrc)
                         <img src="{{ $qrSrc }}" alt="QRIS Dinamis ToTap Store" class="w-56 h-56 mx-auto rounded-lg">
+                        @else
+                        <div class="w-56 mx-auto p-4 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs font-bold">
+                            QRIS pembayaran sedang tidak tersedia. Silakan muat ulang halaman ini beberapa saat lagi. Jangan membayar ke QRIS lain.
+                        </div>
+                        @endif
                         <div class="mt-3 text-center space-y-0.5">
-                            <span class="text-xs font-black text-gray-900 block">TOTAP STORE, GAMING</span>
-                            <span class="text-[11px] font-mono text-gray-600 block">NMID: ID1026577601523</span>
+                            <span class="text-xs font-black text-gray-900 block">TOTAP STORE</span>
+                            <span class="text-[11px] font-mono text-gray-600 block">QRIS via Fintar</span>
                         </div>
                     </div>
 
@@ -116,14 +124,31 @@
                             <span class="font-black text-white tracking-wide">Konfirmasi / Kirim Bukti ke WhatsApp</span>
                         </a>
 
-                        <!-- I Have Paid Button -->
-                        <form action="{{ route('payment.simulate', $order->order_number) }}" method="POST">
-                            @csrf
-                            <button type="submit" style="background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%); color: #ffffff !important;" class="w-full font-bold py-3.5 px-5 rounded-2xl shadow-xl shadow-indigo-600/30 hover:opacity-95 transition-all transform hover:-translate-y-0.5 flex justify-center items-center gap-2.5 text-sm sm:text-base cursor-pointer">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-white flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                                <span class="font-extrabold text-white">Saya Sudah Bayar (Konfirmasi)</span>
-                            </button>
-                        </form>
+                        <!-- I Have Paid Button: cek status asli ke Fintar -->
+                        <button type="button" id="btn-check-payment" onclick="checkPaymentStatus()" style="background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%); color: #ffffff !important;" class="w-full font-bold py-3.5 px-5 rounded-2xl shadow-xl shadow-indigo-600/30 hover:opacity-95 transition-all transform hover:-translate-y-0.5 flex justify-center items-center gap-2.5 text-sm sm:text-base cursor-pointer">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-white flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                            <span class="font-extrabold text-white">Saya Sudah Bayar (Cek Status)</span>
+                        </button>
+                        <script>
+                            function checkPaymentStatus() {
+                                fetch('{{ route("payment.status", $order->order_number) }}', { headers: { 'Accept': 'application/json' } })
+                                    .then(r => r.json())
+                                    .then(d => {
+                                        if (d.status === 'PAID') {
+                                            window.location.href = '{{ route("payment.success", $order->order_number) }}';
+                                        } else {
+                                            alert('Pembayaran belum terdeteksi. Jika sudah membayar via QRIS Fintar di atas, tunggu beberapa detik lalu coba lagi.');
+                                        }
+                                    })
+                                    .catch(() => {});
+                            }
+                            setInterval(() => {
+                                fetch('{{ route("payment.status", $order->order_number) }}', { headers: { 'Accept': 'application/json' } })
+                                    .then(r => r.json())
+                                    .then(d => { if (d.status === 'PAID') window.location.href = '{{ route("payment.success", $order->order_number) }}'; })
+                                    .catch(() => {});
+                            }, 5000);
+                        </script>
                     </div>
 
                     <p class="text-[11px] text-gray-400 dark:text-gray-500 mt-4 max-w-md mx-auto">

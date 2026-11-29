@@ -395,15 +395,20 @@
                     <!-- QR Box -->
                     <div class="inline-block p-4 bg-white rounded-2xl shadow-md border-2 border-gray-200 dark:border-gray-600 mb-4">
                         @php
+                            // QRIS hanya dari Fintar. Tanpa qr_string Fintar,
+                            // jangan tampilkan QRIS lain: tampilkan pesan error.
                             $qrString = $paymentData['qr_string'] ?? null;
-                            if (!empty($qrString)) {
-                                $qrSrc = 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=' . urlencode($qrString);
-                            } else {
-                                $dynamicQris = \App\Helpers\QrisHelper::getDynamicQrisForAmount((int) $transaction->amount);
-                                $qrSrc = 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=' . urlencode($dynamicQris);
-                            }
+                            $qrSrc = !empty($qrString)
+                                ? 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=' . urlencode($qrString)
+                                : null;
                         @endphp
+                        @if($qrSrc)
                         <img src="{{ $qrSrc }}" alt="QRIS Dinamis ToTap Store" class="w-56 h-56 mx-auto rounded-lg">
+                        @else
+                        <div class="w-56 mx-auto p-4 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs font-bold">
+                            QRIS pembayaran tidak tersedia untuk transaksi ini. Silakan buat pesanan baru atau hubungi Admin ToTap Store. Jangan membayar ke QRIS lain.
+                        </div>
+                        @endif
                         <div class="mt-3 text-center space-y-0.5">
                             <span class="text-xs font-black text-gray-900 block">TOTAP STORE</span>
                             <span class="text-[11px] font-mono text-gray-600 block">QRIS Dinamis Otomatis</span>

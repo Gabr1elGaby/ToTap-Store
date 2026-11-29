@@ -5,43 +5,71 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 
 use App\Models\Order;
-use Illuminate\Support\Facades\Http;
+use App\Services\FintarService;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 
 class PaymentController extends Controller
 {
     public function page($order_number)
     {
         $order = Order::where('order_number', $order_number)->firstOrFail();
-        return view('checkout.payment', compact('order'));
+
+        $qrString = null;
+
+        if ($order->payment_status === 'PENDING') {
+            $cacheKey = 'order_fintar_qr_' . $order->order_number;
+            $cached = Cache::get($cacheKey);
+
+            if (!empty($cached['qr_string'])) {
+                $qrString = $cached['qr_string'];
+            } else {
+                // Satu-satunya gateway QRIS adalah Fintar.
+                $fintar = app(FintarService::class);
+                $fintarRes = $fintar->createTransaction([
+                    'external_id'    => $order->order_number,
+                    'amount'         => (int) $order->amount,
+                    'product_name'   => ($order->product->name ?? 'Software') . ' - ' . ($order->plan->name ?? 'Paket'),
+                    'customer_name'  => $order->user->name ?? 'Pelanggan ToTap',
+                    'customer_email' => $order->user->email ?? 'customer@totapstore.com',
+                    'return_url'     => 'https://totapstore.com/payment/' . $order->order_number,
+                ]);
+
+                if (!empty($fintarRes['success']) && !empty($fintarRes['qr_string'])) {
+                    $qrString = $fintarRes['qr_string'];
+                    $order->update([
+                        'gateway' => 'fintar',
+                        'gateway_transaction_id' => $fintarRes['id'] ?? null,
+                    ]);
+                    Cache::put($cacheKey, [
+                        'fintar_id' => $fintarRes['id'] ?? null,
+                        'qr_string' => $qrString,
+                    ], now()->addHours(24));
+                } else {
+                    Log::error('Fintar order creation failed for ' . $order->order_number . ': ' . ($fintarRes['message'] ?? ''));
+                }
+            }
+        }
+
+        return view('checkout.payment', compact('order', 'qrString'));
     }
 
     public function status($order_number)
     {
         $order = Order::where('order_number', $order_number)->firstOrFail();
+
+        // Jika webhook belum sampai, verifikasi langsung ke Fintar lalu
+        // jalankan aktivasi langganan yang sama seperti jalur webhook.
+        if ($order->payment_status === 'PENDING' && $order->gateway === 'fintar' && !empty($order->gateway_transaction_id)) {
+            $check = app(FintarService::class)->checkTransaction($order->gateway_transaction_id);
+            if (!empty($check['is_paid'])) {
+                app(\App\Http\Controllers\Api\FintarWebhookController::class)
+                    ->activateOrder($order->fresh());
+                $order->refresh();
+            }
+        }
+
         return response()->json(['status' => $order->payment_status]);
-    }
-
-    public function simulate(Request $request, $order_number)
-    {
-        $order = Order::where('order_number', $order_number)->firstOrFail();
-        
-        // Simulate sending a webhook to our own API
-        $payload = [
-            'order_id' => $order->order_number,
-            'transaction_status' => 'settlement',
-            'transaction_id' => 'TRX-' . time(),
-            'gross_amount' => $order->amount,
-            'payment_type' => 'bank_transfer',
-            'signature_key' => hash('sha512', $order->order_number . '200' . $order->amount . env('PAYMENT_GATEWAY_SECRET', 'secret'))
-        ];
-
-        // Instead of using Http::post which causes a deadlock in PHP's single-threaded built-in server,
-        // we simulate the webhook by directly calling the WebhookController.
-        $webhookRequest = \Illuminate\Http\Request::create('/api/payment/webhook', 'POST', $payload);
-        $webhookController = new \App\Http\Controllers\Api\WebhookController();
-        $webhookController->handle($webhookRequest);
-
-        return redirect()->route('payment.success', $order->order_number);
     }
 
     public function success($order_number)
