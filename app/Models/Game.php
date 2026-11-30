@@ -23,6 +23,8 @@ class Game extends Model
         'target_field_1',
         'target_field_2',
         'target_field_1_help',
+        'transfer_fee_type',
+        'transfer_fee_value',
     ];
 
     public function products()

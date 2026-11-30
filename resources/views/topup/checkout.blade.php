@@ -81,6 +81,16 @@
                     <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-2">
                         <div>
                             <span class="text-xs font-black text-indigo-600 dark:text-indigo-300 uppercase tracking-wider block">Metode: {{ $isBalance ? 'Saldo Akun' : 'QRIS All Payment' }}</span>
+                            @if(!empty($transaction->transfer_nominal))
+                                <div class="pt-2 border-t border-indigo-100 dark:border-gray-800 flex justify-between items-center text-xs">
+                                    <span class="font-bold text-gray-600 dark:text-gray-300">Nominal Transfer</span>
+                                    <span class="font-black font-mono text-gray-800 dark:text-gray-100">Rp{{ number_format($transaction->transfer_nominal, 0, ',', '.') }}</span>
+                                </div>
+                                <div class="flex justify-between items-center text-xs">
+                                    <span class="font-bold text-gray-600 dark:text-gray-300">Jasa Transfer</span>
+                                    <span class="font-black font-mono text-gray-800 dark:text-gray-100">Rp{{ number_format($transaction->transfer_fee, 0, ',', '.') }}</span>
+                                </div>
+                            @endif
                             @php $qrisFee = (int) ((json_decode($transaction->snap_token, true) ?: [])['qris_fee'] ?? 0); @endphp
                             @if($qrisFee > 0)
                                 <span class="text-xs text-gray-600 dark:text-gray-300 font-medium">Harga Rp{{ number_format($transaction->amount - $qrisFee, 0, ',', '.') }} + Biaya QRIS Rp{{ number_format($qrisFee, 0, ',', '.') }}</span>

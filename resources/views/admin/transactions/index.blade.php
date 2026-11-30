@@ -596,6 +596,9 @@
                                                 @if($appTrx->target_field_2)
                                                     <div class="text-gray-500 text-[11px] mt-0.5 font-sans">Request: {{ $appTrx->target_field_2 }}</div>
                                                 @endif
+                                                @if(!empty($appTrx->transfer_nominal))
+                                                    <div class="text-emerald-600 dark:text-emerald-400 text-[11px] mt-0.5 font-sans font-bold">Nominal transfer: Rp{{ number_format($appTrx->transfer_nominal, 0, ',', '.') }} • Jasa: Rp{{ number_format($appTrx->transfer_fee, 0, ',', '.') }}</div>
+                                                @endif
                                                 @if(!empty($appTrx->provider_sn))
                                                     @if(\App\Services\VipResellerService::isPendingSn($appTrx->provider_sn))
                                                         <div class="mt-2 p-2 bg-blue-500/10 dark:bg-blue-950/40 border border-blue-400/40 dark:border-blue-700/40 rounded-xl text-[11px] text-blue-600 dark:text-blue-300 font-bold flex items-center gap-1.5 shadow-sm">

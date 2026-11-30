@@ -310,6 +310,8 @@ class GameController extends Controller
             'target_field_1' => 'nullable|string',
             'target_field_2' => 'nullable|string',
             'target_field_1_help' => 'nullable|string',
+            'transfer_fee_type' => 'nullable|in:flat,percent',
+            'transfer_fee_value' => 'nullable|numeric|min:0',
         ]);
 
         $validated['is_active'] = $request->input('is_active') == '1' || $request->input('is_active') === true || $request->has('is_active');
@@ -351,6 +353,15 @@ class GameController extends Controller
             } catch (\Throwable $e) {}
         }
         
+        if (!\Illuminate\Support\Facades\Schema::hasColumn('games', 'transfer_fee_type')) {
+            try {
+                \Illuminate\Support\Facades\Schema::table('games', function ($table) {
+                    $table->string('transfer_fee_type')->default('flat');
+                    $table->decimal('transfer_fee_value', 12, 2)->default(0);
+                });
+            } catch (\Throwable $e) {}
+        }
+
         Game::create($validated);
 
         return redirect()->route('admin.games.index')->with('success', 'Game berhasil ditambahkan.');
@@ -374,6 +385,8 @@ class GameController extends Controller
             'target_field_1' => 'nullable|string',
             'target_field_2' => 'nullable|string',
             'target_field_1_help' => 'nullable|string',
+            'transfer_fee_type' => 'nullable|in:flat,percent',
+            'transfer_fee_value' => 'nullable|numeric|min:0',
             'is_active' => 'nullable',
             'requires_zone_id' => 'nullable',
         ]);
@@ -431,6 +444,15 @@ class GameController extends Controller
             try {
                 \Illuminate\Support\Facades\Schema::table('games', function ($table) {
                     $table->text('description')->nullable();
+                });
+            } catch (\Throwable $e) {}
+        }
+
+        if (!\Illuminate\Support\Facades\Schema::hasColumn('games', 'transfer_fee_type')) {
+            try {
+                \Illuminate\Support\Facades\Schema::table('games', function ($table) {
+                    $table->string('transfer_fee_type')->default('flat');
+                    $table->decimal('transfer_fee_value', 12, 2)->default(0);
                 });
             } catch (\Throwable $e) {}
         }

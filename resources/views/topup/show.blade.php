@@ -55,6 +55,8 @@
                 $isNetflix = str_contains($gameName, 'netflix') || str_contains($gameSlug, 'netflix');
                 $isClaude = str_contains($gameSlug, 'claude') || str_contains($gameName, 'claude');
                 $isApp = str_contains($catLower, 'app') || str_contains($catLower, 'aplikasi') || str_contains($catLower, 'streaming') || str_contains($catLower, 'entertainment');
+                $isTransfer = str_contains($catLower, 'transfer');
+                $transferFirstProduct = $isTransfer ? collect($categories ?? [])->flatten()->first() : null;
                 $isRequiresZone = $game->requires_zone_id || str_contains($gameName, 'magic chess') || str_contains($gameName, 'mobile legend') || $isNetflix;
                 $field1Label = $game->target_field_1 ?: ($isNetflix ? 'Nama / Model Perangkat' : ($isApp ? 'Alamat Email Aktif' : 'User ID'));
                 $field2Label = $game->target_field_2 ?: ($isNetflix ? 'Tipe Perangkat Login' : ($isApp ? 'Request Profil / Server' : 'Zone ID'));
@@ -285,11 +287,22 @@
                     queueMap: {{ json_encode($queueMap ?? []) }},
                     stockCountMap: {{ json_encode($stockCountMap ?? []) }},
                     productPromoMap: {{ json_encode($productPromoMap) }},
+                    isTransferMode: {{ $isTransfer ? 'true' : 'false' }},
+                    transferFeeType: '{{ $game->transfer_fee_type ?? 'flat' }}',
+                    transferFeeValue: {{ (float) ($game->transfer_fee_value ?? 0) }},
+                    customAmount: '',
                     getAvailablePromos() {
+                        if (this.isTransferMode) return [];
                         if (!this.selectedProduct || !this.productPromoMap[this.selectedProduct]) return [];
                         return this.productPromoMap[this.selectedProduct].eligible_promos || [];
                     },
                     getCurrentPrice() {
+                        if (this.isTransferMode) {
+                            const a = parseInt(this.customAmount) || 0;
+                            if (a <= 0) return 0;
+                            const fee = this.transferFeeType === 'percent' ? Math.ceil(a * this.transferFeeValue / 100) : this.transferFeeValue;
+                            return a + fee;
+                        }
                         if (!this.selectedProduct || !this.productPromoMap[this.selectedProduct]) return 0;
                         const item = this.productPromoMap[this.selectedProduct];
                         if (this.selectedPromo === 'none' || !item.eligible_promos || item.eligible_promos.length === 0) {
@@ -535,6 +548,24 @@
                                          </div>
                                      @endif
                                      
+@if($isTransfer)
+                                     <div class="mb-2">
+                                         <label class="block text-sm font-bold text-gray-900 dark:text-white mb-2">Nominal Transfer</label>
+                                         <div class="relative">
+                                             <span class="absolute left-4 top-1/2 -translate-y-1/2 font-black text-gray-500 dark:text-gray-400">Rp</span>
+                                             <input type="number" name="custom_amount" x-model="customAmount" min="10000" max="1000000" step="500" placeholder="Contoh: 50000" class="w-full pl-12 pr-4 py-3.5 rounded-xl border-2 border-gray-200 dark:border-gray-700 dark:bg-gray-900 focus:border-emerald-500 focus:ring-emerald-500 font-black text-lg text-gray-900 dark:text-white">
+                                         </div>
+                                         <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-2 font-medium">Minimal Rp10.000, maksimal Rp1.000.000 per transaksi. Jasa transfer: {{ ($game->transfer_fee_type ?? 'flat') === 'percent' ? rtrim(rtrim(number_format((float) ($game->transfer_fee_value ?? 0), 2, ',', '.'), '0'), ',') . '% dari nominal' : 'Rp' . number_format((float) ($game->transfer_fee_value ?? 0), 0, ',', '.') . ' per transaksi' }}. Saldo akan ditransfer ke nomor tujuan setelah pembayaran terkonfirmasi.</p>
+                                         @if($transferFirstProduct)
+                                             <div class="hidden">
+                                                 <label data-product-id="{{ $transferFirstProduct->id }}" data-product-name="{{ $transferFirstProduct->name }}" data-product-price="0" data-product-stock-label="Manual">
+                                                     <input type="radio" name="product_id" value="{{ $transferFirstProduct->id }}" checked>
+                                                 </label>
+                                             </div>
+                                         @endif
+                                     </div>
+                                     @endif
+                                     @if(!$isTransfer)
                                      @foreach($categories as $cat => $catProducts)
                                          <h4 class="font-black text-gray-900 dark:text-white mb-3 mt-6 border-b border-gray-200 dark:border-gray-700 pb-2 text-sm sm:text-base flex items-center gap-2">
                                              <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
@@ -640,6 +671,7 @@
                                              @endforeach
                                           </div>
                                       @endforeach
+                                     @endif
                                   </div>
                               </div>
 
@@ -751,7 +783,7 @@
                                 </div>
                                 
                                 <!-- Ringkasan Total Tagihan Dinamis -->
-                                <div x-show="selectedProduct" x-transition class="p-3.5 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 flex justify-between items-center shadow-sm">
+                                <div x-show="selectedProduct || isTransferMode" x-transition class="p-3.5 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 flex justify-between items-center shadow-sm">
                                     <div>
                                         <span class="text-gray-500 dark:text-gray-400 block text-[11px] font-semibold">Total Pembayaran:</span>
                                         <span class="text-base sm:text-lg font-black font-mono text-indigo-600 dark:text-indigo-400" x-text="getCurrentPriceFormatted()"></span>
@@ -860,13 +892,39 @@
             @if($isAppCategory)
                 // KHUSUS SEMUA APLIKASI PREMIUM & STREAMING:
                 // Tidak perlu request ke backend / provider! Langsung tampilkan pop-up konfirmasi pesanan tanpa biaya layanan
-                const qrisFeeVal = (payMethodVal === 'qris') ? qrisFeeForBase(productRawPrice) : 0;
+                let modalBasePrice = productRawPrice;
+                let transferRowsHtml = '';
+                if ({{ $isTransfer ? 'true' : 'false' }}) {
+                    const nominalTf = parseInt(formData.get('custom_amount')) || 0;
+                    if (nominalTf < 10000 || nominalTf > 1000000) {
+                        Swal.fire({ icon: 'warning', title: 'Nominal Transfer Tidak Valid', text: 'Nominal transfer minimal Rp10.000 dan maksimal Rp1.000.000 per transaksi.', confirmButtonColor: '#4f46e5' });
+                        submitBtn.innerHTML = originalText;
+                        submitBtn.disabled = false;
+                        return;
+                    }
+                    const jasaTf = ('{{ $game->transfer_fee_type ?? 'flat' }}' === 'percent')
+                        ? Math.ceil(nominalTf * {{ number_format((float) ($game->transfer_fee_value ?? 0), 2, '.', '') }} / 100)
+                        : {{ (int) ($game->transfer_fee_value ?? 0) }};
+                    modalBasePrice = nominalTf + jasaTf;
+                    transferRowsHtml = `
+                        <div class="flex justify-between items-center py-1.5 border-b border-gray-200 dark:border-gray-700">
+                            <span class="text-gray-500 dark:text-gray-400 font-semibold">Nominal Transfer:</span>
+                            <span class="font-bold text-gray-900 dark:text-white font-mono">Rp${Number(nominalTf).toLocaleString('id-ID')}</span>
+                        </div>
+                        <div class="flex justify-between items-center py-1.5 border-b border-gray-200 dark:border-gray-700">
+                            <span class="text-gray-500 dark:text-gray-400 font-semibold">Jasa Transfer:</span>
+                            <span class="font-bold text-gray-900 dark:text-white font-mono">Rp${Number(jasaTf).toLocaleString('id-ID')}</span>
+                        </div>
+                    `;
+                }
+
+                const qrisFeeVal = (payMethodVal === 'qris') ? qrisFeeForBase(modalBasePrice) : 0;
                 const serviceFeeEl = document.getElementById('service-fee-input');
                 if (serviceFeeEl) {
                     serviceFeeEl.value = qrisFeeVal;
                 }
 
-                let finalTotalVal = productRawPrice + qrisFeeVal;
+                let finalTotalVal = modalBasePrice + qrisFeeVal;
 
                 const qrisFeeRowHtml = qrisFeeVal > 0 ? `
                     <div class="flex justify-between items-center py-1.5 border-b border-gray-200 dark:border-gray-700">
@@ -875,16 +933,20 @@
                     </div>
                 ` : '';
 
-                const priceBreakdownHtml = `
+                const totalRowHtml = `
+                    <div class="flex justify-between items-center pt-2">
+                        <span class="text-gray-900 dark:text-white font-black text-sm">Total Pembayaran:</span>
+                        <span class="font-black text-base text-emerald-600 dark:text-emerald-400 font-mono">Rp${Number(finalTotalVal).toLocaleString('id-ID')}</span>
+                    </div>
+                `;
+
+                const priceBreakdownHtml = transferRowsHtml ? (transferRowsHtml + qrisFeeRowHtml + totalRowHtml) : `
                     <div class="flex justify-between items-center py-1.5 border-b border-gray-200 dark:border-gray-700">
                         <span class="text-gray-500 dark:text-gray-400 font-semibold">Harga Produk:</span>
                         <span class="font-bold text-gray-900 dark:text-white font-mono">Rp${Number(productRawPrice).toLocaleString('id-ID')}</span>
                     </div>
                     ${qrisFeeRowHtml}
-                    <div class="flex justify-between items-center pt-2">
-                        <span class="text-gray-900 dark:text-white font-black text-sm">Total Pembayaran:</span>
-                        <span class="font-black text-base text-emerald-600 dark:text-emerald-400 font-mono">Rp${Number(finalTotalVal).toLocaleString('id-ID')}</span>
-                    </div>
+                    ${totalRowHtml}
                 `;
 
                 const payMethodDisplay = payMethodVal === 'balance' ? 'Saldo Akun (Dompet Web)' : 'QRIS All Payment';
