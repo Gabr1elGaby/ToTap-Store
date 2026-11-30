@@ -57,7 +57,13 @@
                 $isClaude = str_contains($gameSlug, 'claude') || str_contains($gameName, 'claude');
                 $isApp = str_contains($catLower, 'app') || str_contains($catLower, 'aplikasi') || str_contains($catLower, 'streaming') || str_contains($catLower, 'entertainment');
                 $isTransfer = str_contains($catLower, 'transfer');
-                $transferFirstProduct = $isTransfer ? collect($categories ?? [])->flatten()->first() : null;
+                $transferFirstProduct = null;
+                if ($isTransfer) {
+                    foreach (($categories ?? []) as $catProducts) {
+                        $transferFirstProduct = collect($catProducts)->first();
+                        if ($transferFirstProduct) break;
+                    }
+                }
                 $isRequiresZone = $game->requires_zone_id || str_contains($gameName, 'magic chess') || str_contains($gameName, 'mobile legend') || $isNetflix;
                 $field1Label = $game->target_field_1 ?: ($isNetflix ? 'Nama / Model Perangkat' : ($isApp ? 'Alamat Email Aktif' : 'User ID'));
                 $field2Label = $game->target_field_2 ?: ($isNetflix ? 'Tipe Perangkat Login' : ($isApp ? 'Request Profil / Server' : 'Zone ID'));
