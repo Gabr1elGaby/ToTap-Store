@@ -310,6 +310,7 @@ class GameController extends Controller
             'target_field_1' => 'nullable|string',
             'target_field_2' => 'nullable|string',
             'target_field_1_help' => 'nullable|string',
+            'transfer_max_amount' => 'nullable|integer|min:10000',
             'target_field_1_placeholder' => 'nullable|string|max:255',
             'target_field_2_placeholder' => 'nullable|string|max:255',
             'transfer_fee_type' => 'nullable|in:flat,percent',
@@ -355,6 +356,13 @@ class GameController extends Controller
             } catch (\Throwable $e) {}
         }
         
+        if (!\Illuminate\Support\Facades\Schema::hasColumn('games', 'transfer_max_amount')) {
+            try {
+                \Illuminate\Support\Facades\Schema::table('games', function ($table) {
+                    $table->unsignedBigInteger('transfer_max_amount')->nullable();
+                });
+            } catch (\Throwable $e) {}
+        }
         if (!\Illuminate\Support\Facades\Schema::hasColumn('games', 'target_field_1_placeholder')) {
             try {
                 \Illuminate\Support\Facades\Schema::table('games', function ($table) {
@@ -395,6 +403,7 @@ class GameController extends Controller
             'target_field_1' => 'nullable|string',
             'target_field_2' => 'nullable|string',
             'target_field_1_help' => 'nullable|string',
+            'transfer_max_amount' => 'nullable|integer|min:10000',
             'target_field_1_placeholder' => 'nullable|string|max:255',
             'target_field_2_placeholder' => 'nullable|string|max:255',
             'transfer_fee_type' => 'nullable|in:flat,percent',
@@ -460,6 +469,13 @@ class GameController extends Controller
             } catch (\Throwable $e) {}
         }
 
+        if (!\Illuminate\Support\Facades\Schema::hasColumn('games', 'transfer_max_amount')) {
+            try {
+                \Illuminate\Support\Facades\Schema::table('games', function ($table) {
+                    $table->unsignedBigInteger('transfer_max_amount')->nullable();
+                });
+            } catch (\Throwable $e) {}
+        }
         if (!\Illuminate\Support\Facades\Schema::hasColumn('games', 'target_field_1_placeholder')) {
             try {
                 \Illuminate\Support\Facades\Schema::table('games', function ($table) {
