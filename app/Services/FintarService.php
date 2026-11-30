@@ -74,6 +74,7 @@ class FintarService
                     'id'           => $result['id'],
                     'status'       => $result['status'] ?? 'pending',
                     'amount'       => $result['amount'] ?? $amount,
+                    'expires_at'   => $result['expires_at'] ?? null,
                     'qr_string'    => $qrString,
                     'qr_url'       => $qrUrl,
                     'checkout_url' => $checkoutUrl,

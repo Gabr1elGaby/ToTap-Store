@@ -39,6 +39,23 @@ class TopUpPaymentController extends Controller
         return view('topup.checkout', compact('transaction'));
     }
 
+    public function cancel(Request $request, $id)
+    {
+        $transaction = Transaction::where('id', $id)->firstOrFail();
+
+        if (strtolower($transaction->status) !== 'pending') {
+            return response()->json(['success' => false, 'message' => 'Pesanan ini sudah tidak dapat dibatalkan.'], 422);
+        }
+
+        if ($transaction->user_id && auth()->check() && (int) auth()->id() !== (int) $transaction->user_id) {
+            return response()->json(['success' => false, 'message' => 'Anda tidak berhak membatalkan pesanan ini.'], 403);
+        }
+
+        $transaction->update(['status' => 'cancelled']);
+
+        return response()->json(['success' => true, 'message' => 'Pesanan berhasil dibatalkan.']);
+    }
+
     public function verify($id)
     {
         $transaction = Transaction::with(['game', 'gameProduct'])
@@ -55,6 +72,10 @@ class TopUpPaymentController extends Controller
                 }
             }
             return response()->json(['success' => true, 'status' => $transaction->status, 'message' => 'Pembayaran Berhasil!']);
+        }
+
+        if (strtolower($transaction->status) === 'cancelled') {
+            return response()->json(['success' => false, 'status' => 'cancelled', 'message' => 'Transaksi ini sudah dibatalkan.']);
         }
 
         // 0. Verifikasi via Fintar Payment Gateway

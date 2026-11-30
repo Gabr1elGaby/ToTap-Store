@@ -803,6 +803,7 @@ class TopUpController extends Controller
                 'qris_fee'     => (int) $qrisFee,
                 'unique_code'  => 0,
                 'amount'       => (int) $totalPayAmount,
+                'expires_at'   => $fintarRes['expires_at'] ?? ($fintarRes['raw']['expires_at'] ?? null),
                 'qr_string'    => $fintarRes['qr_string'] ?? null,
                 'qr_url'       => $fintarRes['qr_url'] ?? null,
                 'checkout_url' => $fintarRes['checkout_url'] ?? null,
