@@ -22,7 +22,7 @@ class DuitkuCallbackController extends Controller
             ]);
         }
 
-        $apiKey = config('services.duitku.api_key', env('DUITKU_API_KEY', '4c127f4a1e4edb4a411d5d753c22762a'));
+        $apiKey = config('services.duitku.api_key', env('DUITKU_API_KEY'));
         $merchantCode = $request->input('merchantCode');
         $amount = $request->input('amount');
         $merchantOrderId = $request->input('merchantOrderId');

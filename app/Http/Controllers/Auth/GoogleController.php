@@ -188,7 +188,7 @@ class GoogleController extends Controller
 
         // Kirim OTP via Fonnte
         try {
-            $fonnteToken = \App\Models\Setting::get('fonnte_token') ?: (config('services.fonnte.token') ?: env('FONNTE_TOKEN', '7rYeC3EsZAxizJDTFPin'));
+            $fonnteToken = \App\Models\Setting::get('fonnte_token') ?: (config('services.fonnte.token') ?: env('FONNTE_TOKEN'));
             $message = "*[ ToTap Store - Verifikasi WhatsApp ]*\n\nKode OTP verifikasi akun Google Anda adalah:\n\n👉 *{$otp}*\n\nJangan berikan kode ini kepada siapa pun demi keamanan akun Anda.\n\nTerima kasih telah bergabung di ToTap Store.";
 
             $waResponse = Http::timeout(10)->withHeaders([
