@@ -854,7 +854,7 @@
             submitBtn.disabled = true;
             
             @php
-                $isAppCategory = str_contains($catLower, 'app') || str_contains($catLower, 'aplikasi') || str_contains($catLower, 'streaming') || str_contains($catLower, 'voucher');
+                $isAppCategory = str_contains($catLower, 'app') || str_contains($catLower, 'aplikasi') || str_contains($catLower, 'streaming') || str_contains($catLower, 'voucher') || str_contains($catLower, 'transfer');
             @endphp
 
             @if($isAppCategory)
