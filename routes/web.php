@@ -253,11 +253,11 @@ Route::middleware(['auth', 'verified', 'role:superadmin'])->prefix('admin')->nam
     // Debug: test Digiflazz API
     Route::get('/debug/digiflazz', function () {
         $payload = [
-            'username'       => 'tuwumiWXAdqg',
+            'username'       => env('DIGIFLAZZ_USERNAME', ''),
             'buyer_sku_code' => 'test',
             'customer_no'    => '087800001233',
             'ref_id'         => 'some1d',
-            'sign'           => 'a47659b5af3b52fb57d4b8a3c069b11b',
+            'sign'           => env('DIGIFLAZZ_API_KEY') ? md5(env('DIGIFLAZZ_USERNAME', '') . env('DIGIFLAZZ_API_KEY') . 'some1d') : '',
         ];
 
         $start = microtime(true);
