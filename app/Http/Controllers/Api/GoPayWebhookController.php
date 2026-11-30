@@ -23,7 +23,7 @@ class GoPayWebhookController extends Controller
             ?? $request->input('secret_key') 
             ?? $request->query('secret_key');
 
-        $expectedSecret = config('services.gopay.webhook_secret', env('GOPAY_WEBHOOK_SECRET', 'G4b-4M3l_T0T4p'));
+        $expectedSecret = config('services.gopay.webhook_secret', env('GOPAY_WEBHOOK_SECRET'));
 
         Log::info('GoPay Webhook Received:', [
             'payload' => $payload,

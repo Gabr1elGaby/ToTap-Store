@@ -13,8 +13,8 @@ class FintarService
 
     public function __construct()
     {
-        $this->apiKey = config('services.fintar.api_key', env('FINTAR_API_KEY', 'ft_live_kqr3Cwzmp60DXoX_4CTrA4qWW5mhmlZbzBD3y-SIE3A'));
-        $this->webhookSecret = config('services.fintar.webhook_secret', env('FINTAR_WEBHOOK_SECRET', 'whsec_geCuVM4rAzPzyx2-0SOgHrD8f81yrxbElDybggMJDx0'));
+        $this->apiKey = config('services.fintar.api_key', env('FINTAR_API_KEY'));
+        $this->webhookSecret = config('services.fintar.webhook_secret', env('FINTAR_WEBHOOK_SECRET'));
         $this->baseUrl = config('services.fintar.base_url', env('FINTAR_BASE_URL', 'https://api.fintar.id/v1'));
     }
 

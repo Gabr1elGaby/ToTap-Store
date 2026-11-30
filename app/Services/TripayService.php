@@ -15,9 +15,9 @@ class TripayService
 
     public function __construct()
     {
-        $this->apiKey = config('services.tripay.api_key', env('TRIPAY_API_KEY', 'CalVGyLu3IFWY2IY1kNYpoCsE7pjeW2tRmFtaUiQ'));
-        $this->privateKey = config('services.tripay.private_key', env('TRIPAY_PRIVATE_KEY', 'NQwFB-5jb1M-3wmmR-RqZvH-L329i'));
-        $this->merchantCode = config('services.tripay.merchant_code', env('TRIPAY_MERCHANT_CODE', 'T52431'));
+        $this->apiKey = config('services.tripay.api_key', env('TRIPAY_API_KEY'));
+        $this->privateKey = config('services.tripay.private_key', env('TRIPAY_PRIVATE_KEY'));
+        $this->merchantCode = config('services.tripay.merchant_code', env('TRIPAY_MERCHANT_CODE'));
         $this->isProduction = (bool) config('services.tripay.is_production', env('TRIPAY_IS_PRODUCTION', true));
         $this->baseUrl = $this->isProduction ? 'https://tripay.co.id/api/' : 'https://tripay.co.id/api-sandbox/';
     }
