@@ -1,5 +1,5 @@
 <x-app-layout>
-    <div class="py-12 bg-slate-50 dark:bg-gray-900 min-h-screen text-gray-900 dark:text-gray-100 transition-colors duration-200" x-data="{ openSnModal: false, activeTrx: '', activeSn: '', activeProduct: '' }">
+    <div class="py-12 bg-slate-50 dark:bg-gray-900 min-h-screen text-gray-900 dark:text-gray-100 transition-colors duration-200" x-data="{ openSnModal: false, openProofModal: false, activeTrx: '', activeSn: '', activeProduct: '', activeProofEmail: '' }">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
             
             <!-- Header Card -->
@@ -481,7 +481,14 @@
                                                         </form>
                                                     @endif
 
-                                                    <a href="{{ route('admin.transactions.invoice', $trx->id) }}" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 transition shadow-sm" title="Lihat Invoice">
+<button type="button" @click="activeTrx = '{{ $trx->id }}'; activeProofEmail = '{{ addslashes($trx->user->email ?? '') }}'; openProofModal = true;" title="Kirim gambar bukti ke email customer" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-sky-700 dark:text-sky-300 bg-sky-100 dark:bg-sky-950/80 hover:bg-sky-200 dark:hover:bg-sky-900 border border-sky-300 dark:border-sky-700 transition cursor-pointer">
+                                                        <i class="fas fa-envelope-open-text"></i> Kirim Bukti
+                                                    </button>
+                                                    @if(!empty($trx->proof_sent_at))
+                                                        <span class="block w-full text-[10px] text-emerald-600 dark:text-emerald-400 font-bold mt-1">Bukti terkirim {{ \Carbon\Carbon::parse($trx->proof_sent_at)->format('d M H:i') }}</span>
+                                                    @endif
+
+                                                                                                        <a href="{{ route('admin.transactions.invoice', $trx->id) }}" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 transition shadow-sm" title="Lihat Invoice">
                                                         <i class="fas fa-file-invoice"></i> Invoice
                                                     </a>
 
@@ -755,7 +762,14 @@
                                                         </form>
                                                     @endif
 
-                                                    <a href="{{ route('admin.transactions.invoice', $appTrx->id) }}" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 transition shadow-sm" title="Lihat Invoice">
+<button type="button" @click="activeTrx = '{{ $appTrx->id }}'; activeProofEmail = '{{ addslashes($appTrx->user->email ?? '') }}'; openProofModal = true;" title="Kirim gambar bukti ke email customer" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-sky-700 dark:text-sky-300 bg-sky-100 dark:bg-sky-950/80 hover:bg-sky-200 dark:hover:bg-sky-900 border border-sky-300 dark:border-sky-700 transition cursor-pointer">
+                                                        <i class="fas fa-envelope-open-text"></i> Kirim Bukti
+                                                    </button>
+                                                    @if(!empty($appTrx->proof_sent_at))
+                                                        <span class="block w-full text-[10px] text-emerald-600 dark:text-emerald-400 font-bold mt-1">Bukti terkirim {{ \Carbon\Carbon::parse($appTrx->proof_sent_at)->format('d M H:i') }}</span>
+                                                    @endif
+
+                                                                                                        <a href="{{ route('admin.transactions.invoice', $appTrx->id) }}" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 transition shadow-sm" title="Lihat Invoice">
                                                         <i class="fas fa-file-invoice"></i> Invoice
                                                     </a>
 
@@ -1007,6 +1021,59 @@
                 @endif
             </div>
 
+        </div>
+
+        <!-- Modal Kirim Bukti ke Email Customer -->
+        <div x-show="openProofModal"
+             x-cloak
+             id="admin-proof-modal"
+             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+             x-transition:enter="transition ease-out duration-200"
+             x-transition:enter-start="opacity-0"
+             x-transition:enter-end="opacity-100"
+             x-transition:leave="transition ease-in duration-150"
+             x-transition:leave-start="opacity-100"
+             x-transition:leave-end="opacity-0">
+
+            <div @click.away="openProofModal = false"
+                 class="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl border border-gray-200 dark:border-gray-700 w-full max-w-lg p-6 sm:p-8 space-y-5">
+
+                <div class="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-700">
+                    <div>
+                        <h3 class="text-lg font-black text-gray-900 dark:text-white flex items-center gap-2">
+                            <i class="fas fa-envelope-open-text text-sky-500"></i> Kirim Bukti ke Email Customer
+                        </h3>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Pesanan: <span class="font-mono font-bold text-indigo-600 dark:text-indigo-400" x-text="'#' + activeTrx"></span></p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">Email tujuan: <span class="font-bold text-gray-700 dark:text-gray-200" x-text="activeProofEmail || 'tidak ada email'"></span></p>
+                    </div>
+                    <button type="button" @click="openProofModal = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-lg cursor-pointer">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+
+                <form :action="'/admin/transactions/' + activeTrx + '/send-proof'" method="POST" enctype="multipart/form-data" class="space-y-4">
+                    @csrf
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-1.5">
+                            Gambar Bukti (JPG / PNG / WebP, maks 5MB):
+                        </label>
+                        <input type="file" name="proof_image" accept="image/*" required class="w-full p-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-slate-50 dark:bg-gray-900 text-sm text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-sky-500">
+                        <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-1">Contoh: screenshot bukti transfer ke nomor tujuan customer. Gambar dikirim sebagai lampiran email.</p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-1.5">
+                            Catatan untuk Customer (opsional):
+                        </label>
+                        <textarea name="note" rows="2" maxlength="1000" class="w-full p-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-slate-50 dark:bg-gray-900 text-sm text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-sky-500" placeholder="Contoh: Transfer sudah dikirim, silakan cek saldo Anda."></textarea>
+                    </div>
+                    <div class="flex items-center justify-end gap-2 pt-1">
+                        <button type="button" @click="openProofModal = false" class="px-4 py-2.5 rounded-xl text-sm font-bold text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 transition cursor-pointer">Batal</button>
+                        <button type="submit" class="px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-sky-600 hover:bg-sky-700 transition cursor-pointer">
+                            <i class="fas fa-paper-plane mr-1"></i> Kirim Email
+                        </button>
+                    </div>
+                </form>
+            </div>
         </div>
 
         <!-- Modal Input Token / SN -->
