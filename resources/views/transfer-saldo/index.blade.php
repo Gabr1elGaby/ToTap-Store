@@ -27,7 +27,7 @@
                     @foreach($apps as $app)
                     @php
                         $itemCount = isset($app->products_count) ? $app->products_count : $app->products()->where('status', 'available')->count();
-                        $isAvailable = $itemCount > 0;
+                        $isAvailable = true;
                         $promoProduct = $isAvailable ? $app->products()->where('is_promo', true)->where('status', 'available')->where('price_normal', '>', 0)->orderByRaw('((price_normal - price_sell) / price_normal) DESC')->first() : null;
                         $maxDiscount = 0;
                         if ($promoProduct) {
