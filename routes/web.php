@@ -149,6 +149,9 @@ Route::post('/api/customer-reviews', [\App\Http\Controllers\CustomerReviewContro
 // Rute Tampilan (Bisa Dilihat Publik, tapi transaksi ditahan via Pop-up)
 Route::get('/artikel', [\App\Http\Controllers\ArticleController::class, 'index'])->name('articles.index');
 Route::get('/artikel/{slug}', [\App\Http\Controllers\ArticleController::class, 'show'])->name('articles.show');
+Route::get('/faq', function () { return view('pages.faq'); })->name('pages.faq');
+Route::get('/syarat-ketentuan', function () { return view('pages.syarat-ketentuan'); })->name('pages.terms');
+Route::get('/kebijakan-privasi', function () { return view('pages.kebijakan-privasi'); })->name('pages.privacy');
 Route::get('/produk/{slug}', [\App\Http\Controllers\PublicProductController::class, 'show'])->name('product.show');
 Route::get('/cv', [\App\Http\Controllers\CvController::class, 'index'])->name('cv.index');
 Route::get('/cv/create', [\App\Http\Controllers\CvController::class, 'create'])->name('cv.create');
@@ -524,6 +527,9 @@ Route::get('/sitemap.xml', function () {
     $xml .= '<url><loc>' . $baseUrl . '/aplikasi-premium</loc><changefreq>daily</changefreq><priority>0.9</priority></url>';
     $xml .= '<url><loc>' . $baseUrl . '/transfer-saldo</loc><changefreq>daily</changefreq><priority>0.9</priority></url>';
     $xml .= '<url><loc>' . $baseUrl . '/software</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>';
+    $xml .= '<url><loc>' . $baseUrl . '/faq</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>';
+    $xml .= '<url><loc>' . $baseUrl . '/syarat-ketentuan</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>';
+    $xml .= '<url><loc>' . $baseUrl . '/kebijakan-privasi</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>';
 
     // Game & App Pages
     foreach ($games as $g) {

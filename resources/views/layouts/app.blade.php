@@ -108,6 +108,12 @@
                     <div class="flex flex-col md:flex-row items-center gap-2 md:gap-4 text-sm">
                         <a href="{{ route('articles.index') }}" class="text-xs text-gray-500 hover:text-emerald-500 transition">Artikel & Panduan</a>
                         <span class="hidden md:inline text-gray-400">•</span>
+                        <a href="{{ route('pages.faq') }}" class="text-xs text-gray-500 hover:text-emerald-500 transition">FAQ</a>
+                        <span class="hidden md:inline text-gray-400">•</span>
+                        <a href="{{ route('pages.terms') }}" class="text-xs text-gray-500 hover:text-emerald-500 transition">Syarat & Ketentuan</a>
+                        <span class="hidden md:inline text-gray-400">•</span>
+                        <a href="{{ route('pages.privacy') }}" class="text-xs text-gray-500 hover:text-emerald-500 transition">Kebijakan Privasi</a>
+                        <span class="hidden md:inline text-gray-400">•</span>
                         <div>&copy; {{ date('Y') }} ToTap Store. Hak Cipta Dilindungi.</div>
                     </div>
                 </div>
