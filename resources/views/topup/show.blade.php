@@ -67,6 +67,7 @@
                 $isRequiresZone = $game->requires_zone_id || str_contains($gameName, 'magic chess') || str_contains($gameName, 'mobile legend') || $isNetflix;
                 $field1Label = $game->target_field_1 ?: ($isNetflix ? 'Nama / Model Perangkat' : ($isApp ? 'Alamat Email Aktif' : 'User ID'));
     $transferMaxAmount = ((int) ($game->transfer_max_amount ?? 0)) > 0 ? (int) $game->transfer_max_amount : 1000000;
+    $transferMinAmount = ((int) ($game->transfer_min_amount ?? 0)) > 0 ? (int) $game->transfer_min_amount : 10000;
                 $field2Label = $game->target_field_2 ?: ($isNetflix ? 'Tipe Perangkat Login' : ($isApp ? 'Request Profil / Server' : 'Zone ID'));
             @endphp
 
@@ -562,9 +563,9 @@
                                          <label class="block text-sm font-bold text-gray-900 dark:text-white mb-2">Nominal Transfer</label>
                                          <div class="relative">
                                              <span class="absolute left-4 top-1/2 -translate-y-1/2 font-black text-gray-500 dark:text-gray-400">Rp</span>
-                                             <input type="number" name="custom_amount" x-model="customAmount" min="10000" max="{{ $transferMaxAmount }}" step="500" placeholder="Contoh: 50000" class="w-full pl-12 pr-4 py-3.5 rounded-xl border-2 border-gray-200 dark:border-gray-700 dark:bg-gray-900 focus:border-emerald-500 focus:ring-emerald-500 font-black text-lg text-gray-900 dark:text-white">
+                                             <input type="number" name="custom_amount" x-model="customAmount" min="{{ $transferMinAmount }}" max="{{ $transferMaxAmount }}" step="500" placeholder="Contoh: 50000" class="w-full pl-12 pr-4 py-3.5 rounded-xl border-2 border-gray-200 dark:border-gray-700 dark:bg-gray-900 focus:border-emerald-500 focus:ring-emerald-500 font-black text-lg text-gray-900 dark:text-white">
                                          </div>
-                                         <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-2 font-medium">Minimal Rp10.000, maksimal Rp{{ number_format($transferMaxAmount, 0, ',', '.') }} per transaksi. Jasa transfer: {{ ($game->transfer_fee_type ?? 'flat') === 'percent' ? rtrim(rtrim(number_format((float) ($game->transfer_fee_value ?? 0), 2, ',', '.'), '0'), ',') . '% dari nominal' : 'Rp' . number_format((float) ($game->transfer_fee_value ?? 0), 0, ',', '.') . ' per transaksi' }}. Saldo akan ditransfer ke nomor tujuan setelah pembayaran terkonfirmasi.</p>
+                                         <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-2 font-medium">Minimal Rp{{ number_format($transferMinAmount, 0, ',', '.') }}, maksimal Rp{{ number_format($transferMaxAmount, 0, ',', '.') }} per transaksi. Jasa transfer: {{ ($game->transfer_fee_type ?? 'flat') === 'percent' ? rtrim(rtrim(number_format((float) ($game->transfer_fee_value ?? 0), 2, ',', '.'), '0'), ',') . '% dari nominal' : 'Rp' . number_format((float) ($game->transfer_fee_value ?? 0), 0, ',', '.') . ' per transaksi' }}. Saldo akan ditransfer ke nomor tujuan setelah pembayaran terkonfirmasi.</p>
                                          @if(!$transferFirstProduct)
                                              <div class="mt-3 p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 text-xs font-bold">
                                                  Layanan ini belum siap dipakai karena belum ada produk aktif. Tambahkan satu produk manual berstatus Tersedia untuk layanan ini dari halaman admin, lalu muat ulang halaman ini.
@@ -910,8 +911,8 @@
                 let transferRowsHtml = '';
                 if ({{ $isTransfer ? 'true' : 'false' }}) {
                     const nominalTf = parseInt(formData.get('custom_amount')) || 0;
-                    if (nominalTf < 10000 || nominalTf > {{ $transferMaxAmount }}) {
-                        Swal.fire({ icon: 'warning', title: 'Nominal Transfer Tidak Valid', text: 'Nominal transfer minimal Rp10.000 dan maksimal Rp{{ number_format($transferMaxAmount, 0, ',', '.') }} per transaksi.', confirmButtonColor: '#4f46e5' });
+                    if (nominalTf < {{ $transferMinAmount }} || nominalTf > {{ $transferMaxAmount }}) {
+                        Swal.fire({ icon: 'warning', title: 'Nominal Transfer Tidak Valid', text: 'Nominal transfer minimal Rp{{ number_format($transferMinAmount, 0, ',', '.') }} dan maksimal Rp{{ number_format($transferMaxAmount, 0, ',', '.') }} per transaksi.', confirmButtonColor: '#4f46e5' });
                         submitBtn.innerHTML = originalText;
                         submitBtn.disabled = false;
                         return;

@@ -25,6 +25,7 @@ class Game extends Model
         'target_field_1_help',
         'target_field_1_placeholder',
         'target_field_2_placeholder',
+        'transfer_min_amount',
         'transfer_max_amount',
         'transfer_fee_type',
         'transfer_fee_value',

@@ -91,6 +91,11 @@
                             <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-1">Contoh tetap: 2000 berarti Rp2.000 per transaksi. Contoh persen: 2 berarti 2% dari nominal transfer.</p>
                         </div>
                         <div>
+                            <label class="block text-sm font-bold text-gray-700 dark:text-gray-300">Batas Minimal Nominal (Rp)</label>
+                            <input type="number" name="transfer_min_amount" step="1000" min="1000" value="{{ old('transfer_min_amount', $game->transfer_min_amount ?? '') }}" class="w-full mt-1.5 p-3 rounded-xl border border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-white font-bold" placeholder="Contoh: 10000">
+                            <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-1">Nominal terkecil yang boleh ditransfer per transaksi untuk layanan ini. Kosongkan untuk batas bawaan Rp10.000.</p>
+                        </div>
+                        <div>
                             <label class="block text-sm font-bold text-gray-700 dark:text-gray-300">Batas Maksimal Nominal (Rp)</label>
                             <input type="number" name="transfer_max_amount" step="1000" min="10000" value="{{ old('transfer_max_amount', $game->transfer_max_amount ?? '') }}" class="w-full mt-1.5 p-3 rounded-xl border border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-white font-bold" placeholder="Contoh: 150000">
                             <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-1">Nominal terbesar yang boleh ditransfer per transaksi untuk layanan ini. Kosongkan untuk batas bawaan Rp1.000.000.</p>
