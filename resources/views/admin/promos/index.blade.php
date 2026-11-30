@@ -217,6 +217,44 @@
                                     </div>
                                 </div>
 
+                                <!-- Diskon per Kategori (opsional, kosong = ikut nilai utama) -->
+                                <div class="pt-2 border-t border-gray-100 dark:border-gray-700">
+                                    <label class="block text-xs font-bold text-gray-700 dark:text-gray-200 mb-1">
+                                        🎚️ Diskon per Kategori (Opsional)
+                                    </label>
+                                    <span class="text-[11px] text-gray-500 dark:text-gray-400 block mb-2">Isi hanya bila kategori tertentu perlu diskon berbeda, misal Top Up Game 2% dan Aplikasi Premium 5%. Kosongkan untuk mengikuti nilai utama di atas.</span>
+                                    <div class="grid grid-cols-2 gap-3">
+                                            <div>
+                                                <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-1">🎮 Top Up Game</label>
+                                                <div class="relative">
+                                                    <input type="number" step="any" min="0" name="promo_first_user_category_values[games]" value="{{ old('promo_first_user_category_values.games', $settings['first_user_category_values']['games'] ?? '') }}" placeholder="Ikut utama" class="w-full pl-3 pr-8 py-2 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white border border-gray-300 dark:border-gray-600 rounded-xl text-xs font-bold focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 font-mono">
+                                                    <span class="absolute right-3 top-2 text-[10px] font-black text-gray-400" x-text="firstType === 'percent' ? '%' : 'Rp'"></span>
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-1">🎬 Aplikasi Premium</label>
+                                                <div class="relative">
+                                                    <input type="number" step="any" min="0" name="promo_first_user_category_values[apps]" value="{{ old('promo_first_user_category_values.apps', $settings['first_user_category_values']['apps'] ?? '') }}" placeholder="Ikut utama" class="w-full pl-3 pr-8 py-2 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white border border-gray-300 dark:border-gray-600 rounded-xl text-xs font-bold focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 font-mono">
+                                                    <span class="absolute right-3 top-2 text-[10px] font-black text-gray-400" x-text="firstType === 'percent' ? '%' : 'Rp'"></span>
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-1">💻 Software</label>
+                                                <div class="relative">
+                                                    <input type="number" step="any" min="0" name="promo_first_user_category_values[software]" value="{{ old('promo_first_user_category_values.software', $settings['first_user_category_values']['software'] ?? '') }}" placeholder="Ikut utama" class="w-full pl-3 pr-8 py-2 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white border border-gray-300 dark:border-gray-600 rounded-xl text-xs font-bold focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 font-mono">
+                                                    <span class="absolute right-3 top-2 text-[10px] font-black text-gray-400" x-text="firstType === 'percent' ? '%' : 'Rp'"></span>
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-1">🎟️ Voucher</label>
+                                                <div class="relative">
+                                                    <input type="number" step="any" min="0" name="promo_first_user_category_values[voucher]" value="{{ old('promo_first_user_category_values.voucher', $settings['first_user_category_values']['voucher'] ?? '') }}" placeholder="Ikut utama" class="w-full pl-3 pr-8 py-2 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white border border-gray-300 dark:border-gray-600 rounded-xl text-xs font-bold focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 font-mono">
+                                                    <span class="absolute right-3 top-2 text-[10px] font-black text-gray-400" x-text="firstType === 'percent' ? '%' : 'Rp'"></span>
+                                                </div>
+                                            </div>
+                                    </div>
+                                </div>
+
                                 <!-- Kategori Produk yang Berlaku -->
                                 <div class="pt-2 border-t border-gray-100 dark:border-gray-700">
                                     <label class="block text-xs font-bold text-gray-700 dark:text-gray-200 mb-2">
@@ -394,6 +432,44 @@
                                     </div>
                                 </div>
 
+                                <!-- Diskon per Kategori (opsional, kosong = ikut nilai utama) -->
+                                <div class="pt-2 border-t border-gray-100 dark:border-gray-700">
+                                    <label class="block text-xs font-bold text-gray-700 dark:text-gray-200 mb-1">
+                                        🎚️ Diskon per Kategori (Opsional)
+                                    </label>
+                                    <span class="text-[11px] text-gray-500 dark:text-gray-400 block mb-2">Isi hanya bila kategori tertentu perlu diskon berbeda, misal Top Up Game 2% dan Aplikasi Premium 5%. Kosongkan untuk mengikuti nilai utama di atas.</span>
+                                    <div class="grid grid-cols-2 gap-3">
+                                            <div>
+                                                <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-1">🎮 Top Up Game</label>
+                                                <div class="relative">
+                                                    <input type="number" step="any" min="0" name="promo_day_category_values[games]" value="{{ old('promo_day_category_values.games', $settings['day_promo_category_values']['games'] ?? '') }}" placeholder="Ikut utama" class="w-full pl-3 pr-8 py-2 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white border border-gray-300 dark:border-gray-600 rounded-xl text-xs font-bold focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 font-mono">
+                                                    <span class="absolute right-3 top-2 text-[10px] font-black text-gray-400" x-text="dayType === 'percent' ? '%' : 'Rp'"></span>
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-1">🎬 Aplikasi Premium</label>
+                                                <div class="relative">
+                                                    <input type="number" step="any" min="0" name="promo_day_category_values[apps]" value="{{ old('promo_day_category_values.apps', $settings['day_promo_category_values']['apps'] ?? '') }}" placeholder="Ikut utama" class="w-full pl-3 pr-8 py-2 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white border border-gray-300 dark:border-gray-600 rounded-xl text-xs font-bold focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 font-mono">
+                                                    <span class="absolute right-3 top-2 text-[10px] font-black text-gray-400" x-text="dayType === 'percent' ? '%' : 'Rp'"></span>
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-1">💻 Software</label>
+                                                <div class="relative">
+                                                    <input type="number" step="any" min="0" name="promo_day_category_values[software]" value="{{ old('promo_day_category_values.software', $settings['day_promo_category_values']['software'] ?? '') }}" placeholder="Ikut utama" class="w-full pl-3 pr-8 py-2 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white border border-gray-300 dark:border-gray-600 rounded-xl text-xs font-bold focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 font-mono">
+                                                    <span class="absolute right-3 top-2 text-[10px] font-black text-gray-400" x-text="dayType === 'percent' ? '%' : 'Rp'"></span>
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-1">🎟️ Voucher</label>
+                                                <div class="relative">
+                                                    <input type="number" step="any" min="0" name="promo_day_category_values[voucher]" value="{{ old('promo_day_category_values.voucher', $settings['day_promo_category_values']['voucher'] ?? '') }}" placeholder="Ikut utama" class="w-full pl-3 pr-8 py-2 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white border border-gray-300 dark:border-gray-600 rounded-xl text-xs font-bold focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 font-mono">
+                                                    <span class="absolute right-3 top-2 text-[10px] font-black text-gray-400" x-text="dayType === 'percent' ? '%' : 'Rp'"></span>
+                                                </div>
+                                            </div>
+                                    </div>
+                                </div>
+
                                 <!-- Kategori Produk yang Berlaku -->
                                 <div class="pt-2 border-t border-gray-100 dark:border-gray-700">
                                     <label class="block text-xs font-bold text-gray-700 dark:text-gray-200 mb-2">
@@ -434,6 +510,159 @@
 
                         <div class="pt-4 border-t border-gray-200 dark:border-gray-700/60 text-xs font-medium text-gray-500 dark:text-gray-400">
                             💡 <em>Promo otomatis aktif pada pukul 00:00 WIB dan berakhir pada 23:59 WIB pada hari yang Anda pilih.</em>
+                        </div>
+                    </div>
+
+                    <!-- CARD 3: Promo Tanggal Khusus (Rentang Tanggal Tertentu) -->
+                    <div class="bg-white dark:bg-gray-800 rounded-3xl p-6 border-2 border-amber-300 dark:border-amber-900/80 shadow-lg space-y-5 flex flex-col justify-between"
+                         x-data="{
+                            dateActive: {{ $settings['date_promo_active'] ? 'true' : 'false' }},
+                            dateType: '{{ $settings['date_promo_type'] }}'
+                         }">
+                        <div class="space-y-5">
+                            <!-- Header Card 3 -->
+                            <div class="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 pb-4">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-950 text-amber-600 dark:text-amber-400 flex items-center justify-center text-lg font-bold">
+                                        🗓️
+                                    </div>
+                                    <div>
+                                        <h3 class="font-black text-gray-900 dark:text-white text-sm sm:text-base leading-tight">Promo Tanggal Khusus</h3>
+                                        <span class="text-[11px] text-gray-500 dark:text-gray-400 font-medium block">Promo pada rentang tanggal tertentu (misal: 12.12, gajian, hari raya)</span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <button type="button" @click="dateActive = !dateActive"
+                                            class="px-3 py-1.5 rounded-xl font-black text-xs transition shadow-sm cursor-pointer"
+                                            :class="dateActive ? 'bg-emerald-500 hover:bg-emerald-600 text-white' : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300'">
+                                        <span x-text="dateActive ? '✓ AKTIF' : '✕ NONAKTIF'"></span>
+                                    </button>
+                                    <input type="checkbox" name="promo_date_active" value="1" x-model="dateActive" class="w-5 h-5 text-amber-600 border-gray-300 rounded focus:ring-amber-500 cursor-pointer">
+                                </div>
+                            </div>
+
+                            @if(!empty($dateCheck['active']))
+                                <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800 text-amber-700 dark:text-amber-300 text-xs font-bold">
+                                    🔥 Promo tanggal khusus sedang berjalan hari ini ({{ $dateCheck['start'] }} s/d {{ $dateCheck['end'] }}).
+                                </div>
+                            @endif
+
+                            <!-- Label Promo -->
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 dark:text-gray-200 mb-1">Label / Nama Promo Tanggal</label>
+                                <input type="text" name="promo_date_title" value="{{ old('promo_date_title', $settings['promo_date_title']) }}" class="w-full px-3.5 py-2.5 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white border border-gray-300 dark:border-gray-600 rounded-xl text-sm font-bold focus:border-amber-500 focus:ring-1 focus:ring-amber-500">
+                                <span class="text-[10px] text-gray-400 mt-1 block">Teks ini akan muncul di rincian tagihan pembeli dan invoice.</span>
+                            </div>
+
+                            <!-- Rentang Tanggal -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-700 dark:text-gray-200 mb-1">Tanggal Mulai</label>
+                                    <input type="date" name="promo_date_start" value="{{ old('promo_date_start', $settings['date_promo_start']) }}" class="w-full px-3.5 py-2.5 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white border border-gray-300 dark:border-gray-600 rounded-xl text-sm font-bold focus:border-amber-500 focus:ring-1 focus:ring-amber-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-700 dark:text-gray-200 mb-1">Tanggal Selesai</label>
+                                    <input type="date" name="promo_date_end" value="{{ old('promo_date_end', $settings['date_promo_end']) }}" class="w-full px-3.5 py-2.5 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white border border-gray-300 dark:border-gray-600 rounded-xl text-sm font-bold focus:border-amber-500 focus:ring-1 focus:ring-amber-500">
+                                </div>
+                            </div>
+
+                            <!-- Tipe Potongan -->
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 dark:text-gray-200 mb-2">Bentuk Potongan</label>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <label class="flex items-center gap-2 p-3 rounded-xl border cursor-pointer transition text-xs font-bold" :class="dateType === 'percent' ? 'bg-amber-50 dark:bg-amber-950/80 border-amber-500 text-amber-700 dark:text-amber-300 shadow-sm' : 'bg-gray-50 dark:bg-gray-900 border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-400'">
+                                        <input type="radio" name="promo_date_type" value="percent" x-model="dateType" class="text-amber-600">
+                                        <span>Persentase (%)</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 p-3 rounded-xl border cursor-pointer transition text-xs font-bold" :class="dateType === 'fixed' ? 'bg-amber-50 dark:bg-amber-950/80 border-amber-500 text-amber-700 dark:text-amber-300 shadow-sm' : 'bg-gray-50 dark:bg-gray-900 border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-400'">
+                                        <input type="radio" name="promo_date_type" value="fixed" x-model="dateType" class="text-amber-600">
+                                        <span>Nominal Tetap (Rp)</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Nilai Potongan -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-700 dark:text-gray-200 mb-1">
+                                        <span x-text="dateType === 'percent' ? 'Besar Diskon (%)' : 'Besar Potongan (Rp)'"></span>
+                                    </label>
+                                    <div class="relative">
+                                        <input type="number" step="any" min="0" name="promo_date_value" value="{{ old('promo_date_value', $settings['date_promo_value']) }}" class="w-full pl-3.5 pr-10 py-2.5 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white border border-gray-300 dark:border-gray-600 rounded-xl text-sm font-bold focus:border-amber-500 focus:ring-1 focus:ring-amber-500 font-mono">
+                                        <span class="absolute right-3.5 top-2.5 text-xs font-black text-gray-400" x-text="dateType === 'percent' ? '%' : 'Rp'"></span>
+                                    </div>
+                                </div>
+                                <div x-show="dateType === 'percent'">
+                                    <label class="block text-xs font-bold text-gray-700 dark:text-gray-200 mb-1">Maksimal Potongan (Rp)</label>
+                                    <input type="number" min="0" name="promo_date_max_discount" value="{{ old('promo_date_max_discount', $settings['date_promo_max_discount']) }}" placeholder="0 = Tanpa batas" class="w-full px-3.5 py-2.5 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white border border-gray-300 dark:border-gray-600 rounded-xl text-sm font-bold focus:border-amber-500 focus:ring-1 focus:ring-amber-500 font-mono">
+                                    <span class="text-[10px] text-gray-400 block mt-0.5">Isi 0 jika tidak dibatasi</span>
+                                </div>
+                            </div>
+
+                            <!-- Diskon per Kategori -->
+                            <div class="pt-2 border-t border-gray-100 dark:border-gray-700">
+                                <label class="block text-xs font-bold text-gray-700 dark:text-gray-200 mb-1">🎚️ Diskon per Kategori (Opsional)</label>
+                                <span class="text-[11px] text-gray-500 dark:text-gray-400 block mb-2">Isi hanya bila kategori tertentu perlu diskon berbeda. Kosongkan untuk mengikuti nilai utama di atas.</span>
+                                <div class="grid grid-cols-2 gap-3">
+                                    @foreach(['games' => '🎮 Top Up Game', 'apps' => '🎬 Aplikasi Premium', 'software' => '💻 Software', 'voucher' => '🎟️ Voucher'] as $cvCode => $cvLabel)
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-1">{{ $cvLabel }}</label>
+                                            <div class="relative">
+                                                <input type="number" step="any" min="0" name="promo_date_category_values[{{ $cvCode }}]" value="{{ old('promo_date_category_values.' . $cvCode, $settings['date_promo_category_values'][$cvCode] ?? '') }}" placeholder="Ikut utama" class="w-full pl-3 pr-8 py-2 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white border border-gray-300 dark:border-gray-600 rounded-xl text-xs font-bold focus:border-amber-500 focus:ring-1 focus:ring-amber-500 font-mono">
+                                                <span class="absolute right-3 top-2 text-[10px] font-black text-gray-400" x-text="dateType === 'percent' ? '%' : 'Rp'"></span>
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-700 dark:text-gray-200 mb-1">Minimal Transaksi (Rp)</label>
+                                    <input type="number" min="0" name="promo_date_min_spend" value="{{ old('promo_date_min_spend', $settings['date_promo_min_spend']) }}" placeholder="0 = Tanpa minimal" class="w-full px-3.5 py-2.5 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white border border-gray-300 dark:border-gray-600 rounded-xl text-sm font-bold focus:border-amber-500 focus:ring-1 focus:ring-amber-500 font-mono">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-700 dark:text-gray-200 mb-1">🛡️ Min. Keuntungan Toko (%)</label>
+                                    <div class="relative">
+                                        <input type="number" step="any" min="0" max="100" name="promo_date_min_profit" value="{{ old('promo_date_min_profit', $settings['date_promo_min_profit']) }}" class="w-full pl-3.5 pr-10 py-2.5 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white border border-gray-300 dark:border-gray-600 rounded-xl text-sm font-bold focus:border-amber-500 focus:ring-1 focus:ring-amber-500 font-mono">
+                                        <span class="absolute right-3.5 top-2.5 text-xs font-black text-gray-400">%</span>
+                                    </div>
+                                    <span class="text-[10px] text-gray-400 block mt-0.5">Diskon tidak akan memotong laba di bawah persentase modal ini.</span>
+                                </div>
+                            </div>
+
+                            <!-- Kategori Produk yang Berlaku -->
+                            <div class="pt-2 border-t border-gray-100 dark:border-gray-700">
+                                <label class="block text-xs font-bold text-gray-700 dark:text-gray-200 mb-2">🎯 Kategori yang Mendapat Diskon</label>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    @foreach($availableCategories as $catCode => $catLabel)
+                                        @php
+                                            $isCatChecked = in_array($catCode, $settings['date_promo_categories'], true);
+                                        @endphp
+                                        <label class="flex items-center gap-2 p-2.5 rounded-xl border cursor-pointer text-xs font-bold transition hover:border-amber-500 bg-gray-50 dark:bg-gray-900 border-gray-300 dark:border-gray-700">
+                                            <input type="checkbox" name="promo_date_categories[]" value="{{ $catCode }}" {{ $isCatChecked ? 'checked' : '' }} class="rounded text-amber-600 focus:ring-amber-500">
+                                            <span>{{ $catLabel }}</span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                                <span class="text-[11px] text-gray-500 dark:text-gray-400 mt-1 block">Centang "Semua Kategori" atau pilih kategori spesifik.</span>
+                            </div>
+
+                            <!-- Poster / Banner Promo Tanggal -->
+                            <div class="pt-2 border-t border-gray-100 dark:border-gray-700">
+                                <label class="block text-xs font-bold text-gray-700 dark:text-gray-200 mb-1.5">🖼️ Poster / Banner Promo Tanggal Khusus</label>
+                                @if(!empty($settings['date_promo_banner']))
+                                    <div class="mb-2 rounded-xl overflow-hidden border border-gray-300 dark:border-gray-700 max-h-24 bg-slate-950 flex items-center justify-center">
+                                        <img src="{{ asset($settings['date_promo_banner']) }}" alt="Banner Promo Tanggal" class="w-full h-auto object-cover max-h-24">
+                                    </div>
+                                @endif
+                                <input type="file" name="promo_date_banner" accept="image/*" class="w-full text-xs text-gray-500 dark:text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-amber-50 file:text-amber-700 dark:file:bg-amber-950 dark:file:text-amber-300 hover:file:bg-amber-100 dark:hover:file:bg-amber-900 cursor-pointer">
+                                <span class="text-[10px] text-gray-400 mt-1 block">Upload poster untuk ditampilkan di beranda selama promo tanggal berjalan.</span>
+                            </div>
+                        </div>
+
+                        <div class="pt-4 border-t border-gray-200 dark:border-gray-700/60 text-xs font-medium text-gray-500 dark:text-gray-400">
+                            💡 <em>Promo aktif mulai pukul 00:00 WIB pada tanggal mulai sampai 23:59 WIB pada tanggal selesai. Bila bertabrakan dengan promo lain, pembeli otomatis mendapat potongan terbesar.</em>
                         </div>
                     </div>
                 </div>
