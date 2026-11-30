@@ -285,7 +285,7 @@
 
                 <!-- Kanan: Form Transaksi -->
                 <div class="w-full lg:w-3/4" x-data="{
-                    selectedProduct: sessionStorage.getItem('totap_product_{{ $game->slug }}') || null,
+                    selectedProduct: @if($isTransfer && $transferFirstProduct) '{{ $transferFirstProduct->id }}' @else sessionStorage.getItem('totap_product_{{ $game->slug }}') || null @endif,
                     selectedPayment: sessionStorage.getItem('totap_payment_{{ $game->slug }}') || 'qris',
                     selectedPromo: sessionStorage.getItem('totap_promo_{{ $game->slug }}') || 'auto',
                     playerId: sessionStorage.getItem('totap_player_id_{{ $game->slug }}') || '',
@@ -295,6 +295,7 @@
                     stockCountMap: {{ json_encode($stockCountMap ?? []) }},
                     productPromoMap: {{ json_encode($productPromoMap) }},
                     isTransferMode: {{ $isTransfer ? 'true' : 'false' }},
+                    transferProductId: {{ $transferFirstProduct ? "'" . $transferFirstProduct->id . "'" : 'null' }},
                     transferFeeType: '{{ $game->transfer_fee_type ?? 'flat' }}',
                     transferFeeValue: {{ (float) ($game->transfer_fee_value ?? 0) }},
                     customAmount: '',
@@ -563,6 +564,11 @@
                                              <input type="number" name="custom_amount" x-model="customAmount" min="10000" max="1000000" step="500" placeholder="Contoh: 50000" class="w-full pl-12 pr-4 py-3.5 rounded-xl border-2 border-gray-200 dark:border-gray-700 dark:bg-gray-900 focus:border-emerald-500 focus:ring-emerald-500 font-black text-lg text-gray-900 dark:text-white">
                                          </div>
                                          <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-2 font-medium">Minimal Rp10.000, maksimal Rp1.000.000 per transaksi. Jasa transfer: {{ ($game->transfer_fee_type ?? 'flat') === 'percent' ? rtrim(rtrim(number_format((float) ($game->transfer_fee_value ?? 0), 2, ',', '.'), '0'), ',') . '% dari nominal' : 'Rp' . number_format((float) ($game->transfer_fee_value ?? 0), 0, ',', '.') . ' per transaksi' }}. Saldo akan ditransfer ke nomor tujuan setelah pembayaran terkonfirmasi.</p>
+                                         @if(!$transferFirstProduct)
+                                             <div class="mt-3 p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 text-xs font-bold">
+                                                 Layanan ini belum siap dipakai karena belum ada produk aktif. Tambahkan satu produk manual berstatus Tersedia untuk layanan ini dari halaman admin, lalu muat ulang halaman ini.
+                                             </div>
+                                         @endif
                                          @if($transferFirstProduct)
                                              <div class="hidden">
                                                  <label data-product-id="{{ $transferFirstProduct->id }}" data-product-name="{{ $transferFirstProduct->name }}" data-product-price="0" data-product-stock-label="Manual">
@@ -804,8 +810,8 @@
                                 </div>
                                 
                                 <button type="submit" class="w-full py-3.5 rounded-xl font-black text-white text-sm shadow-xl transition-all transform hover:scale-[1.01] active:scale-98 flex items-center justify-center gap-2"
-                                        :class="(selectedProduct || isTransferMode) ? 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-600/40 cursor-pointer' : 'bg-gray-400 dark:bg-gray-700 dark:text-gray-400 cursor-not-allowed opacity-75'"
-                                        :disabled="!selectedProduct && !isTransferMode">
+                                        :class="((selectedProduct || isTransferMode) && !(isTransferMode && !transferProductId)) ? 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-600/40 cursor-pointer' : 'bg-gray-400 dark:bg-gray-700 dark:text-gray-400 cursor-not-allowed opacity-75'"
+                                        :disabled="(!selectedProduct && !isTransferMode) || (isTransferMode && !transferProductId)">
                                     <span>Beli Sekarang</span>
                                     <i class="fas fa-arrow-right text-xs"></i>
                                 </button>
