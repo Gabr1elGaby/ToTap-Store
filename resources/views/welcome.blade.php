@@ -739,16 +739,23 @@
                         <div class="relative flex items-center justify-center mb-2 group-hover:-translate-y-2 transition-transform duration-300" style="width: 130px; height: 130px;">
                             <svg viewBox="0 0 100 104" class="w-full h-full" style="filter: drop-shadow(0px 8px 10px rgba(0,0,0,0.15));" role="img" aria-label="Transfer Saldo">
                                 <defs>
-                                    <linearGradient id="tfGrad" x1="0" y1="0" x2="1" y2="0">
-                                        <stop offset="0%" stop-color="#06b6d4"/>
-                                        <stop offset="50%" stop-color="#3b82f6"/>
+                                    <linearGradient id="tfCoin" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0%" stop-color="#fbbf24"/>
+                                        <stop offset="100%" stop-color="#f97316"/>
+                                    </linearGradient>
+                                    <linearGradient id="tfArrow" x1="0" y1="0" x2="1" y2="0">
+                                        <stop offset="0%" stop-color="#2563eb"/>
                                         <stop offset="100%" stop-color="#f97316"/>
                                     </linearGradient>
                                 </defs>
-                                <path d="M 30.1 35.3 A 26 26 0 0 1 69.9 35.3" fill="none" stroke="url(#tfGrad)" stroke-width="8" stroke-linecap="round"/>
-                                <polygon points="76.3,43.0 63.2,38.3 74.0,29.3" fill="#f97316"/>
-                                <path d="M 69.9 68.7 A 26 26 0 0 1 30.1 68.7" fill="none" stroke="url(#tfGrad)" stroke-width="8" stroke-linecap="round"/>
-                                <polygon points="23.7,61.0 36.8,65.7 26.0,74.7" fill="#06b6d4"/>
+                                <rect x="10" y="26" width="22" height="52" rx="5" fill="none" stroke="#2563eb" stroke-width="5"/>
+                                <circle cx="21" cy="70" r="2" fill="#2563eb"/>
+                                <rect x="68" y="26" width="22" height="52" rx="5" fill="none" stroke="#f97316" stroke-width="5"/>
+                                <circle cx="79" cy="70" r="2" fill="#f97316"/>
+                                <circle cx="50" cy="36" r="12" fill="url(#tfCoin)"/>
+                                <text x="50" y="41" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff" font-family="Arial, sans-serif">Rp</text>
+                                <line x1="36" y1="64" x2="58" y2="64" stroke="url(#tfArrow)" stroke-width="6" stroke-linecap="round"/>
+                                <polygon points="56,55 56,73 71,64" fill="#f97316"/>
                             </svg>
                         </div>
 
