@@ -451,7 +451,7 @@
                                                     {{ $field1Label }}
                                                 </label>
                                                 <input type="{{ $isApp ? 'email' : 'text' }}" name="player_id" x-model="playerId" 
-                                                    placeholder="{{ $isApp ? 'Masukkan alamat email aktif' : 'Contoh: 12345678' }}" required
+                                                    placeholder="{{ $game->target_field_1_placeholder ?: ($isApp ? 'Masukkan alamat email aktif' : 'Contoh: 12345678') }}" required
                                                     class="w-full rounded-xl border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-indigo-500 focus:border-indigo-500 shadow-sm p-3 font-semibold text-sm">
                                             </div>
                                             <div>
@@ -459,7 +459,7 @@
                                                     {{ $field2Label }}
                                                 </label>
                                                 <input type="text" name="zone_id" x-model="zoneId" 
-                                                    placeholder="Contoh: 1234" required
+                                                    placeholder="{{ $game->target_field_2_placeholder ?: 'Contoh: 1234' }}" required
                                                     class="w-full rounded-xl border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-indigo-500 focus:border-indigo-500 shadow-sm p-3 font-semibold text-sm">
                                             </div>
                                         </div>
@@ -475,7 +475,7 @@
                                                 {{ $field1Label }}
                                             </label>
                                             <input type="{{ $isApp ? 'email' : 'text' }}" name="player_id" x-model="playerId" 
-                                                placeholder="{{ $isApp ? 'Masukkan alamat email aktif (contoh: nama@gmail.com)' : ($game->slug == 'valorant' ? 'Contoh: RiotID#1234' : 'Masukkan ' . $field1Label) }}" required
+                                                placeholder="{{ $game->target_field_1_placeholder ?: ($isApp ? 'Masukkan alamat email aktif (contoh: nama@gmail.com)' : ($game->slug == 'valorant' ? 'Contoh: RiotID#1234' : 'Masukkan ' . $field1Label)) }}" required
                                                 class="w-full block rounded-xl border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-indigo-500 focus:border-indigo-500 shadow-sm p-3 font-semibold text-sm">
                                         </div>
                                     @endif

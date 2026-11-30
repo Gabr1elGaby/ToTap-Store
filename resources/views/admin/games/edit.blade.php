@@ -134,6 +134,12 @@
                         </div>
 
                         <div>
+                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">Contoh Isian Target 1 & 2 (Opsional)</label>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-1">
+                                <input type="text" name="target_field_1_placeholder" value="{{ old('target_field_1_placeholder', $game->target_field_1_placeholder ?? '') }}" class="w-full p-2.5 rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-white text-sm font-mono" placeholder="Contoh isian kolom 1, mis: 081234567890">
+                                <input type="text" name="target_field_2_placeholder" value="{{ old('target_field_2_placeholder', $game->target_field_2_placeholder ?? '') }}" class="w-full p-2.5 rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-white text-sm font-mono" placeholder="Contoh isian kolom 2, mis: Nama pemilik rekening">
+                            </div>
+                            <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-1 mb-3">Teks contoh di dalam kolom isian pada halaman produk. Kosongkan untuk contoh bawaan.</p>
                             <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">Teks Keterangan di Bawah Input (Opsional)</label>
                             <input type="text" name="target_field_1_help" x-model="target_field_1_help" placeholder="Contoh: Data akun & password akan otomatis muncul di layar dan invoice Anda" class="w-full mt-1.5 p-3 rounded-xl border border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-white text-sm font-medium">
                         </div>
