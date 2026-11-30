@@ -135,6 +135,7 @@
                                 <option value="PC Game">PC Game</option>
                                 <option value="Aplikasi Premium">Aplikasi Premium</option>
                                 <option value="Voucher">Voucher</option>
+                                <option value="Transfer Saldo">Transfer Saldo</option>
                                 <option value="App & Entertainment">App & Entertainment (Streaming)</option>
                             </select>
                         </div>

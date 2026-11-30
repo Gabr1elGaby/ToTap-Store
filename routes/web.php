@@ -478,6 +478,30 @@ Route::get('/aplikasi-premium', function () {
     return view('aplikasi-premium.index', compact('apps'));
 })->name('aplikasi-premium.index');
 
+Route::get('/transfer-saldo', function () {
+    $apps = \App\Models\Game::where('is_active', true)
+        ->where(function($q) {
+            $q->where('category', 'Transfer Saldo')
+              ->orWhere('category', 'LIKE', '%transfer%');
+        })
+        ->withCount(['products' => function($q) {
+            $q->where('status', 'available')
+              ->where(function($sq) {
+                  $sq->where('price_modal', '>', 0)
+                     ->orWhere('provider', '!=', 'vip_reseller')
+                     ->orWhere('price_sell', '>', 0);
+              })
+              ->where('name', 'not like', '%first top%')
+              ->where('name', 'not like', '%first-top%')
+              ->where('name', 'not like', '%first topup%')
+              ->where('name', 'not like', '%skin%')
+              ->where('product_code', 'not like', '%skin%');
+        }])
+        ->orderBy('name')
+        ->get();
+    return view('transfer-saldo.index', compact('apps'));
+})->name('transfer-saldo.index');
+
 // Dynamic robots.txt
 Route::get('/robots.txt', function () {
     $robots = "User-agent: *\nAllow: /\n\nSitemap: " . url('/sitemap.xml') . "\n";
@@ -497,6 +521,7 @@ Route::get('/sitemap.xml', function () {
     // Homepage
     $xml .= '<url><loc>' . $baseUrl . '</loc><changefreq>daily</changefreq><priority>1.0</priority></url>';
     $xml .= '<url><loc>' . $baseUrl . '/aplikasi-premium</loc><changefreq>daily</changefreq><priority>0.9</priority></url>';
+    $xml .= '<url><loc>' . $baseUrl . '/transfer-saldo</loc><changefreq>daily</changefreq><priority>0.9</priority></url>';
     $xml .= '<url><loc>' . $baseUrl . '/software</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>';
 
     // Game & App Pages

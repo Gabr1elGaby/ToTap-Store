@@ -110,6 +110,7 @@ class TopUpController extends Controller
             || str_contains(strtolower($game->category ?? ''), 'aplikasi')
             || str_contains(strtolower($game->category ?? ''), 'streaming')
             || str_contains(strtolower($game->category ?? ''), 'voucher')
+            || str_contains(strtolower($game->category ?? ''), 'transfer')
             || str_contains(strtolower($game->name), 'premium')
             || str_contains(strtolower($game->name), 'netflix')
             || str_contains(strtolower($game->name), 'voucher');
@@ -460,7 +461,8 @@ class TopUpController extends Controller
             || str_contains(strtolower($game->category ?? ''), 'app') 
             || str_contains(strtolower($game->category ?? ''), 'aplikasi')
             || str_contains(strtolower($game->category ?? ''), 'streaming')
-            || str_contains(strtolower($game->category ?? ''), 'voucher');
+            || str_contains(strtolower($game->category ?? ''), 'voucher')
+            || str_contains(strtolower($game->category ?? ''), 'transfer');
 
         $threshold = (float) \App\Models\Setting::get('vip_balance_threshold', 0);
         $hasBalanceThreshold = ($threshold > 0 && $vipBalance > 0);
@@ -583,7 +585,8 @@ class TopUpController extends Controller
             || str_contains(strtolower($game->category ?? ''), 'app') 
             || str_contains(strtolower($game->category ?? ''), 'aplikasi')
             || str_contains(strtolower($game->category ?? ''), 'streaming')
-            || str_contains(strtolower($game->category ?? ''), 'voucher');
+            || str_contains(strtolower($game->category ?? ''), 'voucher')
+            || str_contains(strtolower($game->category ?? ''), 'transfer');
 
         $isManualProduct = ($product->provider === 'manual') 
             || ($game->category === 'manual') 
@@ -799,6 +802,7 @@ class TopUpController extends Controller
                 || str_contains(strtolower($game->category ?? ''), 'aplikasi')
                 || str_contains(strtolower($game->category ?? ''), 'streaming')
                 || str_contains(strtolower($game->category ?? ''), 'voucher')
+                || str_contains(strtolower($game->category ?? ''), 'transfer')
                 || str_contains($gameSlug, 'capcut')
                 || str_contains($gameSlug, 'canva')
                 || str_contains($gameSlug, 'canvaa')

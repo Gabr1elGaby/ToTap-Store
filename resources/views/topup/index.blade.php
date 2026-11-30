@@ -24,7 +24,7 @@
                     $activeGames = \App\Models\Game::where('is_active', true)
                         ->where(function($q) {
                             $q->whereNull('category')
-                              ->orWhereNotIn('category', ['Aplikasi Premium', 'App & Entertainment']);
+                              ->orWhereNotIn('category', ['Aplikasi Premium', 'App & Entertainment', 'Transfer Saldo']);
                         })
                         ->orderBy('name', 'asc')
                         ->get();
