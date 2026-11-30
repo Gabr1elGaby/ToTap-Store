@@ -16,6 +16,7 @@ class PromoSettingController extends Controller
         PromoHelper::ensureSchema();
         $settings = PromoHelper::getSettings();
         $todayCheck = PromoHelper::isDayPromoActiveToday();
+        $dateCheck = PromoHelper::isDatePromoActiveToday();
         $dayNames = PromoHelper::$dayNames;
 
         // Statistics
@@ -28,7 +29,7 @@ class PromoSettingController extends Controller
 
         $availableCategories = PromoHelper::$availableCategories;
 
-        return view('admin.promos.index', compact('settings', 'todayCheck', 'dayNames', 'availableCategories', 'totalDiscountOrders', 'totalDiscountGiven'));
+        return view('admin.promos.index', compact('settings', 'todayCheck', 'dateCheck', 'dayNames', 'availableCategories', 'totalDiscountOrders', 'totalDiscountGiven'));
     }
 
     public function update(Request $request)
@@ -55,6 +56,24 @@ class PromoSettingController extends Controller
             'promo_day_min_profit'          => 'nullable|numeric|min:0|max:100',
             'promo_day_categories'          => 'nullable|array',
             'promo_day_banner'              => 'nullable|image|mimes:jpeg,png,jpg,webp,gif|max:5120',
+
+            'promo_first_user_category_values' => 'nullable|array',
+            'promo_first_user_category_values.*' => 'nullable|numeric|min:0',
+            'promo_day_category_values'     => 'nullable|array',
+            'promo_day_category_values.*'   => 'nullable|numeric|min:0',
+
+            'promo_date_title'              => 'nullable|string|max:100',
+            'promo_date_start'              => 'nullable|date',
+            'promo_date_end'                => 'nullable|date|after_or_equal:promo_date_start',
+            'promo_date_type'               => 'required_with:promo_date_active|in:percent,fixed',
+            'promo_date_value'              => 'nullable|numeric|min:0',
+            'promo_date_category_values'    => 'nullable|array',
+            'promo_date_category_values.*'  => 'nullable|numeric|min:0',
+            'promo_date_max_discount'       => 'nullable|numeric|min:0',
+            'promo_date_min_spend'          => 'nullable|numeric|min:0',
+            'promo_date_min_profit'         => 'nullable|numeric|min:0|max:100',
+            'promo_date_categories'         => 'nullable|array',
+            'promo_date_banner'             => 'nullable|image|mimes:jpeg,png,jpg,webp,gif|max:5120',
         ]);
 
         // 1. First Time User Discount
@@ -102,7 +121,44 @@ class PromoSettingController extends Controller
         if (empty($dayCats)) $dayCats = ['all'];
         Setting::set('promo_day_categories', json_encode(array_values((array)$dayCats)));
 
-        return back()->with('success', 'Pengaturan Diskon Pengguna Baru & Promo Hari Spesial berhasil diperbarui dan aktif otomatis!');
+        // 3. Nilai khusus per kategori (kosong = ikut nilai utama promo)
+        $saveCatValues = function ($inputName, $settingKey) use ($request) {
+            $raw = (array) $request->input($inputName, []);
+            $clean = [];
+            foreach (['games', 'apps', 'software', 'voucher'] as $code) {
+                if (isset($raw[$code]) && $raw[$code] !== '' && is_numeric($raw[$code])) {
+                    $clean[$code] = (float) $raw[$code];
+                }
+            }
+            Setting::set($settingKey, json_encode($clean));
+        };
+        $saveCatValues('promo_first_user_category_values', 'promo_first_user_category_values');
+        $saveCatValues('promo_day_category_values', 'promo_day_category_values');
+        $saveCatValues('promo_date_category_values', 'promo_date_category_values');
+
+        // 4. Promo Tanggal Khusus (rentang tanggal tertentu)
+        Setting::set('promo_date_active', $request->has('promo_date_active') ? '1' : '0');
+        Setting::set('promo_date_title', trim($request->input('promo_date_title') ?: 'Promo Tanggal Spesial'));
+        Setting::set('promo_date_start', (string) $request->input('promo_date_start', ''));
+        Setting::set('promo_date_end', (string) $request->input('promo_date_end', ''));
+        Setting::set('promo_date_type', $request->input('promo_date_type', 'percent'));
+        Setting::set('promo_date_value', (string)(float)$request->input('promo_date_value', 0));
+        Setting::set('promo_date_max_discount', (string)(float)$request->input('promo_date_max_discount', 0));
+        Setting::set('promo_date_min_spend', (string)(float)$request->input('promo_date_min_spend', 0));
+        Setting::set('promo_date_min_profit', (string)(float)$request->input('promo_date_min_profit', 2));
+
+        if ($request->hasFile('promo_date_banner')) {
+            $file = $request->file('promo_date_banner');
+            $filename = 'banner-promo-tanggal-' . time() . '.' . $file->getClientOriginalExtension();
+            $file->move(public_path('images'), $filename);
+            Setting::set('promo_date_banner', 'images/' . $filename);
+        }
+
+        $dateCats = $request->input('promo_date_categories', ['all']);
+        if (empty($dateCats)) $dateCats = ['all'];
+        Setting::set('promo_date_categories', json_encode(array_values((array)$dateCats)));
+
+        return back()->with('success', 'Pengaturan Diskon Pengguna Baru, Promo Hari Spesial & Promo Tanggal Khusus berhasil diperbarui dan aktif otomatis!');
     }
 
     public function simulate(Request $request)
