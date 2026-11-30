@@ -737,26 +737,7 @@
 
                         <!-- Icon -->
                         <div class="relative flex items-center justify-center mb-2 group-hover:-translate-y-2 transition-transform duration-300" style="width: 130px; height: 130px;">
-                            <svg viewBox="0 0 100 104" class="w-full h-full" style="filter: drop-shadow(0px 8px 10px rgba(0,0,0,0.15));" role="img" aria-label="Transfer Saldo">
-                                <defs>
-                                    <linearGradient id="tfCoin" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="0%" stop-color="#fbbf24"/>
-                                        <stop offset="100%" stop-color="#f97316"/>
-                                    </linearGradient>
-                                    <linearGradient id="tfArrow" x1="0" y1="0" x2="1" y2="0">
-                                        <stop offset="0%" stop-color="#2563eb"/>
-                                        <stop offset="100%" stop-color="#f97316"/>
-                                    </linearGradient>
-                                </defs>
-                                <rect x="10" y="26" width="22" height="52" rx="5" fill="none" stroke="#2563eb" stroke-width="5"/>
-                                <circle cx="21" cy="70" r="2" fill="#2563eb"/>
-                                <rect x="68" y="26" width="22" height="52" rx="5" fill="none" stroke="#f97316" stroke-width="5"/>
-                                <circle cx="79" cy="70" r="2" fill="#f97316"/>
-                                <circle cx="50" cy="36" r="12" fill="url(#tfCoin)"/>
-                                <text x="50" y="41" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff" font-family="Arial, sans-serif">Rp</text>
-                                <line x1="36" y1="64" x2="58" y2="64" stroke="url(#tfArrow)" stroke-width="6" stroke-linecap="round"/>
-                                <polygon points="56,55 56,73 71,64" fill="#f97316"/>
-                            </svg>
+                            <img src="{{ asset('images/transfer-saldo-logo.png') }}" alt="Transfer Saldo" class="w-full h-full object-contain" style="filter: drop-shadow(0px 8px 10px rgba(0,0,0,0.1));" onerror="this.onerror=null; this.src='{{ asset('images/transfer-saldo-logo.jpg') }}';">
                         </div>
 
                         <h3 class="text-gray-900 dark:text-white group-hover:text-emerald-500 transition-colors text-center" style="font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 13px; letter-spacing: 0.5px;">TRANSFER SALDO</h3>
