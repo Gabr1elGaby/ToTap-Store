@@ -79,31 +79,10 @@ Route::get('/', function () {
             ->selectRaw('MAX(ROUND(((price_normal - price) / price_normal) * 100)) as max_discount')
             ->value('max_discount') ?? 0);
 
-        // Check active Super Admin Promo settings
-        $promoSettings = \App\Helpers\PromoHelper::getSettings();
-        $dayCheck = \App\Helpers\PromoHelper::isDayPromoActiveToday();
-
-        $gamePromoPct = 0;
-        $appPromoPct = 0;
-        $softwarePromoPct = 0;
-
-        // 1. Promo Pengguna Baru
-        if (!empty($promoSettings['first_user_active']) && $promoSettings['first_user_type'] === 'percent') {
-            $val = (int) $promoSettings['first_user_value'];
-            $cats = $promoSettings['first_user_categories'] ?? ['all'];
-            if (in_array('all', $cats) || in_array('games', $cats)) $gamePromoPct = max($gamePromoPct, $val);
-            if (in_array('all', $cats) || in_array('apps', $cats)) $appPromoPct = max($appPromoPct, $val);
-            if (in_array('all', $cats) || in_array('software', $cats)) $softwarePromoPct = max($softwarePromoPct, $val);
-        }
-
-        // 2. Promo Hari Spesial (Misal Hari Minggu)
-        if (!empty($promoSettings['day_promo_active']) && !empty($dayCheck['active']) && $promoSettings['day_promo_type'] === 'percent') {
-            $val = (int) $promoSettings['day_promo_value'];
-            $cats = $promoSettings['day_promo_categories'] ?? ['all'];
-            if (in_array('all', $cats) || in_array('games', $cats)) $gamePromoPct = max($gamePromoPct, $val);
-            if (in_array('all', $cats) || in_array('apps', $cats)) $appPromoPct = max($appPromoPct, $val);
-            if (in_array('all', $cats) || in_array('software', $cats)) $softwarePromoPct = max($softwarePromoPct, $val);
-        }
+        // Promo otomatis (Pengguna Baru, Hari Spesial, Tanggal Khusus) memakai nilai per kategori
+        $gamePromoPct = (int) \App\Helpers\PromoHelper::maxPromoPercentForCategory('games');
+        $appPromoPct = (int) \App\Helpers\PromoHelper::maxPromoPercentForCategory('apps');
+        $softwarePromoPct = (int) \App\Helpers\PromoHelper::maxPromoPercentForCategory('software');
 
         $maxGameDiscount = max($maxGameDiscount, $gamePromoPct);
         $maxAppDiscount = max($maxAppDiscount, $appPromoPct);

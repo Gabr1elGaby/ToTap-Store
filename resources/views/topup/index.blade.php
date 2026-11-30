@@ -29,6 +29,7 @@
                         ->orderBy('name', 'asc')
                         ->get();
                 @endphp
+                @php $sitePromoPct = (int) floor(\App\Helpers\PromoHelper::maxPromoPercentForCategory('games')); @endphp
                 @foreach($activeGames as $game)
                 @php
                     $itemCount = $game->products()->where('status', 'available')->count();
@@ -38,6 +39,7 @@
                     if ($promoProduct) {
                         $maxDiscount = floor((($promoProduct->price_normal - $promoProduct->price_sell) / $promoProduct->price_normal) * 100);
                     }
+                    $maxDiscount = max($maxDiscount, $sitePromoPct);
                 @endphp
                 <a href="{{ route('topup.show', $game->slug) }}" class="relative block bg-white dark:bg-gray-800 border {{ $isAvailable ? 'border-gray-200 dark:border-gray-700 hover:border-blue-500' : 'border-red-500/40 dark:border-red-500/40' }} rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden group">
                     @if(!$isAvailable)

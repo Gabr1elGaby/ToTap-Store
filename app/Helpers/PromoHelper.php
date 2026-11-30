@@ -213,6 +213,38 @@ class PromoHelper
     }
 
     /**
+     * Persen diskon promo situs (otomatis) terbesar yang sedang aktif untuk
+     * satu kategori: gabungan Diskon Pengguna Baru, Promo Hari Spesial yang
+     * aktif hari ini, dan Promo Tanggal Khusus yang aktif hari ini, memakai
+     * nilai per kategori bila diisi. Dipakai untuk lencana/ribbon diskon di
+     * homepage dan halaman daftar. 0 bila tidak ada promo persen aktif.
+     */
+    public static function maxPromoPercentForCategory(string $code): float
+    {
+        $settings = self::getSettings();
+        $best = 0.0;
+
+        if (!empty($settings['first_user_active']) && $settings['first_user_type'] === 'percent'
+            && self::isCategoryEligible($code, $settings['first_user_categories'])) {
+            $best = max($best, self::valueForCategory($settings, 'first_user', $code));
+        }
+
+        $dayCheck = self::isDayPromoActiveToday();
+        if (!empty($dayCheck['active']) && $settings['day_promo_type'] === 'percent'
+            && self::isCategoryEligible($code, $settings['day_promo_categories'])) {
+            $best = max($best, self::valueForCategory($settings, 'day_promo', $code));
+        }
+
+        $dateCheck = self::isDatePromoActiveToday();
+        if (!empty($dateCheck['active']) && $settings['date_promo_type'] === 'percent'
+            && self::isCategoryEligible($code, $settings['date_promo_categories'])) {
+            $best = max($best, self::valueForCategory($settings, 'date_promo', $code));
+        }
+
+        return $best;
+    }
+
+    /**
      * Check if a product category is eligible under promo allowed categories
      */
     public static function isCategoryEligible($context, array $allowedCategories): bool
