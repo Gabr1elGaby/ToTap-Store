@@ -616,13 +616,47 @@ class TopUpController extends Controller
         $user = auth()->user();
         $originalPrice = (float) $product->price_sell;
 
-        // HITUNG DISKON PROMO (PENGGUNA BARU / HARI SPESIAL SESUAI PILIHAN PELANGGAN, KATEGORI & PROTEKSI MIN. PROFIT)
-        \App\Helpers\PromoHelper::ensureSchema();
-        $selectedPromoType = $request->input('selected_promo');
-        $discountInfo = \App\Helpers\PromoHelper::calculateDiscount($user, $originalPrice, $game, (float)$product->price_modal, $selectedPromoType);
-        $finalAmount = (float) $discountInfo['final_amount'];
-        $discountAmount = (float) $discountInfo['discount_amount'];
-        $promoTitle = $discountInfo['promo_title'];
+        // KATEGORI TRANSFER SALDO: nominal bebas dari pembeli + jasa per layanan
+        // yang diatur admin (tetap per transaksi atau persen dari nominal).
+        // Promo tidak berlaku untuk kategori ini.
+        $isTransferSaldo = str_contains(strtolower($game->category ?? ''), 'transfer');
+        $transferNominal = null;
+        $transferFeeAmount = null;
+
+        try {
+            if (!\Illuminate\Support\Facades\Schema::hasColumn('transactions', 'transfer_nominal')) {
+                \Illuminate\Support\Facades\Schema::table('transactions', function ($table) {
+                    $table->unsignedBigInteger('transfer_nominal')->nullable();
+                    $table->unsignedBigInteger('transfer_fee')->nullable();
+                });
+            }
+        } catch (\Throwable $e) {}
+
+        if ($isTransferSaldo) {
+            $transferNominal = (int) $request->input('custom_amount', 0);
+            if ($transferNominal < 10000 || $transferNominal > 1000000) {
+                return back()->with('error', 'Nominal transfer minimal Rp10.000 dan maksimal Rp1.000.000 per transaksi.');
+            }
+            $feeType = $game->transfer_fee_type ?? 'flat';
+            $feeValue = (float) ($game->transfer_fee_value ?? 0);
+            $transferFeeAmount = $feeType === 'percent'
+                ? (int) ceil($transferNominal * $feeValue / 100)
+                : (int) $feeValue;
+
+            $originalPrice = (float) ($transferNominal + $transferFeeAmount);
+            $discountInfo = ['final_amount' => $originalPrice, 'discount_amount' => 0, 'promo_title' => null];
+            $finalAmount = (float) $discountInfo['final_amount'];
+            $discountAmount = 0.0;
+            $promoTitle = null;
+        } else {
+            // HITUNG DISKON PROMO (PENGGUNA BARU / HARI SPESIAL SESUAI PILIHAN PELANGGAN, KATEGORI & PROTEKSI MIN. PROFIT)
+            \App\Helpers\PromoHelper::ensureSchema();
+            $selectedPromoType = $request->input('selected_promo');
+            $discountInfo = \App\Helpers\PromoHelper::calculateDiscount($user, $originalPrice, $game, (float)$product->price_modal, $selectedPromoType);
+            $finalAmount = (float) $discountInfo['final_amount'];
+            $discountAmount = (float) $discountInfo['discount_amount'];
+            $promoTitle = $discountInfo['promo_title'];
+        }
         
         // JIKA MEMILIH PEMBAYARAN MENGGUNAKAN SALDO AKUN
         if ($paymentMethod === 'balance') {
@@ -644,6 +678,8 @@ class TopUpController extends Controller
                 'game_product_id' => $product->id,
                 'target_field_1' => $playerId,
                 'target_field_2' => $isZoneRequired ? $zoneId : null,
+                'transfer_nominal' => $transferNominal,
+                'transfer_fee' => $transferFeeAmount,
                 'amount' => $finalAmount,
                 'discount_amount' => $discountAmount,
                 'original_amount' => $originalPrice,
@@ -775,6 +811,8 @@ class TopUpController extends Controller
             'game_product_id' => $product->id,
             'target_field_1' => $playerId,
             'target_field_2' => $isZoneRequired ? $zoneId : null,
+            'transfer_nominal' => $transferNominal,
+            'transfer_fee' => $transferFeeAmount,
             'amount' => $totalPayAmount,
             'discount_amount' => $discountAmount,
             'original_amount' => $originalPrice,

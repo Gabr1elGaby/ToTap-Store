@@ -76,6 +76,22 @@
                         </div>
                     </div>
 
+                    <!-- Jasa Transfer Saldo (hanya tampil bila kategori Transfer Saldo) -->
+                    <div x-show="category === 'Transfer Saldo'" class="grid grid-cols-1 md:grid-cols-2 gap-6 p-4 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40">
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 dark:text-gray-300">Jenis Jasa Transfer</label>
+                            <select name="transfer_fee_type" class="w-full mt-1.5 p-3 rounded-xl border border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-white font-bold">
+                                <option value="flat" {{ ($game->transfer_fee_type ?? 'flat') === 'flat' ? 'selected' : '' }}>Tetap per transaksi (Rp)</option>
+                                <option value="percent" {{ ($game->transfer_fee_type ?? 'flat') === 'percent' ? 'selected' : '' }}>Persen dari nominal (%)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 dark:text-gray-300">Nilai Jasa</label>
+                            <input type="number" name="transfer_fee_value" step="0.01" min="0" value="{{ old('transfer_fee_value', $game->transfer_fee_value ?? 0) }}" class="w-full mt-1.5 p-3 rounded-xl border border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-white font-bold">
+                            <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-1">Contoh tetap: 2000 berarti Rp2.000 per transaksi. Contoh persen: 2 berarti 2% dari nominal transfer.</p>
+                        </div>
+                    </div>
+
                     <!-- Upload Gambar -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
                         <div>
