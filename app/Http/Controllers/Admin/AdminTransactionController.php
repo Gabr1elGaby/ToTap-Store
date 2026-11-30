@@ -24,12 +24,14 @@ class AdminTransactionController extends Controller
         $reviewedOrderIds = $reviewedList->pluck('order_id')->filter()->unique()->toArray();
         $reviewedMap = $reviewedList->keyBy('order_id');
 
-        // Top Up Game Query (Hanya game biasa, pisahkan dari aplikasi premium)
+        // Top Up Game Query (Hanya game biasa, pisahkan dari aplikasi premium dan transfer saldo)
         $gameQuery = Transaction::with(['game', 'gameProduct', 'user'])
             ->where(function ($q) {
                 $q->whereDoesntHave('game', function ($gq) {
-                    $gq->whereIn('category', ['Aplikasi Premium', 'App & Entertainment', 'streaming']);
-                })->where('id', 'not like', 'INV/APKPRE/%');
+                    $gq->whereIn('category', ['Aplikasi Premium', 'App & Entertainment', 'streaming'])
+                       ->orWhere('category', 'LIKE', '%transfer%');
+                })->where('id', 'not like', 'INV/APKPRE/%')
+                  ->where('id', 'not like', 'INV/TRASA/%');
             })
             ->latest();
 
@@ -39,6 +41,15 @@ class AdminTransactionController extends Controller
                 $q->whereHas('game', function ($gq) {
                     $gq->whereIn('category', ['Aplikasi Premium', 'App & Entertainment', 'streaming']);
                 })->orWhere('id', 'like', 'INV/APKPRE/%');
+            })
+            ->latest();
+
+        // Transfer Saldo Query
+        $transferQuery = Transaction::with(['game', 'gameProduct', 'user'])
+            ->where(function ($q) {
+                $q->whereHas('game', function ($gq) {
+                    $gq->where('category', 'LIKE', '%transfer%');
+                })->orWhere('id', 'like', 'INV/TRASA/%');
             })
             ->latest();
 
@@ -58,11 +69,13 @@ class AdminTransactionController extends Controller
             };
             $gameQuery->where($filterClosure);
             $appQuery->where($filterClosure);
+            $transferQuery->where($filterClosure);
         }
 
         if ($status) {
             $gameQuery->where('status', $status);
             $appQuery->where('status', $status);
+            $transferQuery->where('status', $status);
         }
 
         // Filter berdasarkan status review pelanggan
@@ -77,6 +90,10 @@ class AdminTransactionController extends Controller
                   ->orWhereIn('id', $allKeys);
             });
             $appQuery->where(function ($q) use ($allKeys) {
+                $q->whereIn('invoice_number', $allKeys)
+                  ->orWhereIn('id', $allKeys);
+            });
+            $transferQuery->where(function ($q) use ($allKeys) {
                 $q->whereIn('invoice_number', $allKeys)
                   ->orWhereIn('id', $allKeys);
             });
@@ -95,10 +112,15 @@ class AdminTransactionController extends Controller
                 $q->whereNotIn('invoice_number', $allKeys)
                   ->whereNotIn('id', $allKeys);
             })->whereIn('status', ['success', 'paid']);
+            $transferQuery->where(function ($q) use ($allKeys) {
+                $q->whereNotIn('invoice_number', $allKeys)
+                  ->whereNotIn('id', $allKeys);
+            })->whereIn('status', ['success', 'paid']);
         }
 
         $transactions = $gameQuery->paginate(20, ['*'], 'topup_page')->withQueryString();
         $appTransactions = $appQuery->paginate(20, ['*'], 'app_page')->withQueryString();
+        $transferTransactions = $transferQuery->paginate(20, ['*'], 'transfer_page')->withQueryString();
 
         // Software / License Orders
         $orders = Order::with(['product', 'plan', 'user'])->latest()->paginate(20);
@@ -169,7 +191,7 @@ class AdminTransactionController extends Controller
             }
         } catch (\Throwable $e) {}
 
-        return view('admin.transactions.index', compact('transactions', 'appTransactions', 'orders', 'cvOrders', 'deposits', 'search', 'status', 'reviewedMap', 'reviewStatus'));
+        return view('admin.transactions.index', compact('transactions', 'appTransactions', 'transferTransactions', 'orders', 'cvOrders', 'deposits', 'search', 'status', 'reviewedMap', 'reviewStatus'));
     }
 
     public function invoice(string $id)

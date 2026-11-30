@@ -94,6 +94,12 @@
                         class="admin-tab-btn px-5 py-2.5 rounded-xl font-bold text-sm transition text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white flex items-center gap-2 cursor-pointer">
                     <i class="fas fa-crown text-amber-500"></i> Transaksi Aplikasi Premium ({{ $appTransactions->total() }})
                 </button>
+                <button id="admin-tab-transfer"
+                        type="button"
+                        onclick="filterAdminTrxTab('transfer')"
+                        class="admin-tab-btn px-5 py-2.5 rounded-xl font-bold text-sm transition text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white flex items-center gap-2 cursor-pointer">
+                    <i class="fas fa-exchange-alt text-teal-500"></i> Transaksi Transfer Saldo ({{ $transferTransactions->total() }})
+                </button>
                 <button id="admin-tab-cv" 
                         type="button"
                         onclick="filterAdminTrxTab('cv')" 
@@ -797,6 +803,287 @@
                 </div>
             </div>
 
+            <!-- TAB 3B: Transaksi Transfer Saldo -->
+            <div id="admin-section-transfer" class="admin-trx-section space-y-6">
+                <div class="bg-white dark:bg-gray-800 rounded-3xl border border-gray-200 dark:border-gray-700 shadow-sm dark:shadow-2xl overflow-hidden transition-colors duration-200">
+                    <div class="px-6 py-4.5 border-b border-gray-200 dark:border-gray-700/80 flex items-center justify-between bg-slate-50 dark:bg-gray-800/80">
+                        <h2 class="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2.5">
+                            <i class="fas fa-exchange-alt text-teal-500"></i> Transaksi Transfer Saldo
+                        </h2>
+                        <span class="text-xs text-teal-600 dark:text-teal-400 font-bold bg-teal-500/10 px-3 py-1 rounded-full border border-teal-500/20">
+                            Total: {{ $transferTransactions->total() }} Transaksi
+                        </span>
+                    </div>
+
+                    @if($transferTransactions->isEmpty())
+                        <div class="p-12 text-center text-gray-500 dark:text-gray-400">
+                            <i class="fas fa-exchange-alt text-5xl mb-3 text-gray-300 dark:text-gray-600"></i>
+                            <p class="text-base font-semibold text-gray-700 dark:text-gray-300">Belum ada transaksi transfer saldo.</p>
+                        </div>
+                    @else
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50 dark:bg-gray-900/60 text-gray-500 dark:text-gray-400 text-xs uppercase tracking-wider border-b border-gray-200 dark:border-gray-700">
+                                        <th class="py-3.5 px-6">No. Invoice</th>
+                                        <th class="py-3.5 px-6">Customer</th>
+                                        <th class="py-3.5 px-6">Layanan & Item</th>
+                                        <th class="py-3.5 px-6">Email / Tujuan</th>
+                                        <th class="py-3.5 px-6">Total</th>
+                                        <th class="py-3.5 px-6">Status Bayar</th>
+                                        <th class="py-3.5 px-6">Tanggal</th>
+                                        <th class="py-3.5 px-6 text-center">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-200 dark:divide-gray-700 text-sm">
+                                    @foreach($transferTransactions as $tfTrx)
+                                        <tr class="hover:bg-slate-50 dark:hover:bg-gray-700/50 transition">
+                                            <td class="py-4 px-6 font-mono text-xs text-amber-600 dark:text-amber-400 font-bold whitespace-nowrap">
+                                                <div>{{ $tfTrx->invoice_number ?? $tfTrx->id }}</div>
+                                                @php
+                                                    $appRev = null;
+                                                    $checkKeys = array_filter([$tfTrx->invoice_number, $tfTrx->id, 'TRX-' . $tfTrx->id]);
+                                                    foreach ($checkKeys as $k) {
+                                                        if (isset($reviewedMap[$k])) {
+                                                            $appRev = $reviewedMap[$k];
+                                                            break;
+                                                        }
+                                                    }
+                                                @endphp
+                                                @if($appRev)
+                                                    <div class="mt-1">
+                                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/10 text-amber-500 border border-amber-500/20" title="{{ $appRev->review_text ?? ('Rating ' . $appRev->rating . '/5') }}">
+                                                            <i class="fas fa-star text-[9px]"></i> {{ $appRev->rating }}/5 (Ada Review)
+                                                        </span>
+                                                        @if(!empty($appRev->review_text))
+                                                            <div class="text-[10px] text-gray-400 font-normal italic mt-0.5 truncate max-w-[190px]" title="{{ $appRev->review_text }}">
+                                                                "{{ Str::limit($appRev->review_text, 28) }}"
+                                                            </div>
+                                                        @endif
+                                                    </div>
+                                                @elseif(in_array(strtolower($tfTrx->status), ['success', 'paid']))
+                                                    <div class="mt-1">
+                                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-gray-500/10 text-gray-400 border border-gray-500/20">
+                                                            <i class="far fa-clock text-[9px]"></i> Belum Review
+                                                        </span>
+                                                    </div>
+                                                @endif
+                                            </td>
+                                            <td class="py-4 px-6">
+                                                @if($tfTrx->user)
+                                                    <div class="font-bold text-gray-900 dark:text-white">{{ $tfTrx->user->name }}</div>
+                                                    <div class="text-xs text-gray-500 dark:text-gray-400">{{ $tfTrx->user->email }}</div>
+                                                @else
+                                                    <div class="font-semibold text-gray-500 dark:text-gray-400 italic">Guest</div>
+                                                @endif
+                                            </td>
+                                            <td class="py-4 px-6">
+                                                <div class="font-bold text-gray-900 dark:text-white flex items-center gap-1.5">
+                                                    <i class="fas fa-exchange-alt text-teal-500 text-xs"></i> {{ $tfTrx->game->name ?? 'Aplikasi Premium' }}
+                                                </div>
+                                                <div class="text-xs text-amber-600 dark:text-amber-400 font-medium">{{ $tfTrx->gameProduct->name ?? '-' }}</div>
+                                            </td>
+                                            <td class="py-4 px-6 font-mono text-xs text-gray-700 dark:text-gray-300">
+                                                <div class="flex items-center gap-1 text-indigo-600 dark:text-indigo-400 font-semibold">
+                                                    <i class="fas fa-envelope text-xs"></i> {{ $tfTrx->target_field_1 }}
+                                                </div>
+                                                @if($tfTrx->target_field_2)
+                                                    <div class="text-gray-500 text-[11px] mt-0.5 font-sans">Request: {{ $tfTrx->target_field_2 }}</div>
+                                                @endif
+                                                @if(!empty($tfTrx->transfer_nominal))
+                                                    <div class="text-emerald-600 dark:text-emerald-400 text-[11px] mt-0.5 font-sans font-bold">Nominal transfer: Rp{{ number_format($tfTrx->transfer_nominal, 0, ',', '.') }} • Jasa: Rp{{ number_format($tfTrx->transfer_fee, 0, ',', '.') }}</div>
+                                                @endif
+                                                @if(!empty($tfTrx->provider_sn))
+                                                    @if(\App\Services\VipResellerService::isPendingSn($tfTrx->provider_sn))
+                                                        <div class="mt-2 p-2 bg-blue-500/10 dark:bg-blue-950/40 border border-blue-400/40 dark:border-blue-700/40 rounded-xl text-[11px] text-blue-600 dark:text-blue-300 font-bold flex items-center gap-1.5 shadow-sm">
+                                                            <i class="fas fa-spinner fa-spin text-xs text-blue-500"></i> Menunggu SN / Akun dari Provider...
+                                                        </div>
+                                                    @else
+                                                        @php
+                                                            $adminAcc = \App\Helpers\InvoiceHelper::parseAccountCredentials($tfTrx->provider_sn);
+                                                        @endphp
+                                                        <div class="mt-2 p-2.5 bg-amber-500/10 dark:bg-amber-950/60 border border-amber-400 dark:border-amber-700 rounded-xl text-xs space-y-1 shadow-sm">
+                                                            <div class="font-black text-amber-800 dark:text-amber-300 text-[10px] uppercase tracking-wider flex items-center gap-1">
+                                                                <i class="fas fa-key"></i> DETAIL AKUN PROVIDER:
+                                                            </div>
+                                                            @if($adminAcc['is_structured'] && ($adminAcc['email'] || $adminAcc['password']))
+                                                                @if($adminAcc['email'])
+                                                                    <div class="text-[11px] text-slate-800 dark:text-amber-100 font-mono select-all">
+                                                                        <span class="font-bold text-amber-700 dark:text-amber-400">Akun:</span> {{ $adminAcc['email'] }}
+                                                                    </div>
+                                                                @endif
+                                                                @if($adminAcc['password'])
+                                                                    <div class="text-[11px] text-slate-800 dark:text-emerald-300 font-mono select-all">
+                                                                        <span class="font-bold text-emerald-600 dark:text-emerald-400">PW:</span> {{ $adminAcc['password'] }}
+                                                                    </div>
+                                                                @endif
+                                                                @if($adminAcc['link'])
+                                                                    <div class="text-[11px]">
+                                                                        <a href="{{ $adminAcc['link'] }}" target="_blank" class="text-blue-600 dark:text-blue-400 hover:underline font-mono inline-flex items-center gap-1">
+                                                                            <i class="fas fa-link text-[10px]"></i> {{ $adminAcc['link'] }}
+                                                                        </a>
+                                                                    </div>
+                                                                @endif
+                                                            @else
+                                                                <div class="text-[11px] font-mono text-slate-800 dark:text-amber-200 break-all select-all">
+                                                                    {{ $tfTrx->provider_sn }}
+                                                                </div>
+                                                            @endif
+                                                        </div>
+                                                    @endif
+                                                @endif
+                                            </td>
+                                            <td class="py-4 px-6 font-bold text-gray-900 dark:text-white whitespace-nowrap">
+                                                Rp{{ number_format($tfTrx->amount, 0, ',', '.') }}
+                                            </td>
+                                            <td class="py-4 px-6 whitespace-nowrap">
+                                                @if($tfTrx->status === 'success')
+                                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-green-500/10 text-green-600 dark:text-green-400 border border-green-500/20">
+                                                        <i class="fas fa-check-circle text-[10px]"></i> Sukses
+                                                    </span>
+                                                @elseif($tfTrx->status === 'processing' || $tfTrx->status === 'waiting')
+                                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+                                                        <i class="fas fa-spinner animate-spin text-[10px]"></i> Diproses Provider
+                                                    </span>
+                                                @elseif($tfTrx->status === 'refunded')
+                                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">
+                                                        <i class="fas fa-undo text-[10px]"></i> Refunded
+                                                    </span>
+                                                @elseif($tfTrx->status === 'pending' || $tfTrx->status === 'paid')
+                                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                                                        <i class="fas fa-clock text-[10px]"></i> Pending
+                                                    </span>
+                                                @else
+                                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20">
+                                                        <i class="fas fa-times-circle text-[10px]"></i> {{ ucfirst($tfTrx->status) }}
+                                                    </span>
+                                                @endif
+                                            </td>
+                                            <td class="py-4 px-6 text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                                                {{ $tfTrx->created_at->format('d M Y, H:i') }}
+                                            </td>
+                                            <td class="py-4 px-6 text-center whitespace-nowrap">
+                                                <div class="flex items-center justify-center gap-1.5 flex-wrap">
+                                                    @php
+                                                        $isAppManual = ($tfTrx->gameProduct && $tfTrx->gameProduct->provider === 'manual') || ($tfTrx->game && $tfTrx->game->category === 'manual');
+                                                    @endphp
+
+                                                    @if($tfTrx->status === 'pending' || $tfTrx->status === 'paid')
+                                                        <!-- ACC & Auto Fulfillment -->
+                                                        <form action="{{ route('admin.transactions.approve', $tfTrx->id) }}" method="POST" onsubmit="return confirm('{{ $isAppManual ? "ACC pesanan ini dan alokasikan 1 token dari stok otomatis ke customer?" : "Apakah Anda yakin ingin ACC dan proses otomatis via API VIP Reseller?" }}');" class="inline">
+                                                            @csrf
+                                                            <button type="submit" title="{{ $isAppManual ? 'ACC & Berikan 1 Token dari Stok Otomatis' : 'ACC & Kirim Otomatis via API VIP Reseller' }}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition cursor-pointer">
+                                                                <i class="fas {{ $isAppManual ? 'fa-check-circle' : 'fa-bolt' }}"></i> {{ $isAppManual ? 'ACC (Stok)' : 'ACC (API)' }}
+                                                            </button>
+                                                        </form>
+
+                                                        <!-- Manual Success -->
+                                                        <form action="{{ route('admin.transactions.manual-success', $tfTrx->id) }}" method="POST" onsubmit="return confirm('Tandai pesanan aplikasi ini Sukses Manual?');" class="inline">
+                                                            @csrf
+                                                            <button type="submit" title="Tandai Sukses Manual" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/30 transition cursor-pointer">
+                                                                <i class="fas fa-check"></i> Manual
+                                                            </button>
+                                                        </form>
+
+                                                        <!-- Input Token/SN -->
+                                                        <button type="button" @click="activeTrx = '{{ $tfTrx->id }}'; activeSn = '{{ addslashes($tfTrx->provider_sn ?? '') }}'; activeProduct = '{{ addslashes($tfTrx->gameProduct->name ?? ($tfTrx->game->name ?? 'Aplikasi')) }}'; openSnModal = true;" title="Input Token Claude atau SN Akun" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 transition cursor-pointer">
+                                                            <i class="fas fa-key"></i> Input Token/SN
+                                                        </button>
+                                                    @elseif($tfTrx->status === 'processing')
+                                                        <!-- Manual Success if finished -->
+                                                        <form action="{{ route('admin.transactions.manual-success', $tfTrx->id) }}" method="POST" onsubmit="return confirm('Tandai pesanan ini Sukses Manual?');" class="inline">
+                                                            @csrf
+                                                            <button type="submit" title="Tandai Sukses Manual" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 transition cursor-pointer">
+                                                                <i class="fas fa-check-double"></i> Selesai
+                                                            </button>
+                                                        </form>
+
+                                                        <!-- Input Token/SN -->
+                                                        <button type="button" @click="activeTrx = '{{ $tfTrx->id }}'; activeSn = '{{ addslashes($tfTrx->provider_sn ?? '') }}'; activeProduct = '{{ addslashes($tfTrx->gameProduct->name ?? ($tfTrx->game->name ?? 'Aplikasi')) }}'; openSnModal = true;" title="Input Token Claude atau SN Akun" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 transition cursor-pointer">
+                                                            <i class="fas fa-key"></i> Input Token/SN
+                                                        </button>
+                                                    @else
+                                                        <!-- Input / Edit Token/SN -->
+                                                        <button type="button" @click="activeTrx = '{{ $tfTrx->id }}'; activeSn = '{{ addslashes($tfTrx->provider_sn ?? '') }}'; activeProduct = '{{ addslashes($tfTrx->gameProduct->name ?? ($tfTrx->game->name ?? 'Aplikasi')) }}'; openSnModal = true;" title="Input / Edit Token Claude atau SN Akun" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-xl text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 transition cursor-pointer">
+                                                            <i class="fas fa-key"></i> Edit SN
+                                                        </button>
+                                                    @endif
+
+                                                    @if($isAppManual)
+                                                        @if(empty($tfTrx->provider_sn))
+                                                            <!-- Alokasikan dari Stok Pool Otomatis -->
+                                                            <form action="{{ route('admin.transactions.sync-status', $tfTrx->id) }}" method="POST" class="inline">
+                                                                @csrf
+                                                                <button type="submit" title="Ambil 1 token dari Stok Pool otomatis" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 transition cursor-pointer">
+                                                                    <i class="fas fa-boxes"></i> Ambil Stok
+                                                                </button>
+                                                            </form>
+                                                        @endif
+                                                    @elseif(!empty($tfTrx->provider_trx_id))
+                                                        <!-- Cek & Tarik Status/SN dari VIP Reseller -->
+                                                        <form action="{{ route('admin.transactions.sync-status', $tfTrx->id) }}" method="POST" class="inline">
+                                                            @csrf
+                                                            <button type="submit" title="Tarik Status & SN Akun Terbaru dari VIP Reseller" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/30 transition cursor-pointer">
+                                                                <i class="fas fa-sync-alt"></i> Cek Provider
+                                                            </button>
+                                                        </form>
+                                                    @endif
+
+                                                    @if($tfTrx->user_id && $tfTrx->status !== 'refunded')
+                                                        <!-- Refund ke Saldo Akun -->
+                                                        <form action="{{ route('admin.transactions.refund', $tfTrx->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin me-REFUND dana sebesar Rp{{ number_format($tfTrx->amount, 0, ',', '.') }} ke Saldo Akun {{ $tfTrx->user ? $tfTrx->user->name : 'User' }}?');" class="inline">
+                                                            @csrf
+                                                            <button type="submit" title="Refund ke Saldo Akun User" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/80 hover:bg-amber-200 dark:hover:bg-amber-900 border border-amber-300 dark:border-amber-700 transition cursor-pointer">
+                                                                <i class="fas fa-undo"></i> Refund Saldo
+                                                            </button>
+                                                        </form>
+                                                    @endif
+
+                                                    @if($tfTrx->status !== 'refunded' && $tfTrx->status !== 'failed')
+                                                        <!-- Reject / Batalkan -->
+                                                        <form action="{{ route('admin.transactions.reject', $tfTrx->id) }}" method="POST" onsubmit="return confirm('Tolak/Batalkan pesanan ini?');" class="inline">
+                                                            @csrf
+                                                            <button type="submit" title="Tolak Pesanan" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-xl text-xs font-bold text-red-600 dark:text-red-400 bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 transition cursor-pointer">
+                                                                <i class="fas fa-times"></i>
+                                                            </button>
+                                                        </form>
+                                                    @endif
+
+<button type="button" @click="activeTrx = '{{ $tfTrx->id }}'; activeProofEmail = '{{ addslashes($tfTrx->user->email ?? '') }}'; openProofModal = true;" title="Kirim gambar bukti ke email customer" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-sky-700 dark:text-sky-300 bg-sky-100 dark:bg-sky-950/80 hover:bg-sky-200 dark:hover:bg-sky-900 border border-sky-300 dark:border-sky-700 transition cursor-pointer">
+                                                        <i class="fas fa-envelope-open-text"></i> Kirim Bukti
+                                                    </button>
+                                                    @if(!empty($tfTrx->proof_sent_at))
+                                                        <span class="block w-full text-[10px] text-emerald-600 dark:text-emerald-400 font-bold mt-1">Bukti terkirim {{ \Carbon\Carbon::parse($tfTrx->proof_sent_at)->format('d M H:i') }}</span>
+                                                    @endif
+
+                                                                                                        <a href="{{ route('admin.transactions.invoice', $tfTrx->id) }}" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 transition shadow-sm" title="Lihat Invoice">
+                                                        <i class="fas fa-file-invoice"></i> Invoice
+                                                    </a>
+
+                                                    <!-- Delete Row -->
+                                                    <form action="{{ route('admin.transactions.destroy', $tfTrx->id) }}" method="POST" onsubmit="return confirm('Hapus permanen riwayat transaksi ini?');" class="inline">
+                                                        @csrf
+                                                        @method('DELETE')
+                                                        <button type="submit" title="Hapus Transaksi" class="inline-flex items-center p-1.5 rounded-xl text-xs text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/50 transition cursor-pointer">
+                                                            <i class="fas fa-trash-alt"></i>
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                        @if($transferTransactions->hasPages())
+                            <div class="p-4 border-t border-gray-200 dark:border-gray-700">
+                                {{ $transferTransactions->links() }}
+                            </div>
+                        @endif
+                    @endif
+                </div>
+            </div>
+
             <!-- TAB 4: Pesanan CV & Resume Builder -->
             <div id="admin-section-cv" class="admin-trx-section bg-white dark:bg-gray-800 rounded-3xl border border-gray-200 dark:border-gray-700 shadow-sm dark:shadow-2xl overflow-hidden transition-colors duration-200">
                 <div class="px-6 py-4.5 border-b border-gray-200 dark:border-gray-700/80 flex items-center justify-between bg-slate-50 dark:bg-gray-800/80">
@@ -1144,6 +1431,7 @@
             const secApp = document.getElementById('admin-section-app');
             const secCv = document.getElementById('admin-section-cv');
             const secDep = document.getElementById('admin-section-deposit');
+            const secTf = document.getElementById('admin-section-transfer');
 
             if (tabName === 'all') {
                 sections.forEach(s => s.classList.remove('hidden'));
@@ -1155,6 +1443,7 @@
                 if (secApp) secApp.classList.add('hidden');
                 if (secCv) secCv.classList.add('hidden');
                 if (secDep) secDep.classList.add('hidden');
+                if (secTf) secTf.classList.add('hidden');
                 const b = document.getElementById('admin-tab-software');
                 if (b) b.className = 'admin-tab-btn px-5 py-2.5 rounded-xl font-bold text-sm transition bg-blue-600 text-white shadow-md flex items-center gap-2 cursor-pointer';
             } else if (tabName === 'topup') {
@@ -1163,6 +1452,7 @@
                 if (secApp) secApp.classList.add('hidden');
                 if (secCv) secCv.classList.add('hidden');
                 if (secDep) secDep.classList.add('hidden');
+                if (secTf) secTf.classList.add('hidden');
                 const b = document.getElementById('admin-tab-topup');
                 if (b) b.className = 'admin-tab-btn px-5 py-2.5 rounded-xl font-bold text-sm transition bg-purple-600 text-white shadow-md flex items-center gap-2 cursor-pointer';
             } else if (tabName === 'app') {
@@ -1171,6 +1461,7 @@
                 if (secApp) secApp.classList.remove('hidden');
                 if (secCv) secCv.classList.add('hidden');
                 if (secDep) secDep.classList.add('hidden');
+                if (secTf) secTf.classList.add('hidden');
                 const b = document.getElementById('admin-tab-app');
                 if (b) b.className = 'admin-tab-btn px-5 py-2.5 rounded-xl font-bold text-sm transition bg-amber-600 text-white shadow-md flex items-center gap-2 cursor-pointer';
             } else if (tabName === 'cv') {
@@ -1179,8 +1470,18 @@
                 if (secApp) secApp.classList.add('hidden');
                 if (secCv) secCv.classList.remove('hidden');
                 if (secDep) secDep.classList.add('hidden');
+                if (secTf) secTf.classList.add('hidden');
                 const b = document.getElementById('admin-tab-cv');
                 if (b) b.className = 'admin-tab-btn px-5 py-2.5 rounded-xl font-bold text-sm transition bg-orange-600 text-white shadow-md flex items-center gap-2 cursor-pointer';
+            } else if (tabName === 'transfer') {
+                if (secSoft) secSoft.classList.add('hidden');
+                if (secTop) secTop.classList.add('hidden');
+                if (secApp) secApp.classList.add('hidden');
+                if (secCv) secCv.classList.add('hidden');
+                if (secDep) secDep.classList.add('hidden');
+                if (secTf) secTf.classList.remove('hidden');
+                const b = document.getElementById('admin-tab-transfer');
+                if (b) b.className = 'admin-tab-btn px-5 py-2.5 rounded-xl font-bold text-sm transition bg-teal-600 text-white shadow-md flex items-center gap-2 cursor-pointer';
             } else if (tabName === 'deposit') {
                 if (secSoft) secSoft.classList.add('hidden');
                 if (secTop) secTop.classList.add('hidden');
