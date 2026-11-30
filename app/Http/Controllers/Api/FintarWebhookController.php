@@ -139,6 +139,11 @@ class FintarWebhookController extends Controller
      */
     protected function processTransaction(Transaction $transaction, int $amount, array $data)
     {
+        if (strtolower($transaction->status) === 'cancelled') {
+            Log::warning("Fintar Webhook: Payment received for CANCELLED transaction {$transaction->id}; automatic processing skipped, needs manual review.");
+            return response()->json(['success' => true, 'message' => 'Transaction cancelled, skipped']);
+        }
+
         if (in_array(strtolower($transaction->status), ['success', 'completed'])) {
             Log::info("Fintar Webhook: Transaction {$transaction->id} already processed previously.");
             return response()->json(['success' => true, 'message' => 'Already processed']);

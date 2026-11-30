@@ -6,6 +6,7 @@
                     $isBalance = ($transaction->payment_method === 'balance');
                     $isSuccess = in_array(strtolower($transaction->status), ['paid', 'success', 'completed']);
                     $isProcessing = in_array(strtolower($transaction->status), ['processing', 'waiting']);
+                    $isCancelled = in_array(strtolower($transaction->status), ['cancelled', 'dibatalkan']);
                     $isPaid = $isSuccess || $isProcessing || $isBalance;
                     $isGameOrder = ($transaction->game && !in_array($transaction->game->category, ['Aplikasi Premium', 'Voucher', 'App & Entertainment']) && !str_contains(strtolower($transaction->game->category ?? ''), 'app') && !str_contains(strtolower($transaction->game->category ?? ''), 'aplikasi'));
                     $isChatGPTOrder = ($transaction->game && (str_contains(strtolower($transaction->game->slug ?? ''), 'chatgpt') || str_contains(strtolower($transaction->game->name ?? ''), 'chatgpt')));
@@ -25,6 +26,11 @@
                             <span id="status-badge" class="px-3.5 py-1.5 bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 rounded-full text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5">
                                 <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
                                 Sukses Terkirim
+                            </span>
+                        @elseif($isCancelled)
+                            <span id="status-badge" class="px-3.5 py-1.5 bg-red-100 dark:bg-red-950 text-red-800 dark:text-red-300 border border-red-300 dark:border-red-700 rounded-full text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-red-500"></span>
+                                Dibatalkan
                             </span>
                         @elseif($isProcessing || $isBalance)
                             <span id="status-badge" class="px-3.5 py-1.5 bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300 border border-blue-300 dark:border-blue-700 rounded-full text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5">
@@ -392,8 +398,17 @@
                     </div>
                 </div>
 
+                @if($isCancelled)
+                <div class="bg-red-50 dark:bg-red-950/40 rounded-3xl p-6 sm:p-8 mb-6 text-center border-2 border-red-200 dark:border-red-800 shadow-lg">
+                    <div class="text-4xl mb-3">🚫</div>
+                    <h3 class="text-lg font-black text-red-700 dark:text-red-300 mb-2">Pesanan Dibatalkan</h3>
+                    <p class="text-sm text-red-600 dark:text-red-400 font-medium mb-5">Invoice ini sudah ditutup dan QR-nya tidak dapat dibayar lagi. Silakan buat pesanan baru bila masih ingin melanjutkan.</p>
+                    <a href="{{ route('topup.index') }}" class="inline-block font-bold py-3 px-6 rounded-2xl bg-red-600 text-white shadow hover:bg-red-700 transition-all text-sm">Buat Pesanan Baru</a>
+                </div>
+                @endif
+
                 <!-- 2. PENDING QRIS & PAYMENT CARD (Hidden if already paid or paid with balance) -->
-                <div id="topup-pending-card" class="{{ $isPaid ? 'hidden' : '' }} bg-gray-50 dark:bg-gray-900 rounded-3xl p-6 sm:p-8 mb-6 text-center border-2 border-gray-200 dark:border-gray-700 shadow-lg">
+                <div id="topup-pending-card" class="{{ ($isPaid || $isCancelled) ? 'hidden' : '' }} bg-gray-50 dark:bg-gray-900 rounded-3xl p-6 sm:p-8 mb-6 text-center border-2 border-gray-200 dark:border-gray-700 shadow-lg">
                     <!-- QRIS Header -->
                     <div class="flex items-center justify-center gap-2 mb-3">
                         <div class="bg-white p-2 rounded-xl shadow-sm border border-gray-200 inline-block">
@@ -416,9 +431,16 @@
                             $qrSrc = !empty($qrString)
                                 ? 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=' . urlencode($qrString)
                                 : null;
+                            $qrExpiresAtMs = null;
+                            if (!empty($paymentData['expires_at'])) {
+                                $qrExpiresAtMs = strtotime($paymentData['expires_at']) * 1000;
+                            } elseif ($transaction->created_at) {
+                                // QR Fintar bawaan berlaku 60 menit sejak dibuat
+                                $qrExpiresAtMs = ($transaction->created_at->timestamp + 3600) * 1000;
+                            }
                         @endphp
                         @if($qrSrc)
-                        <img src="{{ $qrSrc }}" alt="QRIS Dinamis ToTap Store" class="w-56 h-56 mx-auto rounded-lg">
+                        <img id="qr-image" src="{{ $qrSrc }}" alt="QRIS Dinamis ToTap Store" class="w-56 h-56 mx-auto rounded-lg">
                         @else
                         <div class="w-56 mx-auto p-4 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs font-bold">
                             QRIS pembayaran tidak tersedia untuk transaksi ini. Silakan buat pesanan baru atau hubungi Admin ToTap Store. Jangan membayar ke QRIS lain.
@@ -429,6 +451,12 @@
                             <span class="text-[11px] font-mono text-gray-600 block">QRIS Dinamis Otomatis</span>
                         </div>
                     </div>
+
+                    @if($qrExpiresAtMs)
+                    <div id="qr-countdown-wrap" class="mb-5 text-sm font-bold text-gray-700 dark:text-gray-200">
+                        ⏱️ Selesaikan pembayaran dalam <span id="qr-countdown" class="text-red-600 dark:text-red-400 font-black">--:--</span>
+                    </div>
+                    @endif
 
                     <!-- Supported E-Wallets -->
                     <div class="flex flex-wrap items-center justify-center gap-2 mb-6">
@@ -459,6 +487,10 @@
                     </div>
 
                     <p class="text-[11px] text-gray-400 dark:text-gray-500 mt-4 max-w-md mx-auto">
+                        <button type="button" onclick="cancelOrder()" class="w-full font-bold py-3 px-5 rounded-2xl border-2 border-red-300 dark:border-red-800 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950 transition-all flex justify-center items-center gap-2 text-sm cursor-pointer">
+                            Batalkan Pesanan
+                        </button>
+
                         💡 <em>Halaman ini otomatis mengecek status setiap 3 detik. Begitu pesanan Anda di-ACC oleh Admin, proses top up langsung selesai secara otomatis!</em>
                     </p>
                 </div>
@@ -486,6 +518,59 @@
     <script>
         let isAlreadyPaid = {{ $isPaid ? 'true' : 'false' }};
         let pollInterval = null;
+        const qrExpiresAt = {{ isset($qrExpiresAtMs) && $qrExpiresAtMs ? $qrExpiresAtMs : 'null' }};
+
+        // Hitung mundur masa berlaku QR
+        (function () {
+            const el = document.getElementById('qr-countdown');
+            if (!el || !qrExpiresAt || isAlreadyPaid) return;
+            const tick = () => {
+                const diff = Math.floor((qrExpiresAt - Date.now()) / 1000);
+                if (diff <= 0) {
+                    el.textContent = '00:00';
+                    const wrap = document.getElementById('qr-countdown-wrap');
+                    if (wrap) wrap.innerHTML = '<span class="text-red-600 dark:text-red-400 font-black">⏱️ QR telah kedaluwarsa. Silakan buat pesanan baru.</span>';
+                    const img = document.getElementById('qr-image');
+                    if (img) { img.style.filter = 'grayscale(100%)'; img.style.opacity = '0.35'; }
+                    if (pollInterval) clearInterval(pollInterval);
+                    return;
+                }
+                const m = String(Math.floor(diff / 60)).padStart(2, '0');
+                const sec = String(diff % 60).padStart(2, '0');
+                el.textContent = m + ':' + sec;
+                setTimeout(tick, 1000);
+            };
+            tick();
+        })();
+
+        function cancelOrder() {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Batalkan pesanan ini?',
+                text: 'Invoice akan ditutup dan QR tidak dapat dibayar lagi.',
+                showCancelButton: true,
+                confirmButtonText: 'Ya, Batalkan',
+                cancelButtonText: 'Kembali',
+                confirmButtonColor: '#dc2626'
+            }).then((result) => {
+                if (!result.isConfirmed) return;
+                fetch('{{ route("topup.checkout.cancel", $transaction->id) }}', {
+                    method: 'POST',
+                    headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json' }
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        window.location.reload();
+                    } else {
+                        Swal.fire({ icon: 'error', title: 'Tidak Dapat Dibatalkan', text: data.message || 'Pesanan tidak dapat dibatalkan.', confirmButtonColor: '#4f46e5' });
+                    }
+                })
+                .catch(() => {
+                    Swal.fire({ icon: 'error', title: 'Gagal', text: 'Terjadi kesalahan jaringan. Coba lagi.', confirmButtonColor: '#4f46e5' });
+                });
+            });
+        }
 
         function checkStatusManual() {
             const btn = document.getElementById('verify-button');
@@ -499,6 +584,10 @@
             })
             .then(res => res.json())
             .then(data => {
+                if (data.status === 'cancelled') {
+                    window.location.reload();
+                    return;
+                }
                 if (data.success) {
                     onPaymentSuccess();
                 } else {
@@ -532,6 +621,11 @@
                 })
                 .then(res => res.json())
                 .then(data => {
+                    if (data.status === 'cancelled') {
+                        if (pollInterval) clearInterval(pollInterval);
+                        window.location.reload();
+                        return;
+                    }
                     if (data.success) {
                         onPaymentSuccess();
                     }
