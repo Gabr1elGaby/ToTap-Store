@@ -737,7 +737,19 @@
 
                         <!-- Icon -->
                         <div class="relative flex items-center justify-center mb-2 group-hover:-translate-y-2 transition-transform duration-300" style="width: 130px; height: 130px;">
-                            <img src="{{ asset('images/transfer-saldo-logo.png') }}" alt="Transfer Saldo" class="w-full h-full object-contain" style="filter: drop-shadow(0px 8px 10px rgba(0,0,0,0.1));" onerror="this.onerror=null; this.src='{{ asset('images/transfer-saldo-logo.jpg') }}';">
+                            <svg viewBox="0 0 100 104" class="w-full h-full" style="filter: drop-shadow(0px 8px 10px rgba(0,0,0,0.15));" role="img" aria-label="Transfer Saldo">
+                                <defs>
+                                    <linearGradient id="tfGrad" x1="0" y1="0" x2="1" y2="0">
+                                        <stop offset="0%" stop-color="#06b6d4"/>
+                                        <stop offset="50%" stop-color="#3b82f6"/>
+                                        <stop offset="100%" stop-color="#f97316"/>
+                                    </linearGradient>
+                                </defs>
+                                <path d="M 30.1 35.3 A 26 26 0 0 1 69.9 35.3" fill="none" stroke="url(#tfGrad)" stroke-width="8" stroke-linecap="round"/>
+                                <polygon points="76.3,43.0 63.2,38.3 74.0,29.3" fill="#f97316"/>
+                                <path d="M 69.9 68.7 A 26 26 0 0 1 30.1 68.7" fill="none" stroke="url(#tfGrad)" stroke-width="8" stroke-linecap="round"/>
+                                <polygon points="23.7,61.0 36.8,65.7 26.0,74.7" fill="#06b6d4"/>
+                            </svg>
                         </div>
 
                         <h3 class="text-gray-900 dark:text-white group-hover:text-emerald-500 transition-colors text-center" style="font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 13px; letter-spacing: 0.5px;">TRANSFER SALDO</h3>
