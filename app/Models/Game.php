@@ -23,6 +23,8 @@ class Game extends Model
         'target_field_1',
         'target_field_2',
         'target_field_1_help',
+        'target_field_1_placeholder',
+        'target_field_2_placeholder',
         'transfer_fee_type',
         'transfer_fee_value',
     ];

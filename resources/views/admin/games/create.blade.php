@@ -195,6 +195,19 @@
                             </div>
                         </div>
 
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">Contoh Isian Target 1 (Opsional)</label>
+                                <input type="text" name="target_field_1_placeholder" class="w-full mt-1 p-2.5 rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-white text-sm font-mono" placeholder="Contoh: 081234567890">
+                                <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-1">Teks contoh di dalam kolom isian pertama pada halaman produk. Kosongkan untuk contoh bawaan.</p>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">Contoh Isian Target 2 (Opsional)</label>
+                                <input type="text" name="target_field_2_placeholder" class="w-full mt-1 p-2.5 rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-white text-sm font-mono" placeholder="Contoh: Nama pemilik rekening">
+                                <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-1">Teks contoh di dalam kolom isian kedua pada halaman produk. Kosongkan untuk contoh bawaan.</p>
+                            </div>
+                        </div>
+
                         <div>
                             <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">Teks Keterangan di Bawah Input (Opsional)</label>
                             <input type="text" name="target_field_1_help" x-model="target_field_1_help" placeholder="Contoh: Data akun & password akan otomatis muncul di layar dan invoice Anda" class="w-full mt-1 p-2.5 rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-white text-sm font-medium">

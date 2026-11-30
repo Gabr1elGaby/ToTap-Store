@@ -310,6 +310,8 @@ class GameController extends Controller
             'target_field_1' => 'nullable|string',
             'target_field_2' => 'nullable|string',
             'target_field_1_help' => 'nullable|string',
+            'target_field_1_placeholder' => 'nullable|string|max:255',
+            'target_field_2_placeholder' => 'nullable|string|max:255',
             'transfer_fee_type' => 'nullable|in:flat,percent',
             'transfer_fee_value' => 'nullable|numeric|min:0',
         ]);
@@ -353,6 +355,14 @@ class GameController extends Controller
             } catch (\Throwable $e) {}
         }
         
+        if (!\Illuminate\Support\Facades\Schema::hasColumn('games', 'target_field_1_placeholder')) {
+            try {
+                \Illuminate\Support\Facades\Schema::table('games', function ($table) {
+                    $table->string('target_field_1_placeholder')->nullable();
+                    $table->string('target_field_2_placeholder')->nullable();
+                });
+            } catch (\Throwable $e) {}
+        }
         if (!\Illuminate\Support\Facades\Schema::hasColumn('games', 'transfer_fee_type')) {
             try {
                 \Illuminate\Support\Facades\Schema::table('games', function ($table) {
@@ -385,6 +395,8 @@ class GameController extends Controller
             'target_field_1' => 'nullable|string',
             'target_field_2' => 'nullable|string',
             'target_field_1_help' => 'nullable|string',
+            'target_field_1_placeholder' => 'nullable|string|max:255',
+            'target_field_2_placeholder' => 'nullable|string|max:255',
             'transfer_fee_type' => 'nullable|in:flat,percent',
             'transfer_fee_value' => 'nullable|numeric|min:0',
             'is_active' => 'nullable',
@@ -448,6 +460,14 @@ class GameController extends Controller
             } catch (\Throwable $e) {}
         }
 
+        if (!\Illuminate\Support\Facades\Schema::hasColumn('games', 'target_field_1_placeholder')) {
+            try {
+                \Illuminate\Support\Facades\Schema::table('games', function ($table) {
+                    $table->string('target_field_1_placeholder')->nullable();
+                    $table->string('target_field_2_placeholder')->nullable();
+                });
+            } catch (\Throwable $e) {}
+        }
         if (!\Illuminate\Support\Facades\Schema::hasColumn('games', 'transfer_fee_type')) {
             try {
                 \Illuminate\Support\Facades\Schema::table('games', function ($table) {
