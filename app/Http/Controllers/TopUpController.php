@@ -370,6 +370,7 @@ class TopUpController extends Controller
         $user = auth()->user();
         $promoSettings = \App\Helpers\PromoHelper::getSettings();
         $dayCheck = \App\Helpers\PromoHelper::isDayPromoActiveToday();
+        $dateCheck = \App\Helpers\PromoHelper::isDatePromoActiveToday();
         $isFirstTime = \App\Helpers\PromoHelper::isFirstTimeUser($user);
 
         $response = response()->view('topup.show', [
@@ -381,6 +382,7 @@ class TopUpController extends Controller
             'stockCountMap' => $stockCountMap,
             'promoSettings' => $promoSettings,
             'dayCheck' => $dayCheck,
+            'dateCheck' => $dateCheck,
             'isFirstTime' => $isFirstTime,
         ]);
 

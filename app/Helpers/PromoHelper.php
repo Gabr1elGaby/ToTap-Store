@@ -58,6 +58,29 @@ class PromoHelper
             $dayPromoCats = ['all'];
         }
 
+        $parseCatValues = function ($raw) {
+            $map = is_string($raw) ? json_decode($raw, true) : $raw;
+            if (!is_array($map)) {
+                return [];
+            }
+            $clean = [];
+            foreach (['games', 'apps', 'software', 'voucher'] as $code) {
+                if (isset($map[$code]) && $map[$code] !== '' && is_numeric($map[$code])) {
+                    $clean[$code] = (float) $map[$code];
+                }
+            }
+            return $clean;
+        };
+        $firstUserCatValues = $parseCatValues(Setting::get('promo_first_user_category_values', ''));
+        $dayPromoCatValues = $parseCatValues(Setting::get('promo_day_category_values', ''));
+
+        $datePromoCatsRaw = Setting::get('promo_date_categories', json_encode(['all']));
+        $datePromoCats = is_string($datePromoCatsRaw) ? json_decode($datePromoCatsRaw, true) : $datePromoCatsRaw;
+        if (!is_array($datePromoCats) || empty($datePromoCats)) {
+            $datePromoCats = ['all'];
+        }
+        $datePromoCatValues = $parseCatValues(Setting::get('promo_date_category_values', ''));
+
         static::$cachedSettings = [
             // 1. Pengguna Pertama (First Time User)
             'first_user_active'       => (bool) Setting::get('promo_first_user_active', false),
@@ -68,6 +91,7 @@ class PromoHelper
             'first_user_min_spend'    => (float) Setting::get('promo_first_user_min_spend', 10000), // Min belanja Rp
             'first_user_min_profit'   => (float) Setting::get('promo_first_user_min_profit', 2), // Target profit minimal toko %
             'first_user_categories'   => array_values($firstUserCats), // e.g. ['all'] or ['games', 'apps']
+            'first_user_category_values' => $firstUserCatValues, // nilai khusus per kategori, kosong = ikut nilai utama
             'first_user_banner'       => Setting::get('promo_first_user_banner', 'images/banner-promo-pengguna-baru.jpg'),
 
             // 2. Diskon Hari Tertentu (Recurring Day Promo)
@@ -80,7 +104,22 @@ class PromoHelper
             'day_promo_min_spend'     => (float) Setting::get('promo_day_min_spend', 15000), // Min belanja Rp
             'day_promo_min_profit'    => (float) Setting::get('promo_day_min_profit', 2), // Target profit minimal toko %
             'day_promo_categories'    => array_values($dayPromoCats), // e.g. ['all'] or ['games', 'apps']
+            'day_promo_category_values' => $dayPromoCatValues, // nilai khusus per kategori, kosong = ikut nilai utama
             'day_promo_banner'        => Setting::get('promo_day_banner', 'images/banner-promo-hari-minggu.png'),
+
+            // 3. Promo Tanggal Khusus (rentang tanggal tertentu, mis. 12.12 atau akhir bulan)
+            'date_promo_active'       => (bool) Setting::get('promo_date_active', false),
+            'promo_date_title'        => Setting::get('promo_date_title', 'Promo Tanggal Spesial'),
+            'date_promo_start'        => Setting::get('promo_date_start', ''), // Y-m-d
+            'date_promo_end'          => Setting::get('promo_date_end', ''), // Y-m-d
+            'date_promo_type'         => Setting::get('promo_date_type', 'percent'),
+            'date_promo_value'        => (float) Setting::get('promo_date_value', 5),
+            'date_promo_category_values' => $datePromoCatValues,
+            'date_promo_max_discount' => (float) Setting::get('promo_date_max_discount', 0),
+            'date_promo_min_spend'    => (float) Setting::get('promo_date_min_spend', 0),
+            'date_promo_min_profit'   => (float) Setting::get('promo_date_min_profit', 2),
+            'date_promo_categories'   => array_values($datePromoCats),
+            'date_promo_banner'       => Setting::get('promo_date_banner', ''),
         ];
 
         return static::$cachedSettings;
@@ -137,6 +176,40 @@ class PromoHelper
         }
 
         return 'games';
+    }
+
+    /**
+     * Nilai diskon yang berlaku untuk kategori konteks ini:
+     * nilai khusus per kategori bila diisi, selain itu nilai utama promo.
+     * $prefix salah satu dari: first_user, day_promo, date_promo
+     */
+    public static function valueForCategory(array $settings, string $prefix, $context): float
+    {
+        $global = (float) ($settings[$prefix . '_value'] ?? 0);
+        $map = $settings[$prefix . '_category_values'] ?? [];
+        if (is_array($map) && !empty($map)) {
+            $code = self::resolveCategoryCode($context);
+            if (isset($map[$code])) {
+                return (float) $map[$code];
+            }
+        }
+        return $global;
+    }
+
+    /**
+     * Check if today (WIB) is inside the Date Promo range (inclusive, date only)
+     */
+    public static function isDatePromoActiveToday(): array
+    {
+        $settings = self::getSettings();
+        $today = Carbon::now('Asia/Jakarta')->format('Y-m-d');
+        $start = $settings['date_promo_start'] ?? '';
+        $end = $settings['date_promo_end'] ?? '';
+        $active = false;
+        if (!empty($settings['date_promo_active']) && $start !== '' && $end !== '' && $start <= $end) {
+            $active = ($today >= $start && $today <= $end);
+        }
+        return ['active' => $active, 'start' => $start, 'end' => $end, 'today' => $today];
     }
 
     /**
@@ -228,14 +301,15 @@ class PromoHelper
             // Check Category Eligibility
             if (self::isCategoryEligible($context, $settings['first_user_categories'])) {
                 if ($originalAmount >= $settings['first_user_min_spend']) {
+                    $fuValue = self::valueForCategory($settings, 'first_user', $context);
                     $discount = 0;
                     if ($settings['first_user_type'] === 'percent') {
-                        $discount = ($originalAmount * $settings['first_user_value']) / 100;
+                        $discount = ($originalAmount * $fuValue) / 100;
                         if ($settings['first_user_max_discount'] > 0 && $discount > $settings['first_user_max_discount']) {
                             $discount = $settings['first_user_max_discount'];
                         }
                     } else {
-                        $discount = min($settings['first_user_value'], $originalAmount);
+                        $discount = min($fuValue, $originalAmount);
                     }
 
                     // Proteksi Keuntungan Minimal Toko (Anti-Rugi)
@@ -250,7 +324,7 @@ class PromoHelper
                     if ($discount > 0) {
                         $eligiblePromos[] = [
                             'type'            => 'first_user',
-                            'title'           => $settings['first_user_title'] . ($settings['first_user_type'] === 'percent' ? " ({$settings['first_user_value']}%)" : ""),
+                            'title'           => $settings['first_user_title'] . ($settings['first_user_type'] === 'percent' ? " ({$fuValue}%)" : ""),
                             'discount_amount' => (int) $discount,
                             'final_amount'    => max(0, (int) $originalAmount - (int) $discount),
                             'badge'           => 'Diskon Pengguna Baru',
@@ -267,14 +341,15 @@ class PromoHelper
             // Check Category Eligibility
             if (self::isCategoryEligible($context, $settings['day_promo_categories'])) {
                 if ($originalAmount >= $settings['day_promo_min_spend']) {
+                    $dayValue = self::valueForCategory($settings, 'day_promo', $context);
                     $discount = 0;
                     if ($settings['day_promo_type'] === 'percent') {
-                        $discount = ($originalAmount * $settings['day_promo_value']) / 100;
+                        $discount = ($originalAmount * $dayValue) / 100;
                         if ($settings['day_promo_max_discount'] > 0 && $discount > $settings['day_promo_max_discount']) {
                             $discount = $settings['day_promo_max_discount'];
                         }
                     } else {
-                        $discount = min($settings['day_promo_value'], $originalAmount);
+                        $discount = min($dayValue, $originalAmount);
                     }
 
                     // Proteksi Keuntungan Minimal Toko (Anti-Rugi)
@@ -290,7 +365,7 @@ class PromoHelper
                         $promoName = $settings['promo_day_title'];
                         $eligiblePromos[] = [
                             'type'            => 'day_promo',
-                            'title'           => $promoName . ($settings['day_promo_type'] === 'percent' ? " ({$settings['day_promo_value']}%)" : ""),
+                            'title'           => $promoName . ($settings['day_promo_type'] === 'percent' ? " ({$dayValue}%)" : ""),
                             'discount_amount' => (int) $discount,
                             'final_amount'    => max(0, (int) $originalAmount - (int) $discount),
                             'badge'           => "Promo Hari {$dayCheck['day_name']}",
@@ -301,7 +376,46 @@ class PromoHelper
             }
         }
 
-        // 3. Selection Logic (Customer Chosen Promo or Best Automatic Default)
+        // 3. Check Date Range Promo (tanggal tertentu)
+        $dateCheck = self::isDatePromoActiveToday();
+        if ($dateCheck['active']) {
+            if (self::isCategoryEligible($context, $settings['date_promo_categories'])) {
+                if ($originalAmount >= $settings['date_promo_min_spend']) {
+                    $dateValue = self::valueForCategory($settings, 'date_promo', $context);
+                    $discount = 0;
+                    if ($settings['date_promo_type'] === 'percent') {
+                        $discount = ($originalAmount * $dateValue) / 100;
+                        if ($settings['date_promo_max_discount'] > 0 && $discount > $settings['date_promo_max_discount']) {
+                            $discount = $settings['date_promo_max_discount'];
+                        }
+                    } else {
+                        $discount = min($dateValue, $originalAmount);
+                    }
+
+                    // Proteksi Keuntungan Minimal Toko (Anti-Rugi)
+                    if ($priceModal > 0) {
+                        $minProfitPercent = max(0, $settings['date_promo_min_profit']);
+                        $floorPrice = ceil($priceModal * (1 + ($minProfitPercent / 100)));
+                        $maxAllowedDiscount = max(0, (int)$originalAmount - (int)$floorPrice);
+                        $discount = min($discount, $maxAllowedDiscount);
+                    }
+
+                    $discount = ceil($discount);
+                    if ($discount > 0) {
+                        $eligiblePromos[] = [
+                            'type'            => 'date_promo',
+                            'title'           => $settings['promo_date_title'] . ($settings['date_promo_type'] === 'percent' ? " ({$dateValue}%)" : ""),
+                            'discount_amount' => (int) $discount,
+                            'final_amount'    => max(0, (int) $originalAmount - (int) $discount),
+                            'badge'           => $settings['promo_date_title'],
+                            'savings_text'    => 'Hemat Rp' . number_format($discount, 0, ',', '.'),
+                        ];
+                    }
+                }
+            }
+        }
+
+        // 4. Selection Logic (Customer Chosen Promo or Best Automatic Default)
         if (empty($eligiblePromos) || $selectedPromoType === 'none') {
             return [
                 'has_discount'    => false,

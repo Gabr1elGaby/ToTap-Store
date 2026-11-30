@@ -499,6 +499,10 @@
                                      @php
                                          $isFirstUserEligible = !empty($isFirstTime) && !empty($promoSettings['first_user_active']) && \App\Helpers\PromoHelper::isCategoryEligible($game, $promoSettings['first_user_categories']);
                                          $isDayPromoEligible = !empty($dayCheck['active']) && \App\Helpers\PromoHelper::isCategoryEligible($game, $promoSettings['day_promo_categories']);
+                                         $isDatePromoEligible = !empty($dateCheck['active']) && \App\Helpers\PromoHelper::isCategoryEligible($game, $promoSettings['date_promo_categories']);
+                                         $fuValueForGame = \App\Helpers\PromoHelper::valueForCategory($promoSettings, 'first_user', $game);
+                                         $dayValueForGame = \App\Helpers\PromoHelper::valueForCategory($promoSettings, 'day_promo', $game);
+                                         $dateValueForGame = \App\Helpers\PromoHelper::valueForCategory($promoSettings, 'date_promo', $game);
                                      @endphp
 
                                      <div class="flex items-center justify-between mb-4">
@@ -506,7 +510,11 @@
                                              <div class="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold">2</div>
                                              <h3 class="text-lg font-bold text-gray-900 dark:text-white">Pilih Nominal</h3>
                                          </div>
-                                         @if($isDayPromoEligible)
+                                         @if($isDatePromoEligible)
+                                             <span class="px-3.5 py-1 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs font-black rounded-full shadow-md animate-pulse flex items-center gap-1.5">
+                                                 <span>🗓️</span> {{ $promoSettings['promo_date_title'] }}
+                                             </span>
+                                         @elseif($isDayPromoEligible)
                                              <span class="px-3.5 py-1 bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-xs font-black rounded-full shadow-md animate-pulse flex items-center gap-1.5">
                                                  <span>🔥</span> Promo Hari {{ $dayCheck['day_name'] }}
                                              </span>
@@ -518,7 +526,26 @@
                                      </div>
 
                                      <!-- Promo Alert Box (High Contrast & Glowing) -->
-                                     @if($isDayPromoEligible)
+                                     @if($isDatePromoEligible)
+                                         <div class="mb-5 p-4 rounded-2xl bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-amber-500/15 dark:from-amber-950/70 dark:via-orange-950/70 dark:to-amber-950/70 border-2 border-amber-500/50 shadow-md">
+                                             <div class="flex items-start gap-3">
+                                                 <div class="w-9 h-9 rounded-xl bg-amber-500/20 flex items-center justify-center text-xl shrink-0">
+                                                     🗓️
+                                                 </div>
+                                                 <div class="flex-1">
+                                                     <h5 class="font-black text-xs sm:text-sm text-amber-700 dark:text-amber-300 uppercase tracking-wide">
+                                                         {{ $promoSettings['promo_date_title'] ?: 'Promo Tanggal Spesial' }}
+                                                     </h5>
+                                                     <p class="text-xs text-gray-700 dark:text-gray-200 font-medium mt-0.5 leading-relaxed">
+                                                         Nikmati potongan hingga <strong class="text-amber-500 dark:text-amber-300 font-black text-sm">{{ $promoSettings['date_promo_type'] === 'percent' ? $dateValueForGame.'%' : 'Rp'.number_format($dateValueForGame, 0, ',', '.') }}</strong> otomatis saat checkout!
+                                                         @if($promoSettings['date_promo_min_spend'] > 0)
+                                                             <span class="text-gray-500 dark:text-gray-400 text-[11px] font-normal">(*Min. belanja Rp{{ number_format($promoSettings['date_promo_min_spend'], 0, ',', '.') }})</span>
+                                                         @endif
+                                                     </p>
+                                                 </div>
+                                             </div>
+                                         </div>
+                                     @elseif($isDayPromoEligible)
                                          <div class="mb-5 p-4 rounded-2xl bg-gradient-to-r from-emerald-500/15 via-teal-500/10 to-emerald-500/15 dark:from-emerald-950/70 dark:via-teal-950/70 dark:to-emerald-950/70 border-2 border-emerald-500/50 shadow-md">
                                              <div class="flex items-start gap-3">
                                                  <div class="w-9 h-9 rounded-xl bg-emerald-500/20 flex items-center justify-center text-xl shrink-0">
@@ -529,7 +556,7 @@
                                                          {{ $promoSettings['promo_day_title'] ?: 'Promo Spesial Hari '.$dayCheck['day_name'] }}
                                                      </h5>
                                                      <p class="text-xs text-gray-700 dark:text-gray-200 font-medium mt-0.5 leading-relaxed">
-                                                         Nikmati potongan hingga <strong class="text-amber-500 dark:text-amber-300 font-black text-sm">{{ $promoSettings['day_promo_type'] === 'percent' ? $promoSettings['day_promo_value'].'%' : 'Rp'.number_format($promoSettings['day_promo_value'], 0, ',', '.') }}</strong> otomatis saat checkout!
+                                                         Nikmati potongan hingga <strong class="text-amber-500 dark:text-amber-300 font-black text-sm">{{ $promoSettings['day_promo_type'] === 'percent' ? $dayValueForGame.'%' : 'Rp'.number_format($dayValueForGame, 0, ',', '.') }}</strong> otomatis saat checkout!
                                                          @if($promoSettings['day_promo_min_spend'] > 0)
                                                              <span class="text-gray-500 dark:text-gray-400 text-[11px] font-normal">(*Min. belanja Rp{{ number_format($promoSettings['day_promo_min_spend'], 0, ',', '.') }})</span>
                                                          @endif
@@ -548,7 +575,7 @@
                                                          {{ $promoSettings['first_user_title'] ?: 'Diskon Spesial Pengguna Baru' }}
                                                      </h5>
                                                      <p class="text-xs text-gray-700 dark:text-gray-200 font-medium mt-0.5 leading-relaxed">
-                                                         Dapatkan diskon <strong class="text-amber-500 dark:text-amber-300 font-black text-sm">{{ $promoSettings['first_user_type'] === 'percent' ? $promoSettings['first_user_value'].'%' : 'Rp'.number_format($promoSettings['first_user_value'], 0, ',', '.') }}</strong> khusus transaksi pertama akun Anda!
+                                                         Dapatkan diskon <strong class="text-amber-500 dark:text-amber-300 font-black text-sm">{{ $promoSettings['first_user_type'] === 'percent' ? $fuValueForGame.'%' : 'Rp'.number_format($fuValueForGame, 0, ',', '.') }}</strong> khusus transaksi pertama akun Anda!
                                                          @if($promoSettings['first_user_min_spend'] > 0)
                                                              <span class="text-gray-500 dark:text-gray-400 text-[11px] font-normal">(*Min. belanja Rp{{ number_format($promoSettings['first_user_min_spend'], 0, ',', '.') }})</span>
                                                          @endif
