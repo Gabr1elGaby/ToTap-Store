@@ -18,8 +18,9 @@
         @php
             $catLowerHeader = strtolower($game->category ?? '');
             $isAppHeader = str_contains($catLowerHeader, 'app') || str_contains($catLowerHeader, 'aplikasi') || str_contains($catLowerHeader, 'streaming') || str_contains($catLowerHeader, 'entertainment');
-            $backUrl = $isAppHeader ? url('/aplikasi-premium') : url('/topup');
-            $titlePrefix = $isAppHeader ? 'Langganan' : 'Top Up';
+            $isTransferHeader = str_contains($catLowerHeader, 'transfer');
+            $backUrl = $isTransferHeader ? route('transfer-saldo.index') : ($isAppHeader ? url('/aplikasi-premium') : url('/topup'));
+            $titlePrefix = $isTransferHeader ? 'Transfer Saldo' : ($isAppHeader ? 'Langganan' : 'Top Up');
         @endphp
         <div class="flex items-center gap-4">
             <a href="{{ $backUrl }}" class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-white rounded-xl border border-gray-300 dark:border-gray-700 transition-all shadow-sm">
@@ -797,8 +798,8 @@
                                 </div>
                                 
                                 <button type="submit" class="w-full py-3.5 rounded-xl font-black text-white text-sm shadow-xl transition-all transform hover:scale-[1.01] active:scale-98 flex items-center justify-center gap-2"
-                                        :class="selectedProduct ? 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-600/40 cursor-pointer' : 'bg-gray-400 dark:bg-gray-700 dark:text-gray-400 cursor-not-allowed opacity-75'"
-                                        :disabled="!selectedProduct">
+                                        :class="(selectedProduct || isTransferMode) ? 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-600/40 cursor-pointer' : 'bg-gray-400 dark:bg-gray-700 dark:text-gray-400 cursor-not-allowed opacity-75'"
+                                        :disabled="!selectedProduct && !isTransferMode">
                                     <span>Beli Sekarang</span>
                                     <i class="fas fa-arrow-right text-xs"></i>
                                 </button>
