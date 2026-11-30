@@ -608,9 +608,12 @@ class TopUpController extends Controller
         }
 
         // Buat ID Transaksi & Nomor Invoice Unik (Format Aplikasi Premium: INV/APKPRE/TTS/001/VIII/2026 | Game: INV/TOPUP/TTS/001/VIII/2026)
-        $orderId = $isApp 
-            ? \App\Helpers\InvoiceHelper::generateAppPremiumInvoice() 
-            : \App\Helpers\InvoiceHelper::generateTopUpInvoice();
+        $isTransferOrder = str_contains(strtolower($game->category ?? ''), 'transfer');
+        $orderId = $isTransferOrder
+            ? \App\Helpers\InvoiceHelper::generateTransferSaldoInvoice()
+            : ($isApp 
+                ? \App\Helpers\InvoiceHelper::generateAppPremiumInvoice() 
+                : \App\Helpers\InvoiceHelper::generateTopUpInvoice());
             
         $paymentMethod = $request->payment_method === 'balance' ? 'balance' : 'qris';
         $user = auth()->user();

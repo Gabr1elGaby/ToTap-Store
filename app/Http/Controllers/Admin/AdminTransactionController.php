@@ -434,6 +434,56 @@ class AdminTransactionController extends Controller
         return back()->with('warning', 'Data transaksi belum ditemukan atau status masih diproses oleh server VIP Reseller.');
     }
 
+    /**
+     * Kirim gambar bukti pengiriman (mis. bukti transfer) ke email customer.
+     */
+    public function sendProof(\Illuminate\Http\Request $request, $id)
+    {
+        $transaction = Transaction::where('id', $id)->orWhere('invoice_number', $id)->firstOrFail();
+
+        $request->validate([
+            'proof_image' => 'required|image|mimes:jpeg,jpg,png,webp|max:5120',
+            'note' => 'nullable|string|max:1000',
+        ]);
+
+        $email = $transaction->user->email ?? null;
+        if (!$email) {
+            return back()->with('error', 'Transaksi ini tidak memiliki email customer, bukti tidak dapat dikirim.');
+        }
+
+        try {
+            if (!\Illuminate\Support\Facades\Schema::hasColumn('transactions', 'proof_image')) {
+                \Illuminate\Support\Facades\Schema::table('transactions', function ($table) {
+                    $table->string('proof_image')->nullable();
+                    $table->timestamp('proof_sent_at')->nullable();
+                });
+            }
+        } catch (\Throwable $e) {}
+
+        $uploadDir = public_path('images/proofs');
+        if (!is_dir($uploadDir)) {
+            @mkdir($uploadDir, 0777, true);
+        }
+
+        $file = $request->file('proof_image');
+        $fileName = time() . '_proof_' . \Illuminate\Support\Str::random(8) . '.' . $file->getClientOriginalExtension();
+        $file->move($uploadDir, $fileName);
+        $proofPath = 'images/proofs/' . $fileName;
+
+        $transaction->update([
+            'proof_image' => $proofPath,
+            'proof_sent_at' => now(),
+        ]);
+
+        try {
+            \Illuminate\Support\Facades\Mail::to($email)->send(new \App\Mail\TransactionProofMail($transaction->fresh(), $proofPath, $request->input('note')));
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Gambar bukti tersimpan, tetapi email gagal dikirim: ' . $e->getMessage());
+        }
+
+        return back()->with('success', 'Bukti berhasil dikirim ke email customer (' . $email . ').');
+    }
+
     public function updateSn(\Illuminate\Http\Request $request, $id, \App\Services\VipResellerService $vipService)
     {
         $transaction = Transaction::where('id', $id)->orWhere('invoice_number', $id)->firstOrFail();
