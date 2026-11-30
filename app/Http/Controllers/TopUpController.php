@@ -636,9 +636,13 @@ class TopUpController extends Controller
         } catch (\Throwable $e) {}
 
         if ($isTransferSaldo) {
+            $transferMaxAmount = (int) ($game->transfer_max_amount ?? 0);
+            if ($transferMaxAmount <= 0) {
+                $transferMaxAmount = 1000000;
+            }
             $transferNominal = (int) $request->input('custom_amount', 0);
-            if ($transferNominal < 10000 || $transferNominal > 1000000) {
-                return back()->with('error', 'Nominal transfer minimal Rp10.000 dan maksimal Rp1.000.000 per transaksi.');
+            if ($transferNominal < 10000 || $transferNominal > $transferMaxAmount) {
+                return back()->with('error', 'Nominal transfer minimal Rp10.000 dan maksimal Rp' . number_format($transferMaxAmount, 0, ',', '.') . ' per transaksi.');
             }
             $feeType = $game->transfer_fee_type ?? 'flat';
             $feeValue = (float) ($game->transfer_fee_value ?? 0);
