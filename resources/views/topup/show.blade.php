@@ -1046,9 +1046,13 @@
                 return;
             @endif
 
+            const runNicknameCheck = (isRetry) => {
+            const abortCtrl = new AbortController();
+            const abortTimer = setTimeout(() => abortCtrl.abort(), 10000);
             fetch('{{ route("topup.check-nickname", $game->slug) }}', {
                 method: 'POST',
                 body: formData,
+                signal: abortCtrl.signal,
                 headers: { 
                     'X-Requested-With': 'XMLHttpRequest',
                     'X-CSRF-TOKEN': '{{ csrf_token() }}',
@@ -1056,6 +1060,7 @@
                 }
             })
             .then(res => {
+                clearTimeout(abortTimer);
                 if (!res.ok) {
                     return res.text().then(text => {
                         console.error('Check-nickname HTTP error:', res.status, text);
@@ -1227,31 +1232,24 @@
                 }
             })
             .catch(err => {
-                submitBtn.innerHTML = originalText;
-                submitBtn.disabled = false;
-                
-                // FAIL-SAFE ANTI-MACET: Jika koneksi server/VIP lambat atau timeout, beri opsi pembeli untuk tetap lanjut checkout
-                Swal.fire({
-                    icon: 'warning',
-                    title: 'Jaringan Provider Sedang Sibuk',
-                    text: 'Pengecekan live ID sedang memakan waktu. Apakah Anda ingin tetap melanjutkan proses ke pembayaran sekarang?',
-                    showCancelButton: true,
-                    confirmButtonText: 'Ya, Lanjut Bayar 👉',
-                    cancelButtonText: 'Coba Lagi',
-                    confirmButtonColor: '#4f46e5',
-                    cancelButtonColor: '#6b7280',
-                    reverseButtons: true,
-                    customClass: {
-                        popup: 'rounded-3xl dark:bg-gray-900 dark:text-white border border-gray-200 dark:border-gray-700 shadow-2xl'
-                    }
-                }).then((resAlert) => {
-                    if (resAlert.isConfirmed) {
-                        submitBtn.innerHTML = 'Memproses Pesanan... <i class="fas fa-spinner fa-spin ml-2"></i>';
-                        submitBtn.disabled = true;
-                        HTMLFormElement.prototype.submit.call(form);
-                    }
-                });
+                clearTimeout(abortTimer);
+                if (!isRetry) {
+                    // Gangguan sesaat (provider lambat, jaringan putus, timeout):
+                    // coba sekali lagi secara otomatis tanpa mengganggu pembeli.
+                    submitBtn.innerHTML = 'Mengecek ID... <i class="fas fa-spinner fa-spin ml-2"></i>';
+                    setTimeout(() => runNicknameCheck(true), 800);
+                    return;
+                }
+                // Tetap gagal: JANGAN blokir pembeli dengan popup. Lanjutkan checkout
+                // memakai ID yang diinputkan, sama seperti tombol "Ya, Lanjut Bayar"
+                // sebelumnya. Harga, promo, dan biaya dihitung ulang di server saat
+                // pesanan dibuat, dan invoice masih dapat dibatalkan pembeli.
+                submitBtn.innerHTML = 'Memproses Pesanan... <i class="fas fa-spinner fa-spin ml-2"></i>';
+                submitBtn.disabled = true;
+                HTMLFormElement.prototype.submit.call(form);
             });
+            };
+            runNicknameCheck(false);
         });
     </script>
 </x-app-layout>
