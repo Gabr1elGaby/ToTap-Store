@@ -150,6 +150,12 @@ class VipResellerService
 
     public function checkNickname($gameCode, $target1, $target2 = '')
     {
+        $cacheKey = 'vip_nickname_' . md5($gameCode . '|' . $target1 . '|' . $target2);
+        $cached = \Illuminate\Support\Facades\Cache::get($cacheKey);
+        if (is_array($cached)) {
+            return $cached;
+        }
+
         try {
             $response = Http::connectTimeout(2)->timeout(4)->asForm()->post("{$this->baseUrl}/game-feature", [
                 'key' => $this->apiKey,
@@ -159,8 +165,14 @@ class VipResellerService
                 'target' => $target1,
                 'additional_target' => $target2
             ]);
-            
-            return $response->json();
+
+            $json = $response->json();
+            if (is_array($json) && ($json['result'] ?? false) === true && !empty($json['data'])) {
+                // Hanya hasil sukses yang disimpan, agar percobaan ulang cepat
+                \Illuminate\Support\Facades\Cache::put($cacheKey, $json, 300);
+            }
+
+            return $json;
         } catch (\Throwable $e) {
             Log::warning('VIP Reseller checkNickname timeout/error (bypassed): ' . $e->getMessage());
             return ['result' => false, 'message' => 'Fails.'];

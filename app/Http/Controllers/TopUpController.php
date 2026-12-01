@@ -1021,29 +1021,30 @@ class TopUpController extends Controller
             $errMsg = $res['message'] ?? '';
             $lowMsg = strtolower($errMsg);
 
-            // Jika Provider sedang offline / tidak mengizinkan IP / mengembalikan Fails:
-            // JANGAN BLOKIR PEMBELI! Izinkan proses checkout tetap berlanjut dengan ID yang diinputkan.
-            if (
-                str_contains($lowMsg, 'not available') || 
-                str_contains($lowMsg, 'tidak tersedia') || 
-                str_contains($lowMsg, 'tidak diizinkan') || 
-                str_contains($lowMsg, 'maintenance') ||
-                str_contains($lowMsg, 'provider for game') ||
-                str_contains($lowMsg, 'fails') ||
-                $errMsg === 'Fails.'
-            ) {
+            // Blokir HANYA bila provider secara jelas menyatakan ID tidak ditemukan.
+            // Semua kegagalan lain (provider sibuk, timeout, pesan tidak dikenal, pesan
+            // kosong) TIDAK boleh memblokir pembeli: checkout tetap lanjut dengan ID
+            // yang diinputkan, tanpa nickname terverifikasi.
+            $looksNotFound = str_contains($lowMsg, 'not found')
+                || str_contains($lowMsg, 'tidak ditemukan')
+                || str_contains($lowMsg, 'not registered')
+                || str_contains($lowMsg, 'belum terdaftar')
+                || str_contains($lowMsg, 'invalid user')
+                || str_contains($lowMsg, 'user id salah');
+
+            if ($looksNotFound) {
                 return response()->json([
-                    'result' => true,
-                    'is_checked' => false,
-                    'nickname' => $target1 . ($target2 ? ' (' . $target2 . ')' : ''),
-                    'discount_info' => $discountInfo,
+                    'result' => false,
+                    'message' => $errMsg ?: ('User ID ' . $target1 . ($target2 ? ' (' . $target2 . ')' : '') . ' tidak ditemukan di game ' . $game->name . '. Silakan periksa kembali.'),
                 ]);
             }
 
-            // Jika API benar-benar menyatakan User ID tidak ditemukan (User Not Found):
+            \Illuminate\Support\Facades\Log::info('checkNickname bypass (provider tidak memberi kepastian): ' . ($errMsg ?: '(pesan kosong)'));
             return response()->json([
-                'result' => false,
-                'message' => $errMsg ?: ('User ID ' . $target1 . ($target2 ? ' (' . $target2 . ')' : '') . ' tidak ditemukan di game ' . $game->name . '. Silakan periksa kembali.'),
+                'result' => true,
+                'is_checked' => false,
+                'nickname' => $target1 . ($target2 ? ' (' . $target2 . ')' : ''),
+                'discount_info' => $discountInfo,
             ]);
         } catch (\Exception $e) {
             return response()->json([
