@@ -1157,6 +1157,8 @@
                     }
 
                     const isChatGPT = {{ (str_contains(strtolower($game->slug ?? ''), 'chatgpt') || str_contains(strtolower($game->name ?? ''), 'chatgpt')) ? 'true' : 'false' }};
+                    const isQueueFromProdEl = prodEl ? (prodEl.getAttribute('data-is-queue') === '1') : false;
+                    const isQueueFromAlpine = false;
                     const isQueueGame = isChatGPT || isQueueFromProdEl || isQueueFromAlpine;
 
                     const queueNoticeHtml = isQueueGame ? `
@@ -1240,13 +1242,98 @@
                     setTimeout(() => runNicknameCheck(true), 800);
                     return;
                 }
-                // Tetap gagal: JANGAN blokir pembeli dengan popup. Lanjutkan checkout
-                // memakai ID yang diinputkan, sama seperti tombol "Ya, Lanjut Bayar"
-                // sebelumnya. Harga, promo, dan biaya dihitung ulang di server saat
-                // pesanan dibuat, dan invoice masih dapat dibatalkan pembeli.
-                submitBtn.innerHTML = 'Memproses Pesanan... <i class="fas fa-spinner fa-spin ml-2"></i>';
-                submitBtn.disabled = true;
-                HTMLFormElement.prototype.submit.call(form);
+                // Tetap gagal: tampilkan modal Konfirmasi Data Pesanan seperti
+                // aplikasi premium, dirakit dari data halaman, agar pembeli tetap
+                // dapat memeriksa produk, ID, dan total sebelum membayar. Nickname
+                // tidak terverifikasi pada jalur ini; harga, promo, dan biaya tetap
+                // dihitung ulang di server saat pesanan dibuat.
+                const fbQrisFeeVal = (payMethodVal === 'qris') ? qrisFeeForBase(productRawPrice) : 0;
+                const fbServiceFeeEl = document.getElementById('service-fee-input');
+                if (fbServiceFeeEl) {
+                    fbServiceFeeEl.value = fbQrisFeeVal;
+                }
+                const fbPayMethodDisplay = payMethodVal === 'balance' ? 'Saldo Akun (Dompet Web)' : 'QRIS All Payment';
+                let fbIdRowsHtml = '';
+                if (formData.get('zone_id')) {
+                    fbIdRowsHtml = `
+                        <div class="flex justify-between items-center py-1.5 border-b border-gray-200 dark:border-gray-700">
+                            <span class="text-gray-500 dark:text-gray-400 font-semibold">User ID:</span>
+                            <span class="font-mono font-bold text-gray-900 dark:text-white">${formData.get('player_id')}</span>
+                        </div>
+                        <div class="flex justify-between items-center py-1.5 border-b border-gray-200 dark:border-gray-700">
+                            <span class="text-gray-500 dark:text-gray-400 font-semibold">Zone ID:</span>
+                            <span class="font-mono font-bold text-gray-900 dark:text-white">${formData.get('zone_id')}</span>
+                        </div>
+                    `;
+                } else {
+                    fbIdRowsHtml = `
+                        <div class="flex justify-between items-center py-1.5 border-b border-gray-200 dark:border-gray-700">
+                            <span class="text-gray-500 dark:text-gray-400 font-semibold">ID / Target:</span>
+                            <span class="font-mono font-bold text-gray-900 dark:text-white">${formData.get('player_id')}</span>
+                        </div>
+                    `;
+                }
+                const fbQrisFeeRowHtml = fbQrisFeeVal > 0 ? `
+                    <div class="flex justify-between items-center py-1.5 border-b border-gray-200 dark:border-gray-700">
+                        <span class="text-gray-500 dark:text-gray-400 font-semibold">Biaya QRIS:</span>
+                        <span class="font-bold text-gray-900 dark:text-white font-mono">+ Rp${Number(fbQrisFeeVal).toLocaleString('id-ID')}</span>
+                    </div>
+                ` : '';
+                const fbTotalVal = Number(productRawPrice) + fbQrisFeeVal;
+
+                Swal.fire({
+                    title: '<span class="text-lg font-black text-gray-900 dark:text-white">Konfirmasi Data Pesanan</span>',
+                    html: `
+                        <div class="text-left text-xs space-y-2.5 p-4 rounded-2xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 my-2">
+                            <div class="flex justify-between items-center py-1.5 border-b border-gray-200 dark:border-gray-700">
+                                <span class="text-gray-500 dark:text-gray-400 font-semibold">Game:</span>
+                                <span class="font-bold text-gray-900 dark:text-white">{{ $game->name }}</span>
+                            </div>
+                            ${fbIdRowsHtml}
+                            <div class="flex justify-between items-center py-1.5 border-b border-gray-200 dark:border-gray-700">
+                                <span class="text-gray-500 dark:text-gray-400 font-semibold">Item:</span>
+                                <span class="font-bold text-indigo-600 dark:text-indigo-400">${productName}</span>
+                            </div>
+                            <div class="flex justify-between items-center py-1.5 border-b border-gray-200 dark:border-gray-700">
+                                <span class="text-gray-500 dark:text-gray-400 font-semibold">Metode Bayar:</span>
+                                <span class="font-bold text-gray-900 dark:text-white">${fbPayMethodDisplay}</span>
+                            </div>
+                            <div class="flex justify-between items-center py-1.5 border-b border-gray-200 dark:border-gray-700">
+                                <span class="text-gray-500 dark:text-gray-400 font-semibold">Harga Produk:</span>
+                                <span class="font-bold text-gray-900 dark:text-white font-mono">Rp${Number(productRawPrice).toLocaleString('id-ID')}</span>
+                            </div>
+                            ${fbQrisFeeRowHtml}
+                            <div class="flex justify-between items-center pt-2">
+                                <span class="text-gray-900 dark:text-white font-black text-sm">Total Pembayaran:</span>
+                                <span class="font-black text-base text-emerald-600 dark:text-emerald-400 font-mono">Rp${Number(fbTotalVal).toLocaleString('id-ID')}</span>
+                            </div>
+                        </div>
+                        <p class="text-[11px] text-gray-500 dark:text-gray-400 text-center mt-2">Pastikan data akun dan item sudah sesuai sebelum melanjutkan pembayaran.</p>
+                    `,
+                    showCancelButton: true,
+                    confirmButtonText: 'Lanjutkan Pembayaran 👉',
+                    cancelButtonText: 'Batal / Ubah',
+                    confirmButtonColor: '#4f46e5',
+                    cancelButtonColor: '#6b7280',
+                    reverseButtons: true,
+                    customClass: {
+                        popup: 'rounded-3xl dark:bg-gray-900 dark:text-white border border-gray-200 dark:border-gray-700 shadow-2xl'
+                    }
+                }).then((fbResult) => {
+                    if (fbResult.isConfirmed) {
+                        submitBtn.innerHTML = 'Memproses Pesanan... <i class="fas fa-spinner fa-spin ml-2"></i>';
+                        submitBtn.disabled = true;
+                        sessionStorage.removeItem('totap_product_{{ $game->slug }}');
+                        sessionStorage.removeItem('totap_payment_{{ $game->slug }}');
+                        sessionStorage.removeItem('totap_player_id_{{ $game->slug }}');
+                        sessionStorage.removeItem('totap_zone_id_{{ $game->slug }}');
+                        sessionStorage.removeItem('totap_auto_submit_{{ $game->slug }}');
+                        HTMLFormElement.prototype.submit.call(form);
+                    } else {
+                        submitBtn.innerHTML = originalText;
+                        submitBtn.disabled = false;
+                    }
+                });
             });
             };
             runNicknameCheck(false);
