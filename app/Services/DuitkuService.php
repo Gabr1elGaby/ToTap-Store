@@ -14,8 +14,8 @@ class DuitkuService
 
     public function __construct()
     {
-        $this->merchantCode = config('services.duitku.merchant_code', env('DUITKU_MERCHANT_CODE'));
-        $this->apiKey = config('services.duitku.api_key', env('DUITKU_API_KEY'));
+        $this->merchantCode = (string) (config('services.duitku.merchant_code', env('DUITKU_MERCHANT_CODE')) ?? '');
+        $this->apiKey = (string) (config('services.duitku.api_key', env('DUITKU_API_KEY')) ?? '');
         $this->isProduction = (bool) config('services.duitku.is_production', env('DUITKU_IS_PRODUCTION', false));
         $this->baseUrl = $this->isProduction 
             ? 'https://passport.duitku.com/webapi/api/merchant/' 

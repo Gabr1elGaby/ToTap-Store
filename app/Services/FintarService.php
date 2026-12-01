@@ -13,9 +13,12 @@ class FintarService
 
     public function __construct()
     {
-        $this->apiKey = config('services.fintar.api_key', env('FINTAR_API_KEY'));
-        $this->webhookSecret = config('services.fintar.webhook_secret', env('FINTAR_WEBHOOK_SECRET'));
-        $this->baseUrl = config('services.fintar.base_url', env('FINTAR_BASE_URL', 'https://api.fintar.id/v1'));
+        // Kunci wajib dari .env. Bila belum terisi, gunakan string kosong agar
+        // tidak meledak menjadi TypeError 500; pemakaian kunci kosong ditolak
+        // secara terkendali di createTransaction dan verifyWebhookSignature.
+        $this->apiKey = (string) (config('services.fintar.api_key', env('FINTAR_API_KEY')) ?? '');
+        $this->webhookSecret = (string) (config('services.fintar.webhook_secret', env('FINTAR_WEBHOOK_SECRET')) ?? '');
+        $this->baseUrl = (string) (config('services.fintar.base_url', env('FINTAR_BASE_URL', 'https://api.fintar.id/v1')) ?? 'https://api.fintar.id/v1');
     }
 
     /**
@@ -23,6 +26,14 @@ class FintarService
      */
     public function createTransaction(array $params): array
     {
+        if ($this->apiKey === '') {
+            Log::error('Fintar createTransaction dibatalkan: FINTAR_API_KEY belum diatur di .env hosting.');
+            return [
+                'success' => false,
+                'message' => 'Konfigurasi pembayaran belum lengkap. Silakan hubungi Admin ToTap Store.',
+            ];
+        }
+
         $orderId = (string) ($params['external_id'] ?? ('TRX-' . time()));
         $amount = (int) ($params['amount'] ?? 0);
         $productName = substr((string) ($params['product_name'] ?? 'Top Up Produk Digital'), 0, 100);
