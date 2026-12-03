@@ -435,7 +435,8 @@
                             if (!empty($paymentData['expires_at'])) {
                                 $qrExpiresAtMs = strtotime($paymentData['expires_at']) * 1000;
                             } elseif ($transaction->created_at) {
-                                // QR Fintar bawaan berlaku 60 menit sejak dibuat
+                                // Hanya untuk transaksi lama tanpa expires_at tersimpan:
+                                // QR pada masa itu berlaku 60 menit sejak dibuat
                                 $qrExpiresAtMs = ($transaction->created_at->timestamp + 3600) * 1000;
                             }
                         @endphp

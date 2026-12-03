@@ -32,7 +32,7 @@
 
                 <div>
                     <h2 class="font-bold text-gray-900 dark:text-white mb-1.5">QR pembayaran saya kedaluwarsa, apa yang harus dilakukan?</h2>
-                    <p>QR pembayaran berlaku 60 menit sejak dibuat, dan sisa waktunya ditampilkan di halaman invoice. Bila sudah kedaluwarsa, jangan membayar QR tersebut dan buat pesanan baru. Anda juga dapat menutup invoice yang tidak jadi dipakai dengan tombol Batalkan Pesanan di halaman invoice.</p>
+                    <p>QR pembayaran berlaku 24 jam sejak dibuat, dan sisa waktunya ditampilkan di halaman invoice. Bila sudah kedaluwarsa, jangan membayar QR tersebut dan buat pesanan baru. Anda juga dapat menutup invoice yang tidak jadi dipakai dengan tombol Batalkan Pesanan di halaman invoice.</p>
                 </div>
 
                 <div>
