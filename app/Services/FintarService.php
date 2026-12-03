@@ -56,6 +56,7 @@ class FintarService
                 ]
             ],
             'external_id' => $orderId,
+            'expires_in_minutes' => 1440,
             'return_url'  => $returnUrl,
             'customer'    => [
                 'name'  => $customerName,

@@ -24,7 +24,7 @@
                     <ol class="list-decimal ml-5 space-y-1">
                         <li>Pembayaran diterima melalui QRIS dan Saldo Akun ToTap Store.</li>
                         <li>Transaksi QRIS dikenai Biaya QRIS dari penyedia pembayaran yang ditampilkan secara terbuka pada rincian pembayaran sebelum transaksi diselesaikan.</li>
-                        <li>QR pembayaran berlaku 60 menit sejak dibuat. Pembayaran pada QR yang sudah kedaluwarsa tidak dapat diproses.</li>
+                        <li>QR pembayaran berlaku 24 jam sejak dibuat. Pembayaran pada QR yang sudah kedaluwarsa tidak dapat diproses.</li>
                         <li>Pesanan mulai diproses setelah pembayaran terkonfirmasi oleh sistem pembayaran.</li>
                         <li>Invoice yang belum dibayar dapat dibatalkan oleh pembeli melalui tombol Batalkan Pesanan di halaman invoice.</li>
                     </ol>
