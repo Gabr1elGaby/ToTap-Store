@@ -396,6 +396,12 @@
                                 <p class="text-gray-200 text-xs sm:text-sm leading-relaxed italic m-0">
                                     "{{ $rev->review_text }}"
                                 </p>
+                                @if(!empty($rev->product_name) && $rev->product_name !== 'Layanan ToTap Store')
+                                <div class="mt-2.5 flex items-center gap-1.5 text-[11px] sm:text-xs text-slate-400">
+                                    <i class="fas fa-shopping-bag text-emerald-400 shrink-0"></i>
+                                    <span>Membeli: <span class="font-semibold text-slate-200">{{ $rev->product_name }}</span></span>
+                                </div>
+                                @endif
                             </div>
                             @endforeach
                         </div>
