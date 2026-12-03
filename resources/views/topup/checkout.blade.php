@@ -536,9 +536,10 @@
                     if (pollInterval) clearInterval(pollInterval);
                     return;
                 }
-                const m = String(Math.floor(diff / 60)).padStart(2, '0');
+                const h = Math.floor(diff / 3600);
+                const m = String(Math.floor((diff % 3600) / 60)).padStart(2, '0');
                 const sec = String(diff % 60).padStart(2, '0');
-                el.textContent = m + ':' + sec;
+                el.textContent = h > 0 ? (String(h).padStart(2, '0') + ':' + m + ':' + sec) : (m + ':' + sec);
                 setTimeout(tick, 1000);
             };
             tick();
