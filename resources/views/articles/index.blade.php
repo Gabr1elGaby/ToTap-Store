@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id" class="dark">
+<html lang="id">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -37,13 +37,9 @@
 
     <!-- Early Theme Initialization to prevent flicker -->
     <script>
-        if (localStorage.getItem('totap_theme') === 'light') {
-            document.documentElement.classList.remove('dark');
-            document.documentElement.style.backgroundColor = '#f8fafc';
-        } else {
-            document.documentElement.classList.add('dark');
-            document.documentElement.style.backgroundColor = '#111827';
-        }
+        localStorage.setItem('totap_theme', 'light');
+        document.documentElement.classList.remove('dark');
+        document.documentElement.style.backgroundColor = '#f8fafc';
     </script>
 
     <!-- Fonts & Icons -->
@@ -63,7 +59,7 @@
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     </style>
 </head>
-<body class="bg-gray-900 text-gray-100 min-h-screen flex flex-col antialiased selection:bg-emerald-500 selection:text-white"
+<body class="bg-slate-50 text-gray-900 min-h-screen flex flex-col antialiased selection:bg-emerald-500 selection:text-white"
       x-data="{ showLogin: false, showRegister: false }"
       @open-login.window="showLogin = true"
       @open-register.window="showRegister = true"
@@ -75,21 +71,21 @@
     @include('layouts.navigation')
 
     <!-- Hero Section (Spacious, Elegant, Roomy) -->
-    <section class="relative py-16 sm:py-24 bg-gradient-to-b from-gray-900 via-gray-900 to-gray-950 border-b border-gray-800">
+    <section class="relative py-16 sm:py-24 bg-gradient-to-b from-emerald-50 via-white to-slate-50 border-b border-gray-200">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
             <!-- Badge -->
-            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 mb-6 shadow-sm">
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/30 mb-6 shadow-sm">
                 <span>📚</span> Pusat Pengetahuan & Artikel Resmi ToTap Store
             </div>
             
             <!-- Headline with Generous Line Height and Clear Contrast -->
-            <h1 class="text-3xl sm:text-5xl font-black text-white tracking-tight leading-snug sm:leading-relaxed mb-6 max-w-4xl mx-auto">
+            <h1 class="text-3xl sm:text-5xl font-black text-gray-900 tracking-tight leading-snug sm:leading-relaxed mb-6 max-w-4xl mx-auto">
                 Panduan, Tips, & Info Terkini <br class="hidden sm:inline">
-                <span class="text-emerald-400">Dunia Game & Digital</span>
+                <span class="text-emerald-600">Dunia Game & Digital</span>
             </h1>
             
             <!-- Subtitle -->
-            <p class="max-w-2xl mx-auto text-sm sm:text-base text-gray-400 leading-relaxed font-normal mb-8">
+            <p class="max-w-2xl mx-auto text-sm sm:text-base text-gray-500 leading-relaxed font-normal mb-8">
                 Temukan tips top up hemat, panduan event game, review keamanan akun, hingga trik berlangganan aplikasi premium favorit Anda.
             </p>
 
@@ -101,11 +97,10 @@
                     @endif
                     <i class="fas fa-search absolute left-4 text-gray-400 text-sm pointer-events-none"></i>
                     <input type="text" name="q" value="{{ request('q') }}" placeholder="Cari topik artikel (contoh: Diamond ML, Free Fire, QRIS)..."
-                        style="background-color: #1f2937 !important; color: #ffffff !important;"
-                        class="w-full pl-11 pr-24 py-3.5 bg-gray-800 border border-gray-700 rounded-2xl text-sm text-white placeholder-gray-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 shadow-lg">
+                        class="w-full pl-11 pr-24 py-3.5 bg-white border border-gray-300 rounded-2xl text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 shadow-sm">
                     @if(request('q'))
                         <a href="{{ route('articles.index', ['category' => request('category')]) }}"
-                           class="absolute right-20 text-gray-400 hover:text-white transition p-1" title="Hapus pencarian">
+                           class="absolute right-20 text-gray-400 hover:text-gray-900 transition p-1" title="Hapus pencarian">
                             <i class="fas fa-times-circle text-sm"></i>
                         </a>
                     @endif
@@ -128,7 +123,7 @@
                         $isActive = ($selectedCategory === $cat) || ($cat === 'Semua' && empty($selectedCategory));
                     @endphp
                     <a href="{{ route('articles.index', ['category' => $cat !== 'Semua' ? $cat : null, 'q' => request('q')]) }}"
-                       class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all duration-200 {{ $isActive ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/25 scale-[1.02]' : 'bg-gray-800 hover:bg-gray-700/80 text-gray-300 hover:text-white border border-gray-700/80' }}">
+                       class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all duration-200 {{ $isActive ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/25 scale-[1.02]' : 'bg-white hover:bg-gray-50 text-gray-600 hover:text-gray-900 border border-gray-200' }}">
                         {{ $cat }}
                     </a>
                 @endforeach
@@ -136,9 +131,9 @@
         </div>
 
         @if(request('q'))
-            <div class="mb-8 flex items-center justify-between p-4 rounded-xl bg-gray-800 border border-gray-700 text-xs sm:text-sm text-gray-300 shadow-sm">
-                <span>Hasil pencarian untuk: <strong class="text-white">"{{ request('q') }}"</strong> ({{ $articles->total() }} artikel ditemukan)</span>
-                <a href="{{ route('articles.index', ['category' => request('category')]) }}" class="text-emerald-400 hover:underline font-bold">
+            <div class="mb-8 flex items-center justify-between p-4 rounded-xl bg-white border border-gray-200 text-xs sm:text-sm text-gray-600 shadow-sm">
+                <span>Hasil pencarian untuk: <strong class="text-gray-900">"{{ request('q') }}"</strong> ({{ $articles->total() }} artikel ditemukan)</span>
+                <a href="{{ route('articles.index', ['category' => request('category')]) }}" class="text-emerald-600 hover:underline font-bold">
                     Hapus Filter
                 </a>
             </div>
@@ -147,23 +142,23 @@
         <!-- Articles Grid (Generous 8-Unit Gap, Comfortable Breathing Room) -->
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             @forelse($articles as $article)
-                <article class="bg-gray-800/90 hover:bg-gray-800 rounded-2xl border border-gray-700/70 hover:border-emerald-500/50 overflow-hidden flex flex-col group transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-black/50">
-                    <a href="{{ route('articles.show', $article->slug) }}" class="relative aspect-video overflow-hidden bg-gray-900 block">
+                <article class="bg-white rounded-2xl border border-gray-200 hover:border-emerald-500/50 overflow-hidden flex flex-col group transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-emerald-500/10">
+                    <a href="{{ route('articles.show', $article->slug) }}" class="relative aspect-video overflow-hidden bg-gray-100 block">
                         @if($article->thumbnail)
                             <img src="{{ $article->thumbnail }}" alt="{{ $article->title }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out">
                         @else
-                            <div class="w-full h-full flex items-center justify-center bg-gradient-to-br from-gray-900 to-indigo-950 text-4xl">
+                            <div class="w-full h-full flex items-center justify-center bg-gradient-to-br from-slate-100 to-indigo-100 text-4xl">
                                 🎮
                             </div>
                         @endif
-                        <span class="absolute top-3.5 left-3.5 px-3 py-1 rounded-lg text-[10px] font-extrabold uppercase tracking-wider bg-gray-900/90 backdrop-blur-sm text-emerald-400 border border-emerald-500/30">
+                        <span class="absolute top-3.5 left-3.5 px-3 py-1 rounded-lg text-[10px] font-extrabold uppercase tracking-wider bg-white/90 backdrop-blur-sm text-emerald-600 border border-emerald-500/30">
                             {{ $article->category }}
                         </span>
                     </a>
 
                     <div class="p-6 flex-1 flex flex-col justify-between">
                         <div>
-                            <div class="flex items-center gap-3 text-[11px] text-gray-400 mb-2.5">
+                            <div class="flex items-center gap-3 text-[11px] text-gray-500 mb-2.5">
                                 <span><i class="far fa-calendar-alt mr-1"></i> {{ $article->published_at ? $article->published_at->format('d M Y') : $article->created_at->format('d M Y') }}</span>
                                 <span>•</span>
                                 <span><i class="far fa-clock mr-1"></i> {{ $article->reading_time }} mnt baca</span>
@@ -171,22 +166,22 @@
                                 <span><i class="far fa-eye mr-1"></i> {{ number_format($article->views) }} views</span>
                             </div>
 
-                            <h2 class="text-base sm:text-lg font-bold text-white group-hover:text-emerald-400 transition leading-snug mb-3 line-clamp-2">
+                            <h2 class="text-base sm:text-lg font-bold text-gray-900 group-hover:text-emerald-600 transition leading-snug mb-3 line-clamp-2">
                                 <a href="{{ route('articles.show', $article->slug) }}">
                                     {{ $article->title }}
                                 </a>
                             </h2>
 
-                            <p class="text-xs text-gray-400 line-clamp-3 mb-5 leading-relaxed">
+                            <p class="text-xs text-gray-500 line-clamp-3 mb-5 leading-relaxed">
                                 {{ $article->excerpt ?? Str::limit(strip_tags($article->content), 120) }}
                             </p>
                         </div>
 
-                        <div class="pt-4 border-t border-gray-700/70 flex items-center justify-between text-xs font-semibold">
-                            <span class="text-gray-400 text-[11px] flex items-center gap-1.5">
+                        <div class="pt-4 border-t border-gray-100 flex items-center justify-between text-xs font-semibold">
+                            <span class="text-gray-500 text-[11px] flex items-center gap-1.5">
                                 <i class="fas fa-user-edit text-emerald-400"></i> {{ $article->author_name }}
                             </span>
-                            <a href="{{ route('articles.show', $article->slug) }}" class="text-emerald-400 group-hover:text-emerald-300 font-bold inline-flex items-center gap-1">
+                            <a href="{{ route('articles.show', $article->slug) }}" class="text-emerald-600 group-hover:text-emerald-500 font-bold inline-flex items-center gap-1">
                                 <span>Baca Artikel</span>
                                 <i class="fas fa-arrow-right text-[10px] group-hover:translate-x-1 transition-transform"></i>
                             </a>
@@ -194,7 +189,7 @@
                     </div>
                 </article>
             @empty
-                <div class="col-span-full py-20 text-center text-gray-400 bg-gray-800/50 rounded-2xl border border-gray-700">
+                <div class="col-span-full py-20 text-center text-gray-500 bg-white rounded-2xl border border-gray-200">
                     <div class="text-4xl mb-3">📰</div>
                     <p class="text-sm font-semibold">Belum ada artikel pada kategori ini.</p>
                     <a href="{{ route('articles.index') }}" class="mt-4 inline-block px-5 py-2.5 bg-emerald-600 text-white rounded-xl text-xs font-bold hover:bg-emerald-500 transition shadow-md shadow-emerald-600/25">
@@ -218,22 +213,22 @@
         <div class="h-24 sm:h-36"></div>
 
         <!-- Floating CTA Banner (Spacious, Roomy Padding) -->
-        <section class="bg-gradient-to-r from-emerald-950/70 via-gray-900 to-indigo-950/70 border border-emerald-500/30 rounded-3xl p-8 sm:p-14 text-center relative overflow-hidden shadow-2xl mb-16">
+        <section class="bg-gradient-to-r from-emerald-50 via-white to-indigo-50 border border-emerald-500/30 rounded-3xl p-8 sm:p-14 text-center relative overflow-hidden shadow-2xl mb-16">
             <div class="relative z-10 max-w-2xl mx-auto space-y-4">
-                <span class="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                <span class="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-600 border border-emerald-500/30">
                     ⚡ Siap Jadi Juara?
                 </span>
-                <h3 class="text-2xl sm:text-3xl font-black text-white leading-tight">
+                <h3 class="text-2xl sm:text-3xl font-black text-gray-900 leading-tight">
                     Top Up Diamond Game & Aplikasi Premium Tanpa Ribet
                 </h3>
-                <p class="text-xs sm:text-sm text-gray-300 leading-relaxed">
+                <p class="text-xs sm:text-sm text-gray-600 leading-relaxed">
                     Proses kilat otomatis 24 jam via QRIS, harga termurah langsung dari tangan pertama, dan 100% legal garansi uang kembali.
                 </p>
                 <div class="pt-3 flex flex-wrap justify-center gap-3">
                     <a href="{{ url('/#games') }}" class="px-6 py-3 rounded-xl text-xs sm:text-sm font-extrabold text-white bg-emerald-600 hover:bg-emerald-500 transition shadow-lg shadow-emerald-600/30 flex items-center gap-2">
                         <i class="fas fa-gamepad"></i> Mulai Top Up Sekarang
                     </a>
-                    <a href="{{ url('/aplikasi-premium') }}" class="px-6 py-3 rounded-xl text-xs sm:text-sm font-bold text-gray-200 bg-gray-800 hover:bg-gray-700 border border-gray-700 transition flex items-center gap-2">
+                    <a href="{{ url('/aplikasi-premium') }}" class="px-6 py-3 rounded-xl text-xs sm:text-sm font-bold text-gray-700 bg-white hover:bg-gray-50 border border-gray-300 transition flex items-center gap-2">
                         <i class="fas fa-crown text-amber-400"></i> Lihat Aplikasi Premium
                     </a>
                 </div>
@@ -243,25 +238,25 @@
     </main>
 
     <!-- Footer -->
-    <footer class="bg-gray-900 border-t border-gray-800 text-gray-400 py-10 text-xs">
+    <footer class="bg-white border-t border-gray-200 text-gray-500 py-10 text-xs">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-6">
             <div class="flex items-center gap-3">
                 <img src="{{ asset('images/logo-totap-v2.png') }}" alt="ToTap Store" class="h-9 w-auto">
                 <div class="flex flex-col">
-                    <span class="logo-font text-white text-base tracking-wider">TOTAP STORE</span>
-                    <span class="text-[10px] text-gray-400">Pusat Layanan Game & Digital Terpercaya</span>
+                    <span class="logo-font text-gray-900 text-base tracking-wider">TOTAP STORE</span>
+                    <span class="text-[10px] text-gray-500">Pusat Layanan Game & Digital Terpercaya</span>
                 </div>
             </div>
-            <div class="flex flex-wrap items-center justify-center gap-4 text-gray-400 font-medium">
-                <a href="{{ url('/') }}" class="hover:text-white transition">Beranda</a>
+            <div class="flex flex-wrap items-center justify-center gap-4 text-gray-500 font-medium">
+                <a href="{{ url('/') }}" class="hover:text-gray-900 transition">Beranda</a>
                 <span>•</span>
-                <a href="{{ route('articles.index') }}" class="text-emerald-400 font-bold hover:underline">Artikel & Blog</a>
+                <a href="{{ route('articles.index') }}" class="text-emerald-600 font-bold hover:underline">Artikel & Blog</a>
                 <span>•</span>
-                <a href="{{ url('/#games') }}" class="hover:text-white transition">Top Up Games</a>
+                <a href="{{ url('/#games') }}" class="hover:text-gray-900 transition">Top Up Games</a>
                 <span>•</span>
-                <a href="{{ url('/aplikasi-premium') }}" class="hover:text-white transition">Aplikasi Premium</a>
+                <a href="{{ url('/aplikasi-premium') }}" class="hover:text-gray-900 transition">Aplikasi Premium</a>
             </div>
-            <div class="text-gray-400 text-center md:text-right">
+            <div class="text-gray-500 text-center md:text-right">
                 &copy; {{ date('Y') }} ToTap Store. Hak Cipta Dilindungi.
             </div>
         </div>

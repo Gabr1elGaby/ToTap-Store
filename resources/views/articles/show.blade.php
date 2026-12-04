@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id" class="dark">
+<html lang="id">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -74,13 +74,9 @@
 
     <!-- Early Theme Initialization to prevent flicker -->
     <script>
-        if (localStorage.getItem('totap_theme') === 'light') {
-            document.documentElement.classList.remove('dark');
-            document.documentElement.style.backgroundColor = '#f8fafc';
-        } else {
-            document.documentElement.classList.add('dark');
-            document.documentElement.style.backgroundColor = '#111827';
-        }
+        localStorage.setItem('totap_theme', 'light');
+        document.documentElement.classList.remove('dark');
+        document.documentElement.style.backgroundColor = '#f8fafc';
     </script>
 
     <!-- Fonts & Icons -->
@@ -113,19 +109,19 @@
         .article-content {
             font-size: 1.05rem;
             line-height: 1.85;
-            color: #cbd5e1;
+            color: #334155;
         }
         .article-content h2 {
             font-size: 1.65rem;
             font-weight: 800;
-            color: #ffffff;
+            color: #0f172a;
             margin-top: 2.5rem;
             margin-bottom: 1rem;
             line-height: 1.3;
             letter-spacing: -0.02em;
             position: relative;
             padding-bottom: 0.6rem;
-            border-bottom: 1px solid rgba(51, 65, 85, 0.6);
+            border-bottom: 1px solid rgba(203, 213, 225, 0.9);
         }
         .article-content h2::after {
             content: '';
@@ -140,7 +136,7 @@
         .article-content h3 {
             font-size: 1.3rem;
             font-weight: 700;
-            color: #34d399;
+            color: #059669;
             margin-top: 1.85rem;
             margin-bottom: 0.75rem;
             line-height: 1.35;
@@ -151,36 +147,36 @@
         .article-content ul, .article-content ol {
             margin-bottom: 1.5rem;
             padding-left: 1.5rem;
-            color: #cbd5e1;
+            color: #334155;
         }
         .article-content ul { list-style-type: disc; }
         .article-content ol { list-style-type: decimal; }
         .article-content li { margin-bottom: 0.6rem; }
-        .article-content strong { color: #f8fafc; font-weight: 700; }
+        .article-content strong { color: #0f172a; font-weight: 700; }
         .article-content a {
-            color: #34d399;
+            color: #059669;
             text-decoration: underline;
             text-underline-offset: 4px;
             font-weight: 600;
             transition: color 0.15s ease;
         }
-        .article-content a:hover { color: #6ee7b7; }
+        .article-content a:hover { color: #047857; }
         .article-content blockquote {
             border-left: 4px solid #10b981;
             padding: 1rem 1.25rem;
             margin: 1.75rem 0;
             font-style: italic;
-            color: #94a3b8;
-            background: rgba(15, 23, 42, 0.75);
+            color: #475569;
+            background: #f0fdf4;
             border-radius: 0 1rem 1rem 0;
         }
         .article-content code {
-            background-color: #0f172a;
-            color: #38bdf8;
+            background-color: #f1f5f9;
+            color: #0284c7;
             padding: 0.2rem 0.45rem;
             border-radius: 0.375rem;
             font-size: 0.88em;
-            border: 1px solid #334155;
+            border: 1px solid #e2e8f0;
             font-family: monospace;
         }
         .article-content img {
@@ -188,12 +184,12 @@
             margin: 2rem auto;
             max-width: 100%;
             height: auto;
-            border: 1px solid #334155;
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.12);
         }
     </style>
 </head>
-<body class="bg-gray-900 text-gray-100 min-h-screen flex flex-col antialiased selection:bg-emerald-500 selection:text-white"
+<body class="bg-slate-50 text-gray-900 min-h-screen flex flex-col antialiased selection:bg-emerald-500 selection:text-white"
       x-data="{ showLogin: false, showRegister: false }"
       @open-login.window="showLogin = true"
       @open-register.window="showRegister = true"
@@ -209,13 +205,13 @@
 
     @php
         $catMeta = [
-            'Panduan & Tips' => ['icon' => 'fa-lightbulb', 'color' => 'text-amber-400', 'badge' => 'bg-amber-500/15 text-amber-300 border-amber-500/30'],
-            'Tips Game' => ['icon' => 'fa-gamepad', 'color' => 'text-sky-400', 'badge' => 'bg-sky-500/15 text-sky-300 border-sky-500/30'],
-            'Review & Keamanan' => ['icon' => 'fa-shield-alt', 'color' => 'text-emerald-400', 'badge' => 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'],
-            'Promo' => ['icon' => 'fa-fire', 'color' => 'text-rose-400', 'badge' => 'bg-rose-500/15 text-rose-300 border-rose-500/30'],
-            'Berita' => ['icon' => 'fa-bullhorn', 'color' => 'text-purple-400', 'badge' => 'bg-purple-500/15 text-purple-300 border-purple-500/30'],
+            'Panduan & Tips' => ['icon' => 'fa-lightbulb', 'color' => 'text-amber-400', 'badge' => 'bg-amber-500/10 text-amber-700 border-amber-500/30'],
+            'Tips Game' => ['icon' => 'fa-gamepad', 'color' => 'text-sky-400', 'badge' => 'bg-sky-500/10 text-sky-700 border-sky-500/30'],
+            'Review & Keamanan' => ['icon' => 'fa-shield-alt', 'color' => 'text-emerald-400', 'badge' => 'bg-emerald-500/10 text-emerald-700 border-emerald-500/30'],
+            'Promo' => ['icon' => 'fa-fire', 'color' => 'text-rose-400', 'badge' => 'bg-rose-500/10 text-rose-700 border-rose-500/30'],
+            'Berita' => ['icon' => 'fa-bullhorn', 'color' => 'text-purple-400', 'badge' => 'bg-purple-500/10 text-purple-700 border-purple-500/30'],
         ];
-        $currentBadge = $catMeta[$article->category]['badge'] ?? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+        $currentBadge = $catMeta[$article->category]['badge'] ?? 'bg-emerald-500/10 text-emerald-700 border-emerald-500/30';
     @endphp
 
     <!-- Main Article Body -->
@@ -223,19 +219,19 @@
 
         <!-- Top Navigation / Breadcrumbs -->
         <div class="flex items-center justify-between gap-4 mb-6 flex-wrap">
-            <nav class="flex items-center gap-2 text-xs text-slate-400 flex-wrap" aria-label="Breadcrumb">
-                <a href="{{ url('/') }}" class="hover:text-emerald-400 transition flex items-center gap-1">
+            <nav class="flex items-center gap-2 text-xs text-slate-500 flex-wrap" aria-label="Breadcrumb">
+                <a href="{{ url('/') }}" class="hover:text-emerald-600 transition flex items-center gap-1">
                     <i class="fas fa-home text-[11px]"></i> Beranda
                 </a>
-                <span class="text-slate-600">/</span>
+                <span class="text-slate-300">/</span>
                 <a href="{{ route('articles.index') }}" class="hover:text-emerald-400 transition">Artikel</a>
-                <span class="text-slate-600">/</span>
-                <a href="{{ route('articles.index', ['category' => $article->category]) }}" class="text-emerald-400 hover:underline font-semibold">
+                <span class="text-slate-300">/</span>
+                <a href="{{ route('articles.index', ['category' => $article->category]) }}" class="text-emerald-600 hover:underline font-semibold">
                     {{ $article->category }}
                 </a>
             </nav>
 
-            <a href="{{ route('articles.index') }}" class="text-xs font-bold text-slate-400 hover:text-white inline-flex items-center gap-1.5 transition">
+            <a href="{{ route('articles.index') }}" class="text-xs font-bold text-slate-500 hover:text-slate-900 inline-flex items-center gap-1.5 transition">
                 <i class="fas fa-arrow-left text-[10px]"></i> Semua Artikel
             </a>
         </div>
@@ -246,30 +242,30 @@
                 <span class="px-3.5 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider backdrop-blur-md border shadow-sm {{ $currentBadge }}">
                     {{ $article->category }}
                 </span>
-                <span class="text-xs text-slate-400 flex items-center gap-1.5 bg-slate-900/80 px-3 py-1 rounded-full border border-slate-800">
-                    <i class="far fa-clock text-amber-400"></i> {{ $article->reading_time }} menit baca
+                <span class="text-xs text-slate-500 flex items-center gap-1.5 bg-white px-3 py-1 rounded-full border border-slate-200">
+                    <i class="far fa-clock text-amber-500"></i> {{ $article->reading_time }} menit baca
                 </span>
-                <span class="text-xs text-slate-400 flex items-center gap-1.5 bg-slate-900/80 px-3 py-1 rounded-full border border-slate-800">
-                    <i class="far fa-eye text-sky-400"></i> {{ number_format($article->views) }} kali dibaca
+                <span class="text-xs text-slate-500 flex items-center gap-1.5 bg-white px-3 py-1 rounded-full border border-slate-200">
+                    <i class="far fa-eye text-sky-600"></i> {{ number_format($article->views) }} kali dibaca
                 </span>
             </div>
 
-            <h1 class="text-2xl sm:text-4xl md:text-5xl font-black text-white tracking-tight leading-tight sm:leading-tight mb-6">
+            <h1 class="text-2xl sm:text-4xl md:text-5xl font-black text-slate-900 tracking-tight leading-tight sm:leading-tight mb-6">
                 {{ $article->title }}
             </h1>
 
             <!-- Author & Share Info Bar -->
-            <div class="flex items-center justify-between py-4 px-5 rounded-2xl bg-slate-900/80 border border-slate-800/90 text-xs text-slate-300 flex-wrap gap-4 shadow-lg">
+            <div class="flex items-center justify-between py-4 px-5 rounded-2xl bg-white border border-slate-200 text-xs text-slate-600 flex-wrap gap-4 shadow-sm">
                 <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-500/20 to-teal-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-black text-sm">
+                    <div class="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-500/20 to-teal-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-600 font-black text-sm">
                         {{ strtoupper(substr($article->author_name, 0, 1)) }}
                     </div>
                     <div>
-                        <div class="font-extrabold text-white text-sm flex items-center gap-1.5">
+                        <div class="font-extrabold text-slate-900 text-sm flex items-center gap-1.5">
                             {{ $article->author_name }}
-                            <i class="fas fa-check-circle text-emerald-400 text-xs" title="Penulis Resmi ToTap Store"></i>
+                            <i class="fas fa-check-circle text-emerald-500 text-xs" title="Penulis Resmi ToTap Store"></i>
                         </div>
-                        <div class="text-[11px] text-slate-400">
+                        <div class="text-[11px] text-slate-500">
                             Dipublikasikan {{ $article->published_at ? $article->published_at->format('d F Y, H:i') : $article->created_at->format('d F Y, H:i') }} WIB
                         </div>
                     </div>
@@ -277,19 +273,19 @@
 
                 <!-- Share Buttons -->
                 <div class="flex items-center gap-2">
-                    <span class="text-[11px] text-slate-400 font-bold mr-1 hidden sm:inline">Bagikan:</span>
-                    <a href="https://api.whatsapp.com/send?text={{ urlencode($article->title . ' - Baca selengkapnya di: ' . url()->current()) }}" target="_blank" title="Bagikan ke WhatsApp" class="w-8 h-8 rounded-xl bg-emerald-600/20 text-emerald-400 hover:bg-emerald-600 hover:text-white transition flex items-center justify-center">
+                    <span class="text-[11px] text-slate-500 font-bold mr-1 hidden sm:inline">Bagikan:</span>
+                    <a href="https://api.whatsapp.com/send?text={{ urlencode($article->title . ' - Baca selengkapnya di: ' . url()->current()) }}" target="_blank" title="Bagikan ke WhatsApp" class="w-8 h-8 rounded-xl bg-emerald-600/10 text-emerald-600 hover:bg-emerald-600 hover:text-white transition flex items-center justify-center">
                         <i class="fab fa-whatsapp text-sm"></i>
                     </a>
-                    <a href="https://twitter.com/intent/tweet?text={{ urlencode($article->title) }}&url={{ urlencode(url()->current()) }}" target="_blank" title="Bagikan ke X / Twitter" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white transition flex items-center justify-center">
+                    <a href="https://twitter.com/intent/tweet?text={{ urlencode($article->title) }}&url={{ urlencode(url()->current()) }}" target="_blank" title="Bagikan ke X / Twitter" class="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-800 hover:text-white transition flex items-center justify-center">
                         <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path>
                         </svg>
                     </a>
-                    <a href="https://www.facebook.com/sharer/sharer.php?u={{ urlencode(url()->current()) }}" target="_blank" title="Bagikan ke Facebook" class="w-8 h-8 rounded-xl bg-blue-600/20 text-blue-400 hover:bg-blue-600 hover:text-white transition flex items-center justify-center">
+                    <a href="https://www.facebook.com/sharer/sharer.php?u={{ urlencode(url()->current()) }}" target="_blank" title="Bagikan ke Facebook" class="w-8 h-8 rounded-xl bg-blue-600/10 text-blue-600 hover:bg-blue-600 hover:text-white transition flex items-center justify-center">
                         <i class="fab fa-facebook-f text-xs"></i>
                     </a>
-                    <button onclick="copyArticleLink()" title="Salin Tautan Artikel" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-300 hover:bg-emerald-600 hover:text-white transition flex items-center justify-center">
+                    <button onclick="copyArticleLink()" title="Salin Tautan Artikel" class="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 hover:bg-emerald-600 hover:text-white transition flex items-center justify-center">
                         <i class="fas fa-link text-xs"></i>
                     </button>
                 </div>
@@ -298,15 +294,15 @@
 
         <!-- Featured Image -->
         @if($article->thumbnail)
-            <div class="mb-8 rounded-3xl overflow-hidden border border-slate-800 shadow-2xl max-h-[480px] bg-slate-900 group">
+            <div class="mb-8 rounded-3xl overflow-hidden border border-slate-200 shadow-lg max-h-[480px] bg-slate-100 group">
                 <img src="{{ $article->thumbnail }}" alt="{{ $article->title }}" class="w-full h-full object-cover group-hover:scale-102 transition-transform duration-500">
             </div>
         @endif
 
         <!-- Excerpt Callout -->
         @if($article->excerpt)
-            <div class="p-5 sm:p-6 rounded-2xl bg-gradient-to-r from-slate-900/90 to-slate-900/60 border-l-4 border-emerald-500 mb-8 text-slate-200 text-sm sm:text-base leading-relaxed shadow-lg">
-                <span class="text-xs font-bold text-emerald-400 uppercase tracking-widest block mb-1">
+            <div class="p-5 sm:p-6 rounded-2xl bg-gradient-to-r from-emerald-50 to-white border-l-4 border-emerald-500 mb-8 text-slate-700 text-sm sm:text-base leading-relaxed shadow-sm">
+                <span class="text-xs font-bold text-emerald-600 uppercase tracking-widest block mb-1">
                     📌 Ringkasan Penting
                 </span>
                 {{ $article->excerpt }}
@@ -314,31 +310,31 @@
         @endif
 
         <!-- Article Main Content -->
-        <div class="article-content bg-slate-900/50 p-6 sm:p-10 rounded-3xl border border-slate-800/80 mb-10 shadow-xl">
+        <div class="article-content bg-white p-6 sm:p-10 rounded-3xl border border-slate-200 mb-10 shadow-sm">
             {!! $article->content !!}
         </div>
 
         <!-- High Conversion Store CTA Card -->
-        <div class="bg-gradient-to-br from-emerald-950/70 via-slate-900 to-indigo-950/70 border-2 border-emerald-500/40 rounded-3xl p-6 sm:p-10 text-center space-y-4 shadow-2xl relative overflow-hidden my-12">
+        <div class="bg-gradient-to-br from-emerald-50 via-white to-indigo-50 border-2 border-emerald-500/40 rounded-3xl p-6 sm:p-10 text-center space-y-4 shadow-lg relative overflow-hidden my-12">
             <!-- Glow effect -->
             <div class="absolute -top-16 -left-16 w-48 h-48 bg-emerald-500/20 rounded-full blur-3xl pointer-events-none"></div>
             <div class="absolute -bottom-16 -right-16 w-48 h-48 bg-teal-500/20 rounded-full blur-3xl pointer-events-none"></div>
 
             <div class="relative z-10 space-y-4">
-                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-700 border border-emerald-500/30">
                     <span>🛡️</span> Garansi Resmi 100% Anti Banned & Pengiriman Instan
                 </div>
-                <h3 class="text-2xl sm:text-3xl font-black text-white">
+                <h3 class="text-2xl sm:text-3xl font-black text-slate-900">
                     Siap Jadi Sultan Tanpa Khawatir Boncos?
                 </h3>
-                <p class="text-xs sm:text-sm text-slate-300 max-w-xl mx-auto leading-relaxed">
+                <p class="text-xs sm:text-sm text-slate-600 max-w-xl mx-auto leading-relaxed">
                     Beli diamond game & langganan aplikasi premium favorit Anda di ToTap Store. Pembayaran otomatis via QRIS (BCA, Mandiri, BRI, DANA, GoPay, ShopeePay) proses kilat 24 jam nonstop!
                 </p>
                 <div class="pt-3 flex flex-wrap justify-center gap-3">
                     <a href="{{ url('/#games') }}" class="px-6 py-3 rounded-xl text-xs sm:text-sm font-black text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 transition shadow-lg shadow-emerald-500/30 flex items-center gap-2">
                         <i class="fas fa-gamepad"></i> Top Up Game Sekarang
                     </a>
-                    <a href="{{ url('/aplikasi-premium') }}" class="px-6 py-3 rounded-xl text-xs sm:text-sm font-bold text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-700 transition flex items-center gap-2">
+                    <a href="{{ url('/aplikasi-premium') }}" class="px-6 py-3 rounded-xl text-xs sm:text-sm font-bold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 transition flex items-center gap-2">
                         <i class="fas fa-crown text-amber-400"></i> Beli Aplikasi Premium
                     </a>
                 </div>
@@ -346,10 +342,10 @@
         </div>
 
         <!-- Feedback & Share Bottom -->
-        <div class="flex items-center justify-between p-4 sm:p-5 rounded-2xl bg-slate-900 border border-slate-800 mb-12 flex-wrap gap-4 shadow-md">
+        <div class="flex items-center justify-between p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 mb-12 flex-wrap gap-4 shadow-sm">
             <div>
-                <span class="text-xs sm:text-sm text-white font-extrabold block">Apakah artikel ini bermanfaat bagi Anda?</span>
-                <span class="text-[11px] text-slate-400">Bantu teman mabar Anda dengan membagikan panduan ini!</span>
+                <span class="text-xs sm:text-sm text-slate-900 font-extrabold block">Apakah artikel ini bermanfaat bagi Anda?</span>
+                <span class="text-[11px] text-slate-500">Bantu teman mabar Anda dengan membagikan panduan ini!</span>
             </div>
             <div class="flex items-center gap-2">
                 <a href="https://api.whatsapp.com/send?text={{ urlencode('Baca artikel bermanfaat ini: ' . $article->title . ' ' . url()->current()) }}" target="_blank" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 text-white hover:bg-emerald-500 transition flex items-center gap-2 shadow-md shadow-emerald-600/20">
@@ -360,12 +356,12 @@
 
         <!-- Related Articles -->
         @if($relatedArticles->isNotEmpty())
-            <section class="border-t border-slate-800/80 pt-10">
+            <section class="border-t border-slate-200 pt-10">
                 <div class="flex items-center justify-between mb-6">
-                    <h3 class="text-lg sm:text-xl font-extrabold text-white flex items-center gap-2">
+                    <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 flex items-center gap-2">
                         <span>📖</span> Artikel Terkait Lainnya
                     </h3>
-                    <a href="{{ route('articles.index', ['category' => $article->category]) }}" class="text-xs text-emerald-400 font-bold hover:underline">
+                    <a href="{{ route('articles.index', ['category' => $article->category]) }}" class="text-xs text-emerald-600 font-bold hover:underline">
                         Lihat Kategori Ini →
                     </a>
                 </div>
@@ -373,10 +369,10 @@
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                     @foreach($relatedArticles as $rel)
                         @php
-                            $relBadge = $catMeta[$rel->category]['badge'] ?? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+                            $relBadge = $catMeta[$rel->category]['badge'] ?? 'bg-emerald-500/10 text-emerald-700 border-emerald-500/30';
                         @endphp
-                        <a href="{{ route('articles.show', $rel->slug) }}" class="bg-slate-900/80 hover:bg-slate-900 rounded-3xl border border-slate-800 hover:border-emerald-500/40 overflow-hidden group flex flex-col transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-emerald-950/40">
-                            <div class="aspect-[16/10] bg-slate-950 overflow-hidden relative">
+                        <a href="{{ route('articles.show', $rel->slug) }}" class="bg-white rounded-3xl border border-slate-200 hover:border-emerald-500/40 overflow-hidden group flex flex-col transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-emerald-500/10">
+                            <div class="aspect-[16/10] bg-slate-100 overflow-hidden relative">
                                 @if($rel->thumbnail)
                                     <img src="{{ $rel->thumbnail }}" alt="{{ $rel->title }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out">
                                 @else
@@ -387,12 +383,12 @@
                                 </span>
                             </div>
                             <div class="p-4 flex-1 flex flex-col justify-between">
-                                <h4 class="text-xs sm:text-sm font-extrabold text-white group-hover:text-emerald-400 transition line-clamp-2 mb-2 leading-snug">
+                                <h4 class="text-xs sm:text-sm font-extrabold text-slate-900 group-hover:text-emerald-600 transition line-clamp-2 mb-2 leading-snug">
                                     {{ $rel->title }}
                                 </h4>
-                                <div class="text-[10px] text-slate-400 flex items-center justify-between pt-2 border-t border-slate-800/60">
+                                <div class="text-[10px] text-slate-500 flex items-center justify-between pt-2 border-t border-slate-100">
                                     <span>{{ $rel->published_at ? $rel->published_at->format('d M Y') : $rel->created_at->format('d M Y') }}</span>
-                                    <span><i class="far fa-clock text-amber-400 mr-1"></i> {{ $rel->reading_time }} mnt</span>
+                                    <span><i class="far fa-clock text-amber-500 mr-1"></i> {{ $rel->reading_time }} mnt</span>
                                 </div>
                             </div>
                         </a>
@@ -412,25 +408,25 @@
     </div>
 
     <!-- Footer -->
-    <footer class="bg-slate-950 border-t border-slate-900 text-slate-500 py-10 text-xs mt-12">
+    <footer class="bg-white border-t border-slate-200 text-slate-500 py-10 text-xs mt-12">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-6">
             <div class="flex items-center gap-3">
                 <img src="{{ asset('images/logo-totap-v2.png') }}" alt="ToTap Store" class="h-9 w-auto">
                 <div class="flex flex-col">
-                    <span class="logo-font text-white text-base tracking-wider">TOTAP STORE</span>
-                    <span class="text-[10px] text-slate-400">Penyedia Top Up Game & Aplikasi Premium Terpercaya</span>
+                    <span class="logo-font text-slate-900 text-base tracking-wider">TOTAP STORE</span>
+                    <span class="text-[10px] text-slate-500">Penyedia Top Up Game & Aplikasi Premium Terpercaya</span>
                 </div>
             </div>
-            <div class="flex flex-wrap items-center justify-center gap-4 text-slate-400 font-medium">
-                <a href="{{ url('/') }}" class="hover:text-white transition">Beranda</a>
+            <div class="flex flex-wrap items-center justify-center gap-4 text-slate-500 font-medium">
+                <a href="{{ url('/') }}" class="hover:text-slate-900 transition">Beranda</a>
                 <span>•</span>
-                <a href="{{ route('articles.index') }}" class="text-emerald-400 font-bold hover:underline">Semua Artikel</a>
+                <a href="{{ route('articles.index') }}" class="text-emerald-600 font-bold hover:underline">Semua Artikel</a>
                 <span>•</span>
-                <a href="{{ url('/#games') }}" class="hover:text-white transition">Top Up Games</a>
+                <a href="{{ url('/#games') }}" class="hover:text-slate-900 transition">Top Up Games</a>
                 <span>•</span>
-                <a href="{{ url('/aplikasi-premium') }}" class="hover:text-white transition">Aplikasi Premium</a>
+                <a href="{{ url('/aplikasi-premium') }}" class="hover:text-slate-900 transition">Aplikasi Premium</a>
             </div>
-            <div class="text-slate-400 text-center md:text-right">
+            <div class="text-slate-500 text-center md:text-right">
                 &copy; {{ date('Y') }} ToTap Store. Hak Cipta Dilindungi.
             </div>
         </div>
