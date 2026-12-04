@@ -10,82 +10,146 @@
 
             @if($user && $user->is_reseller && $dashboard)
                 {{-- ================= DASBOR RESELLER ================= --}}
-                <div class="rounded-3xl bg-gradient-to-r from-sky-200 to-blue-200 dark:from-slate-800 dark:to-slate-700 p-6 sm:p-8 shadow-sm">
-                    <span class="inline-block bg-white/80 dark:bg-slate-900/60 text-slate-600 dark:text-slate-300 text-[11px] font-bold px-3 py-1 rounded-full mb-3">Dashboard Reseller</span>
-                    <h1 class="text-3xl font-black text-slate-800 dark:text-white">Halo, {{ $user->name }}!</h1>
-                    <p class="text-slate-600 dark:text-slate-300 font-semibold mt-1">Lakukan transaksi dan dapatkan komisi!</p>
+                @php
+                    $catVisual = [
+                        'games'    => ['icon' => 'fa-gamepad', 'chip' => 'background: rgba(14,165,233,.14); color:#0284c7;'],
+                        'apps'     => ['icon' => 'fa-crown', 'chip' => 'background: rgba(245,158,11,.16); color:#d97706;'],
+                        'software' => ['icon' => 'fa-laptop-code', 'chip' => 'background: rgba(139,92,246,.14); color:#7c3aed;'],
+                        'voucher'  => ['icon' => 'fa-ticket-alt', 'chip' => 'background: rgba(244,63,94,.12); color:#e11d48;'],
+                        'transfer' => ['icon' => 'fa-exchange-alt', 'chip' => 'background: rgba(16,185,129,.14); color:#059669;'],
+                    ];
+                @endphp
+                <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-sky-200 via-blue-100 to-indigo-200 p-6 sm:p-8 shadow-md">
+                    <div class="absolute -right-10 -top-10 w-40 h-40 bg-white/30 rounded-full blur-2xl pointer-events-none"></div>
+                    <div class="absolute -left-8 -bottom-12 w-36 h-36 bg-sky-300/30 rounded-full blur-2xl pointer-events-none"></div>
+                    <div class="relative">
+                        <span class="inline-block bg-white/80 text-slate-600 text-[11px] font-bold px-3 py-1 rounded-full mb-3 shadow-sm">Dashboard Reseller</span>
+                        <h1 class="text-3xl font-black text-slate-800">Halo, {{ $user->name }}! ✨</h1>
+                        <p class="text-slate-600 font-semibold mt-1">Lakukan transaksi dan dapatkan komisi!</p>
+                    </div>
                 </div>
 
-                <div class="rounded-3xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-sm p-5 sm:p-6">
-                    <div class="flex flex-wrap items-center justify-between gap-4">
-                        <div>
-                            <div class="text-xs font-bold text-gray-400 uppercase tracking-wide mb-1">Kode Referral Anda</div>
-                            <div class="text-2xl font-black text-indigo-600 dark:text-indigo-400 tracking-wider">{{ $user->referral_code }}</div>
-                            <div class="text-xs text-gray-500 dark:text-gray-400 mt-1 break-all">{{ url('/?ref=' . $user->referral_code) }}</div>
+                <div class="rounded-3xl bg-white border border-indigo-100 shadow-md p-5 sm:p-6">
+                    <div class="flex flex-wrap items-start justify-between gap-4">
+                        <div class="min-w-0">
+                            <div class="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Kode Referral Anda</div>
+                            <button type="button" title="Klik untuk menyalin kode"
+                                onclick="navigator.clipboard.writeText('{{ $user->referral_code }}'); this.querySelector('span').innerText='Tersalin!'; setTimeout(() => this.querySelector('span').innerText='Klik untuk menyalin', 2000);"
+                                class="inline-flex items-center gap-2.5 px-4 py-2 rounded-2xl border-2 border-dashed border-indigo-300 bg-indigo-50/60 hover:bg-indigo-50 transition cursor-pointer">
+                                <span class="text-2xl font-black text-indigo-600 tracking-[0.2em]">{{ $user->referral_code }}</span>
+                                <span class="text-[10px] font-bold text-indigo-400">Klik untuk menyalin</span>
+                            </button>
+                            <div class="mt-2.5 inline-flex items-center gap-1.5 max-w-full px-3 py-1.5 rounded-full bg-slate-100 text-slate-500 text-xs font-medium">
+                                <i class="fas fa-link text-[10px] text-slate-400 shrink-0"></i>
+                                <span class="truncate">{{ url('/?ref=' . $user->referral_code) }}</span>
+                            </div>
                         </div>
-                        <button type="button" onclick="navigator.clipboard.writeText('{{ url('/?ref=' . $user->referral_code) }}'); this.innerText='Tersalin!'; setTimeout(() => this.innerText='Salin Link Referral', 2000);"
-                            class="px-5 py-2.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-md transition cursor-pointer">
-                            Salin Link Referral
-                        </button>
+                        <div class="flex flex-col gap-2 shrink-0">
+                            <button type="button" onclick="navigator.clipboard.writeText('{{ url('/?ref=' . $user->referral_code) }}'); this.innerText='Link Tersalin!'; setTimeout(() => this.innerText='Salin Link Referral', 2000);"
+                                class="px-5 py-2.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-md shadow-indigo-600/25 transition cursor-pointer">
+                                Salin Link Referral
+                            </button>
+                            <a href="https://wa.me/?text={{ urlencode('Top up game & aplikasi premium murah di ToTap Store, pakai link saya: ' . url('/?ref=' . $user->referral_code)) }}" target="_blank" rel="noopener"
+                                class="px-5 py-2.5 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-bold shadow-md shadow-emerald-500/25 transition text-center">
+                                <i class="fab fa-whatsapp mr-1"></i> Bagikan ke WA
+                            </a>
+                        </div>
                     </div>
-                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-3">Bagikan link atau kode ini. Setiap pembeli yang bertransaksi memakai kode Anda dan pesanannya sukses, komisinya otomatis masuk ke Saldo Akun Anda. Pembelian memakai akun Anda sendiri juga menghasilkan komisi.</p>
+                    <p class="text-xs text-gray-500 mt-4 leading-relaxed">Bagikan link atau kode ini. Setiap pembeli yang bertransaksi memakai kode Anda dan pesanannya sukses, komisinya otomatis masuk ke Saldo Akun Anda. Pembelian memakai akun Anda sendiri juga menghasilkan komisi.</p>
                 </div>
 
                 @if(!empty($settings['wa_group']))
-                <div class="rounded-3xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-sm p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
-                    <div>
-                        <div class="font-black text-gray-800 dark:text-white">Join Grup Reseller!</div>
-                        <div class="text-sm text-gray-500 dark:text-gray-400">Yuk gabung grup reseller untuk mendapat info khusus reseller.</div>
+                <div class="rounded-3xl bg-white border border-gray-100 shadow-md p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" style="background: rgba(16,185,129,.14); color:#059669;">
+                            <i class="fas fa-users text-lg"></i>
+                        </div>
+                        <div>
+                            <div class="font-black text-gray-800">Join Grup Reseller!</div>
+                            <div class="text-sm text-gray-500">Yuk gabung grup reseller untuk mendapat info khusus reseller.</div>
+                        </div>
                     </div>
-                    <a href="{{ $settings['wa_group'] }}" target="_blank" rel="noopener" class="px-5 py-2.5 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-bold shadow-md transition">
+                    <a href="{{ $settings['wa_group'] }}" target="_blank" rel="noopener" class="px-5 py-2.5 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-bold shadow-md shadow-emerald-500/25 transition">
                         <i class="fab fa-whatsapp mr-1"></i> Join Grup
                     </a>
                 </div>
                 @endif
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div class="rounded-3xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-sm p-5">
-                        <div class="text-sm font-bold text-gray-700 dark:text-gray-200 mb-1"><i class="fas fa-shopping-cart text-indigo-400 mr-2"></i>Transaksi Bulan Ini</div>
-                        <div class="text-2xl font-black text-indigo-600 dark:text-indigo-400">{{ $dashboard['monthCount'] }}</div>
+                    <div class="rounded-3xl bg-white border border-gray-100 shadow-md p-5 flex items-center gap-3.5">
+                        <div class="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" style="background: rgba(99,102,241,.13); color:#4f46e5;">
+                            <i class="fas fa-shopping-cart"></i>
+                        </div>
+                        <div>
+                            <div class="text-xs font-bold text-gray-500">Transaksi Bulan Ini</div>
+                            <div class="text-2xl font-black text-gray-900 leading-tight">{{ $dashboard['monthCount'] }}</div>
+                        </div>
                     </div>
-                    <div class="rounded-3xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-sm p-5">
-                        <div class="text-sm font-bold text-gray-700 dark:text-gray-200 mb-1"><i class="fas fa-money-bill-wave text-indigo-400 mr-2"></i>Total Komisi Reseller</div>
-                        <div class="text-2xl font-black text-indigo-600 dark:text-indigo-400">Rp {{ number_format($dashboard['totalCommission'], 0, ',', '.') }}</div>
+                    <div class="rounded-3xl bg-white border border-gray-100 shadow-md p-5 flex items-center gap-3.5">
+                        <div class="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" style="background: rgba(16,185,129,.13); color:#059669;">
+                            <i class="fas fa-money-bill-wave"></i>
+                        </div>
+                        <div>
+                            <div class="text-xs font-bold text-gray-500">Total Komisi Reseller</div>
+                            <div class="text-2xl font-black text-emerald-600 leading-tight">Rp {{ number_format($dashboard['totalCommission'], 0, ',', '.') }}</div>
+                        </div>
                     </div>
-                    <div class="rounded-3xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-sm p-5">
-                        <div class="text-sm font-bold text-gray-700 dark:text-gray-200 mb-1"><i class="fas fa-wallet text-indigo-400 mr-2"></i>Saldo Akun Anda</div>
-                        <div class="text-2xl font-black text-indigo-600 dark:text-indigo-400">Rp {{ number_format((float) $user->balance, 0, ',', '.') }}</div>
+                    <div class="rounded-3xl bg-white border border-gray-100 shadow-md p-5 flex items-center gap-3.5">
+                        <div class="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" style="background: rgba(14,165,233,.13); color:#0284c7;">
+                            <i class="fas fa-wallet"></i>
+                        </div>
+                        <div>
+                            <div class="text-xs font-bold text-gray-500">Saldo Akun Anda</div>
+                            <div class="text-2xl font-black text-sky-600 leading-tight">Rp {{ number_format((float) $user->balance, 0, ',', '.') }}</div>
+                        </div>
                     </div>
                 </div>
 
-                <div class="rounded-3xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-sm p-5 sm:p-6">
-                    <h2 class="font-black text-gray-800 dark:text-white mb-4">Riwayat Komisi Reseller</h2>
+                <div class="rounded-3xl bg-white border border-gray-100 shadow-md p-5 sm:p-6">
+                    <h2 class="font-black text-gray-800 mb-4">Riwayat Komisi Reseller</h2>
                     @forelse($dashboard['history'] as $row)
-                        <div class="flex items-center justify-between gap-4 py-3 border-b border-gray-50 dark:border-gray-700/60 last:border-0">
+                        <div class="flex items-center justify-between gap-4 py-3 border-b border-gray-50 last:border-0">
                             <div class="min-w-0">
-                                <div class="font-bold text-gray-800 dark:text-gray-100 text-sm truncate">Komisi Masuk: {{ $row->product_name }}</div>
+                                <div class="font-bold text-gray-800 text-sm truncate">Komisi Masuk: {{ $row->product_name }}</div>
                                 <div class="text-[11px] text-gray-400">{{ $row->transaction_id }} • {{ $row->created_at->format('d F Y, H:i') }}</div>
                             </div>
                             <div class="text-right shrink-0">
-                                <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 mb-1">Sukses</span>
-                                <div class="font-black text-emerald-600 dark:text-emerald-400 text-sm">+ Rp {{ number_format($row->commission_amount, 0, ',', '.') }}</div>
+                                <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200 mb-1">Sukses</span>
+                                <div class="font-black text-emerald-600 text-sm">+ Rp {{ number_format($row->commission_amount, 0, ',', '.') }}</div>
                             </div>
                         </div>
                     @empty
-                        <p class="text-sm text-gray-500 dark:text-gray-400">Belum ada komisi masuk. Bagikan link referral Anda atau lakukan transaksi untuk mulai mengumpulkan komisi.</p>
+                        <div class="text-center py-8">
+                            <div class="w-14 h-14 mx-auto rounded-full bg-indigo-50 flex items-center justify-center text-indigo-400 text-xl mb-3">
+                                <i class="fas fa-piggy-bank"></i>
+                            </div>
+                            <p class="text-sm font-bold text-gray-700">Belum ada komisi masuk</p>
+                            <p class="text-xs text-gray-400 mt-1 max-w-sm mx-auto">Bagikan link referral Anda atau lakukan transaksi untuk mulai mengumpulkan komisi.</p>
+                        </div>
                     @endforelse
                     <div class="mt-4">{{ $dashboard['history']->links() }}</div>
                 </div>
 
-                <div class="rounded-3xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-sm p-5 sm:p-6">
-                    <h2 class="font-black text-gray-800 dark:text-white mb-4">Komisi per Kategori</h2>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="rounded-3xl bg-white border border-gray-100 shadow-md p-5 sm:p-6">
+                    <h2 class="font-black text-gray-800 mb-4">Komisi per Kategori</h2>
+                    <div class="grid grid-cols-2 lg:grid-cols-3 gap-3">
                         @foreach($categories as $code => $label)
-                            <div class="rounded-2xl bg-slate-50 dark:bg-gray-700/50 px-4 py-3">
-                                <div class="text-sm font-bold text-gray-700 dark:text-gray-200">{{ $label }}</div>
-                                <div class="text-lg font-black text-indigo-600 dark:text-indigo-400">{{ rtrim(rtrim(number_format($settings['percents'][$code] ?? 0, 2, ',', '.'), '0'), ',') }}%</div>
+                            <div class="rounded-2xl bg-slate-50 border border-slate-100 px-4 py-3.5 flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="{{ $catVisual[$code]['chip'] ?? 'background: rgba(99,102,241,.13); color:#4f46e5;' }}">
+                                    <i class="fas {{ $catVisual[$code]['icon'] ?? 'fa-tag' }}"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="text-xs font-bold text-gray-500 truncate">{{ $label }}</div>
+                                    <div class="text-lg font-black text-indigo-600 leading-tight">{{ rtrim(rtrim(number_format($settings['percents'][$code] ?? 0, 2, ',', '.'), '0'), ',') }}%</div>
+                                </div>
                             </div>
                         @endforeach
+                        <div class="rounded-2xl border-2 border-dashed border-indigo-200 bg-indigo-50/50 px-4 py-3.5 flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-white text-indigo-400">
+                                <i class="fas fa-share-alt"></i>
+                            </div>
+                            <div class="text-xs font-semibold text-indigo-500 leading-snug">Bagikan link referral &amp; kumpulkan komisi dari semua kategori</div>
+                        </div>
                     </div>
                 </div>
 
@@ -99,13 +163,33 @@
 
                 <div class="rounded-3xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-sm p-5 sm:p-6">
                     <h2 class="font-black text-gray-800 dark:text-white mb-4">Komisi per Kategori</h2>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    @php
+                        $catVisual = [
+                            'games'    => ['icon' => 'fa-gamepad', 'chip' => 'background: rgba(14,165,233,.14); color:#0284c7;'],
+                            'apps'     => ['icon' => 'fa-crown', 'chip' => 'background: rgba(245,158,11,.16); color:#d97706;'],
+                            'software' => ['icon' => 'fa-laptop-code', 'chip' => 'background: rgba(139,92,246,.14); color:#7c3aed;'],
+                            'voucher'  => ['icon' => 'fa-ticket-alt', 'chip' => 'background: rgba(244,63,94,.12); color:#e11d48;'],
+                            'transfer' => ['icon' => 'fa-exchange-alt', 'chip' => 'background: rgba(16,185,129,.14); color:#059669;'],
+                        ];
+                    @endphp
+                    <div class="grid grid-cols-2 lg:grid-cols-3 gap-3">
                         @foreach($categories as $code => $label)
-                            <div class="rounded-2xl bg-slate-50 dark:bg-gray-700/50 px-4 py-3">
-                                <div class="text-sm font-bold text-gray-700 dark:text-gray-200">{{ $label }}</div>
-                                <div class="text-lg font-black text-indigo-600 dark:text-indigo-400">{{ rtrim(rtrim(number_format($settings['percents'][$code] ?? 0, 2, ',', '.'), '0'), ',') }}%</div>
+                            <div class="rounded-2xl bg-slate-50 border border-slate-100 px-4 py-3.5 flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="{{ $catVisual[$code]['chip'] ?? 'background: rgba(99,102,241,.13); color:#4f46e5;' }}">
+                                    <i class="fas {{ $catVisual[$code]['icon'] ?? 'fa-tag' }}"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="text-xs font-bold text-gray-500 truncate">{{ $label }}</div>
+                                    <div class="text-lg font-black text-indigo-600 leading-tight">{{ rtrim(rtrim(number_format($settings['percents'][$code] ?? 0, 2, ',', '.'), '0'), ',') }}%</div>
+                                </div>
                             </div>
                         @endforeach
+                        <div class="rounded-2xl border-2 border-dashed border-indigo-200 bg-indigo-50/50 px-4 py-3.5 flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-white text-indigo-400">
+                                <i class="fas fa-share-alt"></i>
+                            </div>
+                            <div class="text-xs font-semibold text-indigo-500 leading-snug">Bagikan link referral &amp; kumpulkan komisi dari semua kategori</div>
+                        </div>
                     </div>
                     <p class="text-xs text-gray-500 dark:text-gray-400 mt-3">Komisi dihitung dari harga produk setelah promo, tidak termasuk Biaya QRIS, dan masuk setelah pesanan pembeli berstatus sukses.</p>
                 </div>
