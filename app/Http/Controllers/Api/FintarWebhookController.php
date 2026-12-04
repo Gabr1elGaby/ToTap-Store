@@ -216,6 +216,8 @@ class FintarWebhookController extends Controller
 
         Log::info("Fintar Webhook: Transaction {$transaction->id} successfully fulfilled and confirmed.");
 
+        \App\Helpers\ResellerHelper::creditForTransaction($transaction->fresh());
+
         return response()->json([
             'success'  => true,
             'type'     => 'transaction',

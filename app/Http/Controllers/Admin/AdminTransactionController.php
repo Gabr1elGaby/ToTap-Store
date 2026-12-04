@@ -418,6 +418,7 @@ class AdminTransactionController extends Controller
                     ]);
 
                     \App\Services\NotificationService::sendOrderSuccessNotification($transaction->fresh());
+                    \App\Helpers\ResellerHelper::creditForTransaction($transaction->fresh());
 
                     return back()->with('success', "Pesanan #{$transaction->id} BERHASIL di-ACC! " . ($sn ? "Detail Akun/SN: {$sn}" : "Proses sukses via API VIP Reseller."));
                 } else {
@@ -432,6 +433,7 @@ class AdminTransactionController extends Controller
         }
 
         $transaction->update(['status' => 'success']);
+        \App\Helpers\ResellerHelper::creditForTransaction($transaction->fresh());
         return back()->with('success', "Pesanan #{$transaction->id} berhasil disetujui.");
     }
 
@@ -449,6 +451,7 @@ class AdminTransactionController extends Controller
         
         $synced = $vipService->syncTransaction($transaction);
         if ($synced) {
+            \App\Helpers\ResellerHelper::creditForTransaction($transaction->fresh());
             $sn = $transaction->provider_sn;
             return back()->with('success', "Status berhasil disinkronkan dari VIP Reseller: Status [{$transaction->status}]" . ($sn ? " | Info/Link Akun: {$sn}" : ''));
         }
@@ -592,6 +595,7 @@ class AdminTransactionController extends Controller
         ]);
 
         \App\Services\NotificationService::sendOrderSuccessNotification($transaction->fresh());
+        \App\Helpers\ResellerHelper::creditForTransaction($transaction->fresh());
 
         return back()->with('success', "Pesanan #{$transaction->id} berhasil ditandai sebagai SUKSES secara manual!");
     }

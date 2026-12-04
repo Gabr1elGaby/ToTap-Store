@@ -619,6 +619,15 @@ class TopUpController extends Controller
             
         $paymentMethod = $request->payment_method === 'balance' ? 'balance' : 'qris';
         $user = auth()->user();
+
+        // Program Reseller: tentukan reseller pemilik kode referral pesanan ini
+        // (dari kolom kode di halaman produk, cookie, atau sesi link referral).
+        $referrerId = \App\Helpers\ResellerHelper::resolveReferrerId(
+            $user,
+            $request->input('referral_code'),
+            $request->cookie('ref_code'),
+            $request->session()->get('ref_code')
+        );
         $originalPrice = (float) $product->price_sell;
 
         // KATEGORI TRANSFER SALDO: nominal bebas dari pembeli + jasa per layanan
@@ -698,6 +707,7 @@ class TopUpController extends Controller
                 'original_amount' => $originalPrice,
                 'promo_title' => $promoTitle,
                 'payment_method' => 'balance',
+                'referral_referrer_id' => $referrerId,
                 'status' => 'processing',
                 'snap_token' => json_encode(['type' => 'balance', 'gateway' => 'wallet', 'amount' => (int) $finalAmount]),
             ]);
@@ -832,6 +842,7 @@ class TopUpController extends Controller
             'original_amount' => $originalPrice,
             'promo_title' => $promoTitle,
             'payment_method' => 'qris',
+            'referral_referrer_id' => $referrerId,
             'status' => 'pending',
             'snap_token' => $snapData,
         ]);

@@ -128,6 +128,10 @@ Route::post('/api/customer-reviews', [\App\Http\Controllers\CustomerReviewContro
 // Rute Tampilan (Bisa Dilihat Publik, tapi transaksi ditahan via Pop-up)
 Route::get('/artikel', [\App\Http\Controllers\ArticleController::class, 'index'])->name('articles.index');
 Route::get('/artikel/{slug}', [\App\Http\Controllers\ArticleController::class, 'show'])->name('articles.show');
+// Program Reseller (publik untuk penjelasan, daftar butuh login)
+Route::get('/reseller', [\App\Http\Controllers\ResellerController::class, 'index'])->name('reseller.index');
+Route::post('/reseller/daftar', [\App\Http\Controllers\ResellerController::class, 'register'])->middleware('auth')->name('reseller.register');
+
 Route::get('/faq', function () { return view('pages.faq'); })->name('pages.faq');
 Route::get('/syarat-ketentuan', function () { return view('pages.syarat-ketentuan'); })->name('pages.terms');
 Route::get('/kebijakan-privasi', function () { return view('pages.kebijakan-privasi'); })->name('pages.privacy');
@@ -378,6 +382,11 @@ HTML;
 
     // Customer Reviews & Feedback Management
     Route::resource('reviews', \App\Http\Controllers\Admin\ReviewController::class)->only(['index', 'destroy']);
+
+    // Program Reseller: pengaturan komisi & daftar reseller
+    Route::get('/reseller', [\App\Http\Controllers\ResellerController::class, 'adminIndex'])->name('reseller.index');
+    Route::post('/reseller/settings', [\App\Http\Controllers\ResellerController::class, 'adminUpdateSettings'])->name('reseller.settings');
+    Route::post('/reseller/{user}/toggle', [\App\Http\Controllers\ResellerController::class, 'adminToggle'])->name('reseller.toggle');
 
     // Discount & Promo Settings
     Route::get('/promos', [\App\Http\Controllers\Admin\PromoSettingController::class, 'index'])->name('promos.index');
