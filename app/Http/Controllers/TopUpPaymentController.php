@@ -71,6 +71,7 @@ class TopUpPaymentController extends Controller
                     $transaction->refresh();
                 }
             }
+            \App\Helpers\ResellerHelper::creditForTransaction($transaction->fresh());
             return response()->json(['success' => true, 'status' => $transaction->status, 'message' => 'Pembayaran Berhasil!']);
         }
 
@@ -130,6 +131,7 @@ class TopUpPaymentController extends Controller
                     Log::error('Fintar Verify Auto-Fulfillment Error: ' . $e->getMessage());
                 }
 
+                \App\Helpers\ResellerHelper::creditForTransaction($transaction->fresh());
                 return response()->json(['success' => true, 'status' => 'processing', 'message' => 'Pembayaran Berhasil & Pesanan Sedang Diproses!']);
             }
         }

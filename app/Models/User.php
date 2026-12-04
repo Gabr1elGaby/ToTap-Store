@@ -26,6 +26,9 @@ class User extends Authenticatable
         'role',
         'balance',
         'is_blocked',
+        'is_reseller',
+        'referral_code',
+        'reseller_joined_at',
     ];
 
     /**
@@ -50,7 +53,14 @@ class User extends Authenticatable
             'password' => 'hashed',
             'balance' => 'decimal:2',
             'is_blocked' => 'boolean',
+            'is_reseller' => 'boolean',
+            'reseller_joined_at' => 'datetime',
         ];
+    }
+
+    public function resellerCommissions()
+    {
+        return $this->hasMany(\App\Models\ResellerCommission::class, 'reseller_user_id');
     }
 
     /**

@@ -21,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\TrackOnlineVisitors::class,
             \App\Http\Middleware\CheckBlockedUser::class,
             \App\Http\Middleware\SecurityHeaders::class,
+            \App\Http\Middleware\CaptureReferralCode::class,
         ]);
         $middleware->alias([
             'role' => \App\Http\Middleware\RoleMiddleware::class,
