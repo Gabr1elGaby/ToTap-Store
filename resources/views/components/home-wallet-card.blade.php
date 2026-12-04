@@ -98,7 +98,7 @@
                 </div>
             </a>
 
-            <!-- 4 Quick Action Buttons di Bawah Kartu (Dijamin 100% Selalu Sejajar Horizontal) -->
+            <!-- 5 Quick Action Buttons di Bawah Kartu (Dijamin 100% Selalu Sejajar Horizontal) -->
             <div class="mt-5 pt-5 border-t border-white/10 text-center" style="display: flex; justify-content: space-between; align-items: stretch; gap: 8px; width: 100%;">
                 
                 <!-- Aksi 1: Isi Saldo -->
@@ -149,6 +149,14 @@
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"/></svg>
                     </div>
                     <span class="text-xs sm:text-sm font-bold text-gray-200 group-hover:text-white whitespace-nowrap">Artikel</span>
+                </a>
+
+                <!-- Aksi 5: Reseller -->
+                <a href="{{ route('reseller.index') }}" style="flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-decoration: none;" class="p-2 sm:p-2.5 rounded-2xl hover:bg-white/5 transition group">
+                    <div style="width: 44px; height: 44px; border-radius: 14px; background: rgba(14, 165, 233, 0.2); color: #38bdf8; display: flex; align-items: center; justify-content: center; margin-bottom: 6px;" class="group-hover:scale-110 transition-transform">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 011-2.16M15 7a4 4 0 11-8 0 4 4 0 018 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                    </div>
+                    <span class="text-xs sm:text-sm font-bold text-gray-200 group-hover:text-white whitespace-nowrap">Reseller</span>
                 </a>
 
             </div>
