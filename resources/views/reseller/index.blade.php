@@ -131,6 +131,39 @@
                 </div>
 
                 <div class="rounded-3xl bg-white border border-gray-100 shadow-md p-5 sm:p-6">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background: rgba(244,63,94,.12); color:#e11d48;">
+                            <i class="fas fa-box-open"></i>
+                        </div>
+                        <div>
+                            <h2 class="font-black text-gray-800 leading-tight">Info Stok Kosong</h2>
+                            <p class="text-xs text-gray-400">Produk yang sedang tidak bisa dibeli, supaya tidak ikut dipromosikan dulu.</p>
+                        </div>
+                    </div>
+                    @if($dashboard['emptyProducts']->isEmpty())
+                        <div class="flex items-center gap-3 rounded-2xl bg-emerald-50 border border-emerald-100 px-4 py-3.5">
+                            <i class="fas fa-check-circle text-emerald-500 text-lg shrink-0"></i>
+                            <p class="text-sm font-semibold text-emerald-700">Semua produk sedang tersedia. Tidak ada stok yang kosong.</p>
+                        </div>
+                    @else
+                        <div class="space-y-2">
+                            @foreach($dashboard['emptyProducts']->take(30) as $ep)
+                                <div class="flex items-center justify-between gap-3 rounded-2xl bg-rose-50/60 border border-rose-100 px-4 py-2.5">
+                                    <div class="min-w-0">
+                                        <div class="font-bold text-gray-800 text-sm truncate">{{ $ep['product_name'] }}</div>
+                                        <div class="text-[11px] text-gray-400">{{ $ep['game_name'] }}</div>
+                                    </div>
+                                    <span class="shrink-0 text-[10px] font-black px-2.5 py-1 rounded-full bg-rose-500 text-white tracking-wide">KOSONG</span>
+                                </div>
+                            @endforeach
+                        </div>
+                        @if($dashboard['emptyProducts']->count() > 30)
+                            <p class="text-xs text-gray-400 mt-3">dan {{ $dashboard['emptyProducts']->count() - 30 }} produk kosong lainnya.</p>
+                        @endif
+                    @endif
+                </div>
+
+                <div class="rounded-3xl bg-white border border-gray-100 shadow-md p-5 sm:p-6">
                     <h2 class="font-black text-gray-800 mb-4">Komisi per Kategori</h2>
                     <div class="grid grid-cols-2 lg:grid-cols-3 gap-3">
                         @foreach($categories as $code => $label)

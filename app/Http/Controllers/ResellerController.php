@@ -33,7 +33,37 @@ class ResellerController extends Controller
                 ->latest()
                 ->paginate(15);
 
-            $dashboard = compact('monthCount', 'totalCommission', 'history');
+            // Info produk yang stoknya kosong, memakai aturan yang sama
+            // seperti halaman produk: status bukan available, atau punya
+            // kolam stok fisik yang sudah habis. Layanan Transfer Saldo
+            // dikecualikan karena stok produknya tidak menentukan layanan
+            // bisa dipakai atau tidak.
+            $emptyProducts = \App\Models\GameProduct::with('game:id,name,category')
+                ->withCount([
+                    'stocks as stocks_total',
+                    'stocks as stocks_available' => function ($q) {
+                        $q->where('status', 'available');
+                    },
+                ])
+                ->get()
+                ->filter(function ($prod) {
+                    $category = strtolower($prod->game->category ?? '');
+                    if (str_contains($category, 'transfer')) {
+                        return false;
+                    }
+                    if ($prod->status !== 'available') {
+                        return true;
+                    }
+                    return $prod->stocks_total > 0 && $prod->stocks_available <= 0;
+                })
+                ->map(fn ($prod) => [
+                    'game_name' => $prod->game->name ?? '-',
+                    'product_name' => $prod->name,
+                ])
+                ->sortBy([['game_name', 'asc'], ['product_name', 'asc']])
+                ->values();
+
+            $dashboard = compact('monthCount', 'totalCommission', 'history', 'emptyProducts');
         }
 
         return view('reseller.index', compact('settings', 'categories', 'user', 'dashboard'));
