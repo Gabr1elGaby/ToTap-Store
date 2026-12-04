@@ -7,6 +7,13 @@
         color: #3B82F6 !important;
         border-bottom-color: #3B82F6 !important;
     }
+    .no-scrollbar::-webkit-scrollbar {
+        display: none;
+    }
+    .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+    }
 </style>
 <nav x-data="{ open: false, theme: localStorage.getItem('totap_theme') || 'dark' }" 
      @theme-changed.window="theme = $event.detail"
@@ -14,20 +21,20 @@
     <!-- Primary Navigation Menu -->
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex justify-between h-16">
-            <div class="flex items-center">
+            <div class="flex items-center min-w-0">
                 <!-- Logo -->
                 <div class="shrink-0 flex items-center">
                     <a href="/" class="no-underline">
                         <div class="flex items-center gap-2">
                             <img src="{{ asset('images/logo-totap-v2.png') }}" class="h-10 w-auto object-contain drop-shadow-md" alt="Logo">
-                            <span class="text-xl text-gray-900 dark:text-white tracking-widest whitespace-nowrap" style="font-family: 'Righteous', cursive; text-shadow: 1px 1px 2px rgba(0,0,0,0.2);">TOTAP STORE</span>
+                            <span class="hidden xl:inline text-xl text-gray-900 dark:text-white tracking-widest whitespace-nowrap" style="font-family: 'Righteous', cursive; text-shadow: 1px 1px 2px rgba(0,0,0,0.2);">TOTAP STORE</span>
                         </div>
                     </a>
                 </div>
 
                 <!-- Desktop Navigation Links (Super Admin Only) -->
                 @if(Auth::check() && Auth::user()->role === 'superadmin')
-                <div class="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex">
+                <div class="hidden space-x-3 xl:space-x-5 sm:-my-px sm:ms-6 sm:flex overflow-x-auto min-w-0 no-scrollbar">
                     <x-nav-link :href="route('admin.dashboard')" :active="request()->routeIs('admin.dashboard')">
                         {{ __('Dashboard') }}
                     </x-nav-link>
@@ -60,7 +67,7 @@
             </div>
 
             <!-- Desktop Right Actions (Theme Toggle + Auth Dropdown/Buttons) -->
-            <div class="hidden sm:flex sm:items-center sm:gap-4 sm:ms-6">
+            <div class="hidden sm:flex sm:items-center sm:gap-4 sm:ms-6 shrink-0">
                 
                 <!-- Light / Dark Mode Toggle Button (Desktop) -->
                 <button type="button"
