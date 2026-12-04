@@ -6,12 +6,9 @@
     <title>Invoice - {{ $type === 'topup' ? $data->id : $data->order_number }} - ToTap Store</title>
     <link rel="icon" href="{{ asset('images/logo-totap-v2.png') }}" type="image/png">
     <script>
-        // Init theme immediately to prevent flashing
-        if (localStorage.getItem('totap_theme') === 'light') {
-            document.documentElement.classList.remove('dark');
-        } else {
-            document.documentElement.classList.add('dark');
-        }
+        // Tema terang saja untuk semua pengunjung
+        localStorage.setItem('totap_theme', 'light');
+        document.documentElement.classList.remove('dark');
     </script>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -56,11 +53,7 @@
             </a>
             
             <div class="flex items-center gap-2.5">
-                <!-- Theme Toggle Button -->
-                <button onclick="toggleTheme()" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-sm font-bold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 shadow-sm hover:bg-slate-100 dark:hover:bg-slate-600 transition">
-                    <span id="themeIcon" class="text-amber-500"><i class="fas fa-sun"></i></span>
-                    <span id="themeText" class="text-xs">Tema Terang</span>
-                </button>
+                
 
                 <!-- Print / Save PDF Button -->
                 <button onclick="window.print()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-md shadow-indigo-600/20 transition">
@@ -523,34 +516,6 @@
     </div>
 
     <script>
-        function updateThemeUI() {
-            const isDark = document.documentElement.classList.contains('dark');
-            const icon = document.getElementById('themeIcon');
-            const text = document.getElementById('themeText');
-            if (isDark) {
-                icon.innerHTML = '<i class="fas fa-sun"></i>';
-                icon.className = 'text-amber-400';
-                text.textContent = 'Tema Terang';
-            } else {
-                icon.innerHTML = '<i class="fas fa-moon"></i>';
-                icon.className = 'text-indigo-600';
-                text.textContent = 'Tema Gelap';
-            }
-        }
-
-        function toggleTheme() {
-            if (document.documentElement.classList.contains('dark')) {
-                document.documentElement.classList.remove('dark');
-                localStorage.setItem('totap_theme', 'light');
-            } else {
-                document.documentElement.classList.add('dark');
-                localStorage.setItem('totap_theme', 'dark');
-            }
-            updateThemeUI();
-        }
-
-        // Run UI update on load
-        document.addEventListener('DOMContentLoaded', updateThemeUI);
-    </script>
+</script>
 </body>
 </html>

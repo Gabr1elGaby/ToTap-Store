@@ -15,8 +15,7 @@
         scrollbar-width: none;
     }
 </style>
-<nav x-data="{ open: false, theme: localStorage.getItem('totap_theme') || 'dark' }" 
-     @theme-changed.window="theme = $event.detail"
+<nav x-data="{ open: false }"
      class="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-50 transition-colors duration-200">
     <!-- Primary Navigation Menu -->
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -66,37 +65,10 @@
                 @endif
             </div>
 
-            <!-- Desktop Right Actions (Theme Toggle + Auth Dropdown/Buttons) -->
+            <!-- Desktop Right Actions (Auth Dropdown/Buttons) -->
             <div class="hidden sm:flex sm:items-center sm:gap-4 sm:ms-6 shrink-0">
                 
-                <!-- Light / Dark Mode Toggle Button (Desktop) -->
-                <button type="button"
-                    onclick="
-                        if (document.documentElement.classList.contains('dark')) {
-                            document.documentElement.classList.remove('dark');
-                            document.documentElement.style.backgroundColor = '#f8fafc';
-                            localStorage.setItem('totap_theme', 'light');
-                            document.querySelectorAll('.sun-icon-btn').forEach(el => el.classList.add('hidden'));
-                            document.querySelectorAll('.moon-icon-btn').forEach(el => el.classList.remove('hidden'));
-                        } else {
-                            document.documentElement.classList.add('dark');
-                            document.documentElement.style.backgroundColor = '#111827';
-                            localStorage.setItem('totap_theme', 'dark');
-                            document.querySelectorAll('.sun-icon-btn').forEach(el => el.classList.remove('hidden'));
-                            document.querySelectorAll('.moon-icon-btn').forEach(el => el.classList.add('hidden'));
-                        }
-                    "
-                    class="p-2 rounded-xl text-gray-600 dark:text-gray-300 hover:text-amber-500 dark:hover:text-amber-400 hover:bg-gray-100 dark:hover:bg-gray-700/60 transition focus:outline-none flex items-center justify-center border border-gray-200 dark:border-gray-700 shadow-sm shrink-0"
-                    title="Ganti Mode Terang / Gelap">
-                    <!-- Sun Icon (Active in Dark mode) -->
-                    <svg class="sun-icon-btn w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-                    </svg>
-                    <!-- Moon Icon (Active in Light mode) -->
-                    <svg class="moon-icon-btn w-5 h-5 text-indigo-600 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
-                    </svg>
-                </button>
+                
 
                 @auth
                 <div class="relative ml-2" id="user-menu-dropdown-wrapper">
@@ -167,34 +139,9 @@
                 @endauth
             </div>
 
-            <!-- Mobile Action Buttons (Theme Toggle + Hamburger 3 Lines) -->
+            <!-- Mobile Action Buttons (Hamburger 3 Lines) -->
             <div class="-me-2 flex items-center gap-1 sm:hidden">
-                <!-- Theme Toggle Button (Mobile) -->
-                <button type="button"
-                    onclick="
-                        if (document.documentElement.classList.contains('dark')) {
-                            document.documentElement.classList.remove('dark');
-                            document.documentElement.style.backgroundColor = '#f8fafc';
-                            localStorage.setItem('totap_theme', 'light');
-                            document.querySelectorAll('.sun-icon-btn').forEach(el => el.classList.add('hidden'));
-                            document.querySelectorAll('.moon-icon-btn').forEach(el => el.classList.remove('hidden'));
-                        } else {
-                            document.documentElement.classList.add('dark');
-                            document.documentElement.style.backgroundColor = '#111827';
-                            localStorage.setItem('totap_theme', 'dark');
-                            document.querySelectorAll('.sun-icon-btn').forEach(el => el.classList.remove('hidden'));
-                            document.querySelectorAll('.moon-icon-btn').forEach(el => el.classList.add('hidden'));
-                        }
-                    "
-                    class="p-2 rounded-xl text-gray-600 dark:text-gray-300 hover:text-amber-500 dark:hover:text-amber-400 hover:bg-gray-100 dark:hover:bg-gray-700/60 transition focus:outline-none flex items-center justify-center border border-gray-200 dark:border-gray-700"
-                    title="Ganti Mode Terang / Gelap">
-                    <svg class="sun-icon-btn w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-                    </svg>
-                    <svg class="moon-icon-btn w-5 h-5 text-indigo-600 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
-                    </svg>
-                </button>
+                
 
                 <!-- Hamburger Button (Mobile 3 Lines) -->
                 <button type="button" onclick="toggleMobileMenu()" class="inline-flex items-center justify-center p-2 rounded-xl text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none transition duration-150 ease-in-out cursor-pointer">

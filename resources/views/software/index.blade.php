@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id" class="dark">
+<html lang="id">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,13 +8,9 @@
     
     <!-- Early Theme Initialization -->
     <script>
-        if (localStorage.getItem('totap_theme') === 'light') {
-            document.documentElement.classList.remove('dark');
-            document.documentElement.style.backgroundColor = '#f8fafc';
-        } else {
-            document.documentElement.classList.add('dark');
-            document.documentElement.style.backgroundColor = '#111827';
-        }
+        localStorage.setItem('totap_theme', 'light');
+        document.documentElement.classList.remove('dark');
+        document.documentElement.style.backgroundColor = '#f8fafc';
     </script>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
