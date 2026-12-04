@@ -780,6 +780,16 @@
                                     </div>
                                 </div>
 
+                                @php $refPrefill = session('ref_code') ?? request()->cookie('ref_code'); @endphp
+                                <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm dark:shadow-xl rounded-2xl p-4">
+                                    <label for="referral_code" class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">
+                                        Kode Referral <span class="font-medium text-gray-400">(opsional)</span>
+                                    </label>
+                                    <input type="text" id="referral_code" name="referral_code" value="{{ $refPrefill }}" maxlength="30" placeholder="Contoh: RAKA88"
+                                        class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm uppercase placeholder:normal-case">
+                                    <p class="text-[11px] text-gray-400 mt-1.5">Punya kode dari reseller? Masukkan di sini agar reseller tersebut mendapat komisi dari pesanan ini. Harga yang Anda bayar tidak berubah.</p>
+                                </div>
+
                                 <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm dark:shadow-xl rounded-2xl p-4">
                                     <div class="flex items-center gap-3 mb-3">
                                         <div class="w-7 h-7 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-xs shadow-md shadow-indigo-500/20">3</div>
