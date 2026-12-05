@@ -490,6 +490,7 @@ class TopUpController extends Controller
                 || str_contains(strtolower($game->slug ?? ''), 'youku') || str_contains(strtolower($game->name ?? ''), 'youku')
                 || str_contains(strtolower($game->slug ?? ''), 'claude') || str_contains(strtolower($game->name ?? ''), 'claude');
             $isQueue = false;
+            $stockCount = null;
 
             if ($isManual) {
                 // Untuk produk manual (ChatGPT, Youku, dll): jika statusnya 'available', pembeli langsung bisa order!
@@ -514,8 +515,36 @@ class TopUpController extends Controller
                 if ($hasStockPool) {
                     $stockCount = $p->availableStocks()->count();
                 }
+
+                // Samakan dengan show(): Aplikasi Premium/Voucher tanpa stok pool lokal
+                // dicek ke stok VIP (cache yang sama), supaya refresh berkala ini tidak
+                // membatalkan tanda "Stok Habis" dari muatan awal halaman.
+                if ($stockCount === null && $isAppOrVoucher && !empty($p->product_code)) {
+                    try {
+                        $vipStockInfo = \Illuminate\Support\Facades\Cache::remember('admin_vip_stock_' . $p->product_code, 10, function () use ($p) {
+                            $res = app(\App\Services\VipResellerService::class)->checkServiceStock($p->product_code);
+                            $parsed = \App\Services\VipResellerService::parseStockResponse($res);
+                            if ($parsed !== null) {
+                                return $parsed;
+                            }
+                            if ($p->status === 'available') {
+                                return ['status' => 'available', 'stock' => null, 'label' => 'Tersedia'];
+                            }
+                            return ['status' => 'unknown', 'stock' => null, 'label' => '-'];
+                        });
+                        if (isset($vipStockInfo['stock']) && $vipStockInfo['stock'] !== null) {
+                            $stockCount = (int) $vipStockInfo['stock'];
+                        }
+                        if (($vipStockInfo['status'] ?? null) === 'empty') {
+                            $isOutOfStock = true;
+                        }
+                    } catch (\Throwable $e) {
+                        // Refresh stok tidak boleh menggagalkan halaman.
+                    }
+                }
             }
             $stockMap[(string)$p->id] = $isOutOfStock;
+            $stockCountMap[(string)$p->id] = $stockCount;
             $queueMap[(string)$p->id] = $isQueue;
         }
 
