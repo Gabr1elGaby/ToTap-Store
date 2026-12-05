@@ -214,6 +214,89 @@ class VipResellerService
         }
     }
 
+    /**
+     * Ubah respons mentah checkServiceStock menjadi info stok baku.
+     * Mengembalikan null bila respons tidak memuat sinyal stok yang bisa dipakai,
+     * supaya pemanggil memakai fallback-nya sendiri.
+     * Aturan label: produk yang stoknya terlacak lalu habis -> 'empty' (tampil "Habis");
+     * produk yang memang tidak punya data stok sama sekali -> 'available' tanpa jumlah
+     * (di halaman produk tampil "Manual").
+     */
+    public static function parseStockResponse($res): ?array
+    {
+        $emptyInfo = ['status' => 'empty', 'stock' => 0, 'label' => '0 Pcs (Habis)'];
+
+        if (!is_array($res)) {
+            return null;
+        }
+
+        // API menolak dengan pesan stok habis / restok / gangguan -> habis
+        if (isset($res['result']) && $res['result'] === false) {
+            $msg = strtolower((string) ($res['message'] ?? ''));
+            foreach (['stok habis', 'stok kosong', 'stock empty', 'out of stock', 'stok tidak tersedia', 'stok produk tidak', 'restok', 'restock', 'gangguan', 'maintenance'] as $needle) {
+                if ($msg !== '' && str_contains($msg, $needle)) {
+                    return $emptyInfo;
+                }
+            }
+            return null;
+        }
+
+        if (!isset($res['result']) || $res['result'] !== true || !isset($res['data'])) {
+            return null;
+        }
+
+        $data = $res['data'];
+
+        if (is_numeric($data)) {
+            $qty = (int) $data;
+            return $qty <= 0
+                ? $emptyInfo
+                : ['status' => 'available', 'stock' => $qty, 'label' => number_format($qty, 0, ',', '.') . ' Pcs'];
+        }
+
+        if (!is_array($data)) {
+            return null;
+        }
+
+        // Data kosong berarti tidak ada stok yang tersedia
+        if ($data === []) {
+            return $emptyInfo;
+        }
+
+        $qtyKeys = ['stock', 'total_stock', 'sisa_stok', 'available_stock', 'qty', 'jumlah', 'sisa', 'count', 'total', 'stok', 'ready_stock'];
+
+        // Data berupa daftar: bila elemen pertama bukan objek info layanan,
+        // daftarnya adalah item stok (akun) sehingga jumlah item = sisa stok.
+        $isList = array_keys($data) === range(0, count($data) - 1);
+        if ($isList) {
+            $first = $data[0] ?? null;
+            $isInfoObject = is_array($first)
+                && (array_key_exists('status', $first) || count(array_intersect(array_keys($first), $qtyKeys)) > 0);
+            if (!$isInfoObject) {
+                $qty = count($data);
+                return ['status' => 'available', 'stock' => $qty, 'label' => number_format($qty, 0, ',', '.') . ' Pcs'];
+            }
+            $data = $first;
+        }
+
+        $st = strtolower(trim((string) ($data['status'] ?? '')));
+        if (in_array($st, ['empty', 'kosong', 'habis', 'off', 'inactive', 'restok', 'restock', 'gangguan', 'trouble', 'maintenance', 'close', 'closed', 'out of stock', 'out_of_stock', 'out-of-stock', 'sold out', 'sold_out', 'soldout', 'stok habis', 'stock habis', 'unavailable', 'not available', 'not_available', '0'], true)) {
+            return $emptyInfo;
+        }
+
+        foreach ($qtyKeys as $k) {
+            if (isset($data[$k]) && is_numeric($data[$k])) {
+                $qty = (int) $data[$k];
+                if ($qty <= 0) {
+                    return $emptyInfo;
+                }
+                return ['status' => 'available', 'stock' => $qty, 'label' => number_format($qty, 0, ',', '.') . ' Pcs'];
+            }
+        }
+
+        return ['status' => 'available', 'stock' => null, 'label' => 'Tersedia'];
+    }
+
     public function isProductInStock($serviceCode): bool
     {
         if (empty($serviceCode)) {
