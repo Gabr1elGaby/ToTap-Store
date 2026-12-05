@@ -52,6 +52,9 @@ class ResellerController extends Controller
                     if (str_contains($category, 'transfer')) {
                         return false;
                     }
+                    if ($prod->status === 'discontinued') {
+                        return false; // sudah tidak dijual, bukan stok kosong
+                    }
                     if ($prod->status !== 'available') {
                         return true;
                     }

@@ -166,14 +166,18 @@ class GameController extends Controller
 
             $availCount = 0;
             $emptyCount = 0;
+            $removedCount = 0;
             $updatedCount = 0;
 
             foreach ($allProducts as $product) {
                 $code = $product->product_code;
                 if (isset($statusMap[$code])) {
+                    // Masih ada di katalog VIP: available, atau kosong/gangguan
+                    // (tetap tampil di toko dengan tanda habis).
                     $remoteStatus = ($statusMap[$code] === 'available') ? 'available' : 'empty';
                 } else {
-                    $remoteStatus = 'empty';
+                    // Sudah tidak ada sama sekali di katalog VIP: disembunyikan.
+                    $remoteStatus = 'discontinued';
                 }
 
                 if ($product->status !== $remoteStatus) {
@@ -182,12 +186,14 @@ class GameController extends Controller
                 }
                 if ($remoteStatus === 'available') {
                     $availCount++;
-                } else {
+                } elseif ($remoteStatus === 'empty') {
                     $emptyCount++;
+                } else {
+                    $removedCount++;
                 }
             }
 
-            $msg = "Pengecekan Status VIP Selesai! {$availCount} produk Tersedia, {$emptyCount} produk Kosong/Gangguan di VIP Reseller.";
+            $msg = "Pengecekan Status VIP Selesai! {$availCount} produk Tersedia, {$emptyCount} produk Kosong/Gangguan di VIP Reseller (tetap tampil bertanda habis), {$removedCount} produk sudah tidak ada di katalog VIP (disembunyikan).";
             if ($updatedCount > 0) {
                 $msg .= " (Terdapat {$updatedCount} produk yang statusnya otomatis diselaraskan).";
             } else {
@@ -246,6 +252,7 @@ class GameController extends Controller
                 ->get();
             $availCount = 0;
             $emptyCount = 0;
+            $removedCount = 0;
 
             foreach ($gameProducts as $product) {
                 $code = $product->product_code;
@@ -256,7 +263,7 @@ class GameController extends Controller
                 if (isset($statusMap[$code])) {
                     $remoteStatus = ($statusMap[$code] === 'available') ? 'available' : 'empty';
                 } else {
-                    $remoteStatus = 'empty';
+                    $remoteStatus = 'discontinued';
                 }
 
                 if ($product->status !== $remoteStatus) {
@@ -264,12 +271,14 @@ class GameController extends Controller
                 }
                 if ($remoteStatus === 'available') {
                     $availCount++;
-                } else {
+                } elseif ($remoteStatus === 'empty') {
                     $emptyCount++;
+                } else {
+                    $removedCount++;
                 }
             }
 
-            return back()->with('success', "Status stok untuk {$game->name} berhasil dicek! {$availCount} Tersedia, {$emptyCount} Kosong di VIP. (Harga & nama Anda tetap aman).");
+            return back()->with('success', "Status stok untuk {$game->name} berhasil dicek! {$availCount} Tersedia, {$emptyCount} Kosong di VIP (tetap tampil bertanda habis), {$removedCount} sudah tidak ada di katalog VIP (disembunyikan). (Harga & nama Anda tetap aman).");
         } catch (\Throwable $e) {
             return back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
         }

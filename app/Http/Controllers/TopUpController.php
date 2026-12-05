@@ -119,7 +119,25 @@ class TopUpController extends Controller
         $hasBalanceThreshold = ($threshold > 0 && $vipBalance > 0);
 
         $allProducts = $game->products()
-            ->where('status', 'available')
+            ->where(function($q) {
+                $q->where('status', 'available')
+                  ->orWhere(function($sub) {
+                      // Produk asal VIP Reseller yang stoknya kosong tetap
+                      // ditampilkan dengan tanda habis, tidak dihilangkan.
+                      // Yang disembunyikan hanya yang sudah tidak ada di
+                      // katalog VIP (status discontinued). Produk manual
+                      // tidak ikut aturan ini.
+                      $sub->where('status', 'empty')
+                          ->where(function($p) {
+                              $p->where('provider', 'vip_reseller')
+                                ->orWhere(function($pp) {
+                                    $pp->whereNull('provider')
+                                       ->whereNotNull('product_code')
+                                       ->where('product_code', '!=', '');
+                                });
+                          });
+                  });
+            })
             ->where(function($sq) {
                 $sq->where('price_modal', '>', 0)
                    ->orWhere('provider', '!=', 'vip_reseller')
@@ -140,6 +158,12 @@ class TopUpController extends Controller
                 || str_contains(strtolower($game->slug ?? ''), 'youku') || str_contains(strtolower($game->name ?? ''), 'youku')
                 || str_contains(strtolower($game->slug ?? ''), 'claude') || str_contains(strtolower($game->name ?? ''), 'claude');
             $isOutOfStock = ($product->status !== 'available');
+            if ($product->status === 'empty' && $isManualProduct) {
+                // Jaring pengaman: produk manual berstatus empty tetap
+                // disembunyikan seperti sebelumnya; aturan tampil bertanda
+                // habis hanya untuk produk asal VIP Reseller.
+                continue;
+            }
             $name = strtolower(trim($product->name));
             
             // 1. FILTERING STRICT: Hapus produk Skin, First Top Up, Charisma, dan NON-IDN (Global/Luar Negeri)
