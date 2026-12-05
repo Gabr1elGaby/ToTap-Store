@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Helpers\ResellerHelper;
 use App\Models\ResellerCommission;
+use App\Models\ResellerWithdrawal;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -63,7 +64,13 @@ class ResellerController extends Controller
                 ->sortBy([['game_name', 'asc'], ['product_name', 'asc']])
                 ->values();
 
-            $dashboard = compact('monthCount', 'totalCommission', 'history', 'emptyProducts');
+            $withdrawals = ResellerWithdrawal::where('user_id', $user->id)
+                ->latest()
+                ->take(10)
+                ->get();
+            $lastWithdrawal = $withdrawals->first();
+
+            $dashboard = compact('monthCount', 'totalCommission', 'history', 'emptyProducts', 'withdrawals', 'lastWithdrawal');
         }
 
         return view('reseller.index', compact('settings', 'categories', 'user', 'dashboard'));
@@ -104,6 +111,62 @@ class ResellerController extends Controller
 
     // ==================== ADMIN ====================
 
+    /**
+     * Ajukan penarikan komisi: saldo langsung dipotong sebesar nominal +
+     * biaya penarikan sebagai pengunci, dan dikembalikan utuh bila admin
+     * menolak permintaan. Tujuan tersimpan di permintaan ini (snapshot),
+     * dan permintaan terakhir dipakai untuk mengisi awal formulir.
+     */
+    public function withdrawStore(Request $request)
+    {
+        ResellerHelper::ensureSchema();
+        $user = auth()->user();
+        abort_unless($user && $user->is_reseller, 403);
+
+        $settings = ResellerHelper::getSettings();
+        $fee = (int) $settings['withdraw_fee'];
+        $min = (int) $settings['min_withdraw'];
+
+        $validated = $request->validate([
+            'email' => 'required|email|max:255',
+            'destination_type' => 'required|in:bank,ewallet',
+            'destination_name' => 'required|string|max:100',
+            'account_number' => 'required|string|max:50',
+            'account_name' => 'required|string|max:100',
+            'amount' => 'required|integer|min:' . max(1, $min),
+        ], [
+            'amount.min' => 'Minimal penarikan adalah Rp ' . number_format($min, 0, ',', '.') . '.',
+        ]);
+
+        $total = (int) $validated['amount'] + $fee;
+
+        $withdrawal = \Illuminate\Support\Facades\DB::transaction(function () use ($user, $validated, $fee, $total) {
+            $locked = User::where('id', $user->id)->lockForUpdate()->first();
+            if ((float) $locked->balance < $total) {
+                return null;
+            }
+            $locked->decrement('balance', $total);
+
+            return ResellerWithdrawal::create([
+                'user_id' => $user->id,
+                'amount' => (int) $validated['amount'],
+                'fee' => $fee,
+                'destination_type' => $validated['destination_type'],
+                'destination_name' => $validated['destination_name'],
+                'account_number' => $validated['account_number'],
+                'account_name' => $validated['account_name'],
+                'email' => $validated['email'],
+                'status' => 'pending',
+            ]);
+        });
+
+        if (!$withdrawal) {
+            return back()->with('error', 'Saldo Akun tidak cukup untuk penarikan ini (nominal + biaya Rp ' . number_format($fee, 0, ',', '.') . ').')->withInput();
+        }
+
+        return back()->with('success', 'Permintaan penarikan terkirim. Saldo sebesar Rp ' . number_format($total, 0, ',', '.') . ' sudah dikunci dan akan ditransfer admin ke tujuan Anda.');
+    }
+
     public function adminIndex()
     {
         ResellerHelper::ensureSchema();
@@ -121,11 +184,22 @@ class ResellerController extends Controller
             ->take(20)
             ->get();
 
+        $pendingWithdrawals = ResellerWithdrawal::with('user')
+            ->where('status', 'pending')
+            ->oldest()
+            ->get();
+        $recentWithdrawals = ResellerWithdrawal::with('user')
+            ->whereIn('status', ['completed', 'rejected'])
+            ->latest()
+            ->take(20)
+            ->get();
+
         $totalCommissionAll = (int) ResellerCommission::sum('commission_amount');
         $totalResellers = User::where('is_reseller', true)->count();
 
         return view('admin.reseller.index', compact(
-            'settings', 'categories', 'resellers', 'recentCommissions', 'totalCommissionAll', 'totalResellers'
+            'settings', 'categories', 'resellers', 'recentCommissions', 'totalCommissionAll', 'totalResellers',
+            'pendingWithdrawals', 'recentWithdrawals'
         ));
     }
 
@@ -147,11 +221,68 @@ class ResellerController extends Controller
             $percents[$code] = (float) $validated['percents'][$code];
         }
 
+        Setting::set('reseller_withdraw_fee', (string) max(0, (int) $request->input('reseller_withdraw_fee', 2500)));
+        Setting::set('reseller_min_withdraw', (string) max(0, (int) $request->input('reseller_min_withdraw', 50000)));
         Setting::set('reseller_commission_values', json_encode($percents));
         Setting::set('reseller_wa_group', trim((string) ($validated['reseller_wa_group'] ?? '')));
         Setting::set('reseller_active', $request->has('reseller_active') ? '1' : '0');
 
         return back()->with('success', 'Pengaturan reseller berhasil disimpan.');
+    }
+
+    /**
+     * Tandai penarikan selesai: admin mengunggah bukti transfer dan bukti
+     * itu dikirim ke email yang ditulis reseller pada formulir penarikan.
+     * Saldo sudah dipotong saat permintaan dibuat, jadi tidak berubah lagi.
+     */
+    public function adminCompleteWithdrawal(Request $request, $id)
+    {
+        ResellerHelper::ensureSchema();
+        $withdrawal = ResellerWithdrawal::where('id', $id)->where('status', 'pending')->firstOrFail();
+
+        $request->validate([
+            'proof_image' => 'required|image|mimes:jpeg,jpg,png,webp|max:5120',
+        ]);
+
+        $uploadDir = public_path('images/proofs');
+        if (!is_dir($uploadDir)) {
+            @mkdir($uploadDir, 0777, true);
+        }
+        $file = $request->file('proof_image');
+        $fileName = time() . '_wdproof_' . \Illuminate\Support\Str::random(8) . '.' . $file->getClientOriginalExtension();
+        $file->move($uploadDir, $fileName);
+        $proofPath = 'images/proofs/' . $fileName;
+
+        $withdrawal->update([
+            'status' => 'completed',
+            'proof_image' => $proofPath,
+            'proof_sent_at' => now(),
+        ]);
+
+        try {
+            \Illuminate\Support\Facades\Mail::to($withdrawal->email)->send(new \App\Mail\WithdrawalProofMail($withdrawal->fresh(), $proofPath));
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Penarikan ditandai selesai, tetapi email bukti gagal dikirim: ' . $e->getMessage());
+        }
+
+        return back()->with('success', 'Penarikan ' . $withdrawal->user->name . ' selesai dan bukti terkirim ke ' . $withdrawal->email . '.');
+    }
+
+    /**
+     * Tolak penarikan: saldo yang dikunci (nominal + biaya) dikembalikan
+     * utuh ke Saldo Akun reseller.
+     */
+    public function adminRejectWithdrawal($id)
+    {
+        ResellerHelper::ensureSchema();
+        $withdrawal = ResellerWithdrawal::where('id', $id)->where('status', 'pending')->firstOrFail();
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($withdrawal) {
+            $withdrawal->update(['status' => 'rejected']);
+            User::where('id', $withdrawal->user_id)->increment('balance', (int) $withdrawal->amount + (int) $withdrawal->fee);
+        });
+
+        return back()->with('success', 'Penarikan ' . $withdrawal->user->name . ' ditolak dan saldonya dikembalikan.');
     }
 
     public function adminToggle(User $user)

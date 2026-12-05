@@ -131,6 +131,7 @@ Route::get('/artikel/{slug}', [\App\Http\Controllers\ArticleController::class, '
 // Program Reseller (publik untuk penjelasan, daftar butuh login)
 Route::get('/reseller', [\App\Http\Controllers\ResellerController::class, 'index'])->name('reseller.index');
 Route::post('/reseller/daftar', [\App\Http\Controllers\ResellerController::class, 'register'])->middleware('auth')->name('reseller.register');
+Route::post('/reseller/tarik', [\App\Http\Controllers\ResellerController::class, 'withdrawStore'])->middleware('auth')->name('reseller.withdraw');
 
 Route::get('/faq', function () { return view('pages.faq'); })->name('pages.faq');
 Route::get('/syarat-ketentuan', function () { return view('pages.syarat-ketentuan'); })->name('pages.terms');
@@ -387,6 +388,8 @@ HTML;
     Route::get('/reseller', [\App\Http\Controllers\ResellerController::class, 'adminIndex'])->name('reseller.index');
     Route::post('/reseller/settings', [\App\Http\Controllers\ResellerController::class, 'adminUpdateSettings'])->name('reseller.settings');
     Route::post('/reseller/{user}/toggle', [\App\Http\Controllers\ResellerController::class, 'adminToggle'])->name('reseller.toggle');
+    Route::post('/reseller/withdrawals/{id}/complete', [\App\Http\Controllers\ResellerController::class, 'adminCompleteWithdrawal'])->name('reseller.withdrawals.complete');
+    Route::post('/reseller/withdrawals/{id}/reject', [\App\Http\Controllers\ResellerController::class, 'adminRejectWithdrawal'])->name('reseller.withdrawals.reject');
 
     // Discount & Promo Settings
     Route::get('/promos', [\App\Http\Controllers\Admin\PromoSettingController::class, 'index'])->name('promos.index');

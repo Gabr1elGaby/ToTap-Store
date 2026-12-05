@@ -41,6 +41,20 @@
                             </div>
                         @endforeach
                     </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-600 dark:text-gray-300 mb-1.5">Biaya Penarikan (Rp)</label>
+                            <input type="number" min="0" step="100" name="reseller_withdraw_fee" value="{{ $settings['withdraw_fee'] ?? 2500 }}"
+                                class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm">
+                            <p class="text-[11px] text-gray-400 mt-1">Dipotong dari saldo reseller di luar nominal penarikan, untuk ongkos transfer admin.</p>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-600 dark:text-gray-300 mb-1.5">Minimal Penarikan (Rp)</label>
+                            <input type="number" min="0" step="1000" name="reseller_min_withdraw" value="{{ $settings['min_withdraw'] ?? 50000 }}"
+                                class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm">
+                            <p class="text-[11px] text-gray-400 mt-1">Nominal terkecil yang boleh diajukan reseller dalam sekali penarikan.</p>
+                        </div>
+                    </div>
                     <div>
                         <label class="block text-xs font-bold text-gray-600 dark:text-gray-300 mb-1.5">Link Grup WhatsApp Reseller (opsional)</label>
                         <input type="text" name="reseller_wa_group" value="{{ $settings['wa_group'] }}" placeholder="https://chat.whatsapp.com/..."
@@ -53,6 +67,63 @@
                     </label>
                     <button type="submit" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm shadow-md transition cursor-pointer">Simpan Pengaturan</button>
                 </form>
+            </div>
+
+            {{-- Antrean Penarikan Komisi --}}
+            <div class="rounded-3xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-sm p-5 sm:p-6">
+                <h3 class="font-black text-gray-800 dark:text-white mb-1">Antrean Penarikan Komisi</h3>
+                <p class="text-xs text-gray-500 dark:text-gray-400 mb-5">Saldo reseller sudah dipotong saat permintaan dibuat. Transfer nominalnya ke tujuan di bawah ini, lalu unggah bukti transfernya: bukti otomatis terkirim ke email reseller dan penarikan ditandai selesai. Bila ditolak, saldo dikembalikan utuh.</p>
+                @forelse($pendingWithdrawals as $wd)
+                    <div class="rounded-2xl border border-amber-200 bg-amber-50/60 dark:bg-gray-700/40 dark:border-gray-600 px-4 py-4 mb-3">
+                        <div class="flex flex-wrap items-start justify-between gap-3">
+                            <div class="text-sm">
+                                <div class="font-black text-gray-800 dark:text-white">{{ $wd->user->name }} <span class="font-semibold text-gray-400">({{ $wd->user->referral_code }})</span></div>
+                                <div class="text-gray-600 dark:text-gray-300 mt-1">
+                                    Transfer <span class="font-black text-gray-900 dark:text-white">Rp {{ number_format($wd->amount, 0, ',', '.') }}</span>
+                                    ke {{ $wd->destinationLabel() }} • {{ $wd->account_number }} a.n. {{ $wd->account_name }}
+                                </div>
+                                <div class="text-[11px] text-gray-400 mt-0.5">Diajukan {{ $wd->created_at->format('d F Y, H:i') }} • Bukti dikirim ke {{ $wd->email }} • Biaya Rp {{ number_format($wd->fee, 0, ',', '.') }} sudah dipotong dari saldo</div>
+                            </div>
+                            <span class="text-[10px] font-black px-2.5 py-1 rounded-full bg-amber-400 text-amber-900">MENUNGGU</span>
+                        </div>
+                        <div class="flex flex-wrap items-end gap-2 mt-3">
+                            <form method="POST" action="{{ route('admin.reseller.withdrawals.complete', $wd->id) }}" enctype="multipart/form-data" class="flex flex-wrap items-end gap-2">
+                                @csrf
+                                <div>
+                                    <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-300 mb-1">Foto Bukti Transfer</label>
+                                    <input type="file" name="proof_image" accept="image/*" required class="block text-xs text-gray-600 dark:text-gray-300 file:mr-2 file:px-3 file:py-1.5 file:rounded-lg file:border-0 file:bg-white file:shadow file:text-xs file:font-bold file:cursor-pointer">
+                                </div>
+                                <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-black shadow transition cursor-pointer">Kirim Bukti &amp; Tandai Selesai</button>
+                            </form>
+                            <form method="POST" action="{{ route('admin.reseller.withdrawals.reject', $wd->id) }}" onsubmit="return confirm('Tolak penarikan ini dan kembalikan saldonya ke reseller?');">
+                                @csrf
+                                <button type="submit" class="px-4 py-2 rounded-xl bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-black transition cursor-pointer">Tolak &amp; Kembalikan Saldo</button>
+                            </form>
+                        </div>
+                    </div>
+                @empty
+                    <p class="text-sm text-gray-400">Tidak ada penarikan yang menunggu.</p>
+                @endforelse
+
+                @if($recentWithdrawals->isNotEmpty())
+                    <h4 class="font-black text-gray-700 dark:text-gray-200 text-sm mt-6 mb-3">Riwayat Penarikan Terakhir</h4>
+                    <div class="space-y-2">
+                        @foreach($recentWithdrawals as $wd)
+                            <div class="flex flex-wrap items-center justify-between gap-2 text-sm border-b border-gray-50 dark:border-gray-700 pb-2">
+                                <div class="min-w-0">
+                                    <span class="font-bold text-gray-800 dark:text-gray-100">{{ $wd->user->name }}</span>
+                                    <span class="text-gray-400">• Rp {{ number_format($wd->amount, 0, ',', '.') }} • {{ $wd->destinationLabel() }} {{ $wd->account_number }}</span>
+                                    <span class="block text-[11px] text-gray-400">{{ $wd->updated_at->format('d F Y, H:i') }}@if($wd->proof_image) • <a href="{{ asset($wd->proof_image) }}" target="_blank" class="text-indigo-500 font-bold">Lihat Bukti</a>@endif</span>
+                                </div>
+                                @if($wd->status === 'completed')
+                                    <span class="text-[10px] font-black px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700">SELESAI</span>
+                                @else
+                                    <span class="text-[10px] font-black px-2.5 py-1 rounded-full bg-rose-100 text-rose-600">DITOLAK</span>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
             </div>
 
             {{-- Daftar Reseller --}}

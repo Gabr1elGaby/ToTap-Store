@@ -55,6 +55,26 @@ class ResellerHelper
         } catch (\Throwable $e) {}
 
         try {
+            if (!Schema::hasTable('reseller_withdrawals')) {
+                Schema::create('reseller_withdrawals', function (Blueprint $table) {
+                    $table->id();
+                    $table->unsignedBigInteger('user_id');
+                    $table->unsignedBigInteger('amount');
+                    $table->unsignedBigInteger('fee')->default(0);
+                    $table->string('destination_type', 20)->default('bank');
+                    $table->string('destination_name');
+                    $table->string('account_number');
+                    $table->string('account_name');
+                    $table->string('email');
+                    $table->string('status', 20)->default('pending');
+                    $table->string('proof_image')->nullable();
+                    $table->timestamp('proof_sent_at')->nullable();
+                    $table->timestamps();
+                });
+            }
+        } catch (\Throwable $e) {}
+
+        try {
             if (!Schema::hasTable('reseller_commissions')) {
                 Schema::create('reseller_commissions', function (Blueprint $table) {
                     $table->id();
@@ -88,9 +108,11 @@ class ResellerHelper
         }
 
         return [
-            'active'   => (string) Setting::get('reseller_active', '1') === '1',
-            'wa_group' => (string) (Setting::get('reseller_wa_group') ?? ''),
-            'percents' => $percents,
+            'active'      => (string) Setting::get('reseller_active', '1') === '1',
+            'wa_group'    => (string) (Setting::get('reseller_wa_group') ?? ''),
+            'percents'    => $percents,
+            'withdraw_fee' => max(0, (int) Setting::get('reseller_withdraw_fee', 2500)),
+            'min_withdraw' => max(0, (int) Setting::get('reseller_min_withdraw', 50000)),
         ];
     }
 
