@@ -106,6 +106,120 @@
                 </div>
 
                 <div class="rounded-3xl bg-white border border-gray-100 shadow-md p-5 sm:p-6">
+                    <div class="flex items-center gap-3 mb-1">
+                        <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background: rgba(16,185,129,.13); color:#059669;">
+                            <i class="fas fa-money-bill-wave"></i>
+                        </div>
+                        <h2 class="font-black text-gray-800">Tarik Komisi ke Rekening / E-Wallet</h2>
+                    </div>
+                    <p class="text-xs text-gray-400 mb-5">Isi tujuan pengirimanmu, admin akan mentransfer komisinya ke sana dan mengirimkan bukti transfer ke email yang kamu tulis. Biaya penarikan Rp {{ number_format($settings['withdraw_fee'], 0, ',', '.') }}, minimal penarikan Rp {{ number_format($settings['min_withdraw'], 0, ',', '.') }}. Saldo dipotong sebesar nominal + biaya saat permintaan dibuat sebagai pengunci, dan dikembalikan utuh bila permintaan ditolak.</p>
+                    @php $lastWd = $dashboard['lastWithdrawal']; @endphp
+                    <form method="POST" action="{{ route('reseller.withdraw') }}" class="space-y-3.5">
+                        @csrf
+                        <div>
+                            <label class="block text-xs font-bold text-gray-600 mb-1.5">Email untuk Menerima Bukti Pengiriman</label>
+                            <input type="email" name="email" required value="{{ old('email', $lastWd->email ?? $user->email) }}" placeholder="email@contoh.com"
+                                class="w-full rounded-xl border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm">
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <div>
+                                <label class="block text-xs font-bold text-gray-600 mb-1.5">Tujuan Pengiriman</label>
+                                <select id="wdType" name="destination_type" class="w-full rounded-xl border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm">
+                                    <option value="bank" {{ old('destination_type', $lastWd->destination_type ?? 'bank') === 'bank' ? 'selected' : '' }}>Rekening Bank</option>
+                                    <option value="ewallet" {{ old('destination_type', $lastWd->destination_type ?? '') === 'ewallet' ? 'selected' : '' }}>E-Wallet</option>
+                                </select>
+                            </div>
+                            <div id="wdBankWrap">
+                                <label class="block text-xs font-bold text-gray-600 mb-1.5">Nama Bank</label>
+                                <input type="text" id="wdBankName" name="destination_name" value="{{ old('destination_name', ($lastWd && $lastWd->destination_type === 'bank') ? $lastWd->destination_name : '') }}" placeholder="Contoh: BCA"
+                                    class="w-full rounded-xl border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm">
+                            </div>
+                            <div id="wdEwalletWrap" style="display:none;">
+                                <label class="block text-xs font-bold text-gray-600 mb-1.5">Pilih E-Wallet</label>
+                                <select id="wdEwalletName" name="destination_name" disabled
+                                    class="w-full rounded-xl border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm">
+                                    @foreach(['DANA','OVO','GoPay','ShopeePay'] as $brand)
+                                        <option value="{{ $brand }}" {{ ($lastWd && $lastWd->destination_type === 'ewallet' && $lastWd->destination_name === $brand) ? 'selected' : '' }}>{{ $brand }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <div>
+                                <label class="block text-xs font-bold text-gray-600 mb-1.5">Nomor Rekening / Nomor HP E-Wallet</label>
+                                <input type="text" name="account_number" required value="{{ old('account_number', $lastWd->account_number ?? '') }}" placeholder="Contoh: 1234567890"
+                                    class="w-full rounded-xl border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-gray-600 mb-1.5">Nama Tujuan (sesuai rekening / e-wallet)</label>
+                                <input type="text" name="account_name" required value="{{ old('account_name', $lastWd->account_name ?? '') }}" placeholder="Contoh: Budi Santoso"
+                                    class="w-full rounded-xl border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-600 mb-1.5">Nominal Penarikan (Rp)</label>
+                            <input type="number" id="wdAmount" name="amount" required min="{{ $settings['min_withdraw'] }}" step="1000" value="{{ old('amount') }}" placeholder="{{ number_format($settings['min_withdraw'], 0, ',', '.') }}"
+                                class="w-full rounded-xl border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm">
+                            <p class="text-[11px] text-gray-400 mt-1.5">Saldo kamu sekarang Rp {{ number_format((float) $user->balance, 0, ',', '.') }}. Total yang dipotong dari saldo: <span id="wdTotal" class="font-bold text-gray-600">Rp 0</span> (nominal + biaya Rp {{ number_format($settings['withdraw_fee'], 0, ',', '.') }}). Yang kamu terima di tujuan persis sebesar nominal penarikan.</p>
+                        </div>
+                        @if($errors->any())
+                            <div class="rounded-xl bg-rose-50 border border-rose-200 text-rose-600 px-4 py-3 text-xs font-semibold">{{ $errors->first() }}</div>
+                        @endif
+                        <button type="submit" class="px-6 py-2.5 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-bold shadow-md shadow-emerald-500/25 transition cursor-pointer">
+                            <i class="fas fa-paper-plane mr-1"></i> Ajukan Penarikan
+                        </button>
+                    </form>
+                    <script>
+                        (function () {
+                            var type = document.getElementById('wdType');
+                            var bankWrap = document.getElementById('wdBankWrap');
+                            var ewWrap = document.getElementById('wdEwalletWrap');
+                            var bankName = document.getElementById('wdBankName');
+                            var ewName = document.getElementById('wdEwalletName');
+                            var amount = document.getElementById('wdAmount');
+                            var total = document.getElementById('wdTotal');
+                            var fee = {{ (int) $settings['withdraw_fee'] }};
+                            function fmt(n) { return 'Rp ' + n.toLocaleString('id-ID'); }
+                            function syncType() {
+                                var isBank = type.value === 'bank';
+                                bankWrap.style.display = isBank ? '' : 'none';
+                                ewWrap.style.display = isBank ? 'none' : '';
+                                bankName.disabled = !isBank;
+                                ewName.disabled = isBank;
+                            }
+                            function syncTotal() {
+                                var v = parseInt(amount.value || '0', 10);
+                                total.textContent = v > 0 ? fmt(v + fee) : 'Rp 0';
+                            }
+                            type.addEventListener('change', syncType);
+                            amount.addEventListener('input', syncTotal);
+                            syncType(); syncTotal();
+                        })();
+                    </script>
+
+                    @if($dashboard['withdrawals']->isNotEmpty())
+                        <h3 class="font-black text-gray-800 text-sm mt-7 mb-3">Riwayat Penarikan</h3>
+                        <div class="space-y-2">
+                            @foreach($dashboard['withdrawals'] as $wd)
+                                <div class="flex items-center justify-between gap-3 rounded-2xl bg-slate-50 border border-slate-100 px-4 py-3">
+                                    <div class="min-w-0 text-sm">
+                                        <div class="font-bold text-gray-800">Rp {{ number_format($wd->amount, 0, ',', '.') }} <span class="font-semibold text-gray-400">ke {{ $wd->destinationLabel() }} • {{ $wd->account_number }}</span></div>
+                                        <div class="text-[11px] text-gray-400">{{ $wd->created_at->format('d F Y, H:i') }} • Biaya Rp {{ number_format($wd->fee, 0, ',', '.') }}@if($wd->status === 'completed') • Bukti terkirim ke {{ $wd->email }}@endif</div>
+                                    </div>
+                                    @if($wd->status === 'completed')
+                                        <span class="shrink-0 text-[10px] font-black px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700">SELESAI</span>
+                                    @elseif($wd->status === 'rejected')
+                                        <span class="shrink-0 text-[10px] font-black px-2.5 py-1 rounded-full bg-rose-100 text-rose-600">DITOLAK</span>
+                                    @else
+                                        <span class="shrink-0 text-[10px] font-black px-2.5 py-1 rounded-full bg-amber-100 text-amber-700">MENUNGGU</span>
+                                    @endif
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+
+                <div class="rounded-3xl bg-white border border-gray-100 shadow-md p-5 sm:p-6">
                     <h2 class="font-black text-gray-800 mb-4">Riwayat Komisi Reseller</h2>
                     @forelse($dashboard['history'] as $row)
                         <div class="flex items-center justify-between gap-4 py-3 border-b border-gray-50 last:border-0">
