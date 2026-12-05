@@ -2,10 +2,11 @@
      belum jadi reseller, tidak muncul di halaman admin dan halaman
      reseller. Halaman di belakangnya tidak bisa digulir selama popup
      terbuka; menutupnya hanya lewat tombol X atau mengklik gambarnya
-     (menuju halaman reseller). Muncul lagi paling cepat 24 jam
-     setelah ditutup, dihitung per peramban. --}}
+     (menuju halaman reseller). Muncul sekali pada setiap sesi
+     login (bendera sesi), jadi setiap pengguna login ia tampil lagi. --}}
 @auth
-    @if(!auth()->user()->is_reseller && !request()->is('admin*') && !request()->routeIs('reseller.index') && !request()->cookie('totap_reseller_popup_seen'))
+    @if(!auth()->user()->is_reseller && !request()->is('admin*') && !request()->routeIs('reseller.index') && !session('reseller_popup_shown'))
+        @php(session(['reseller_popup_shown' => true]))
         <div id="resellerPopup"
              style="position: fixed; inset: 0; z-index: 99999; display: none; align-items: center; justify-content: center; padding: 1rem; background: rgba(15,23,42,.62); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);">
             <div style="position: relative; width: 100%; max-width: 24rem;">
@@ -22,9 +23,6 @@
         </div>
         <script>
             (function () {
-                var KEY = 'totap_reseller_popup_last';
-                var last = parseInt(localStorage.getItem(KEY) || '0', 10);
-                if (Date.now() - last < 24 * 3600 * 1000) return;
                 var el = document.getElementById('resellerPopup');
                 var img = document.getElementById('resellerPopupImg');
                 if (!el || !img) return;
@@ -32,12 +30,10 @@
                 img.addEventListener('load', function () { imgOk = true; });
                 img.addEventListener('error', function () { imgOk = false; });
                 if (img.complete && img.naturalWidth > 0) imgOk = true;
-                function markSeen() { try { localStorage.setItem(KEY, String(Date.now())); } catch (e) {} document.cookie = 'totap_reseller_popup_seen=1; max-age=86400; path=/'; }
                 function close() {
                     el.style.display = 'none';
                     document.documentElement.style.overflow = '';
                     document.body.style.overflow = '';
-                    markSeen();
                 }
                 setTimeout(function () {
                     if (!imgOk) return; // Gambar belum terpasang: jangan tampilkan popup kosong.
@@ -46,7 +42,6 @@
                     document.body.style.overflow = 'hidden';
                 }, 700);
                 document.getElementById('resellerPopupClose').addEventListener('click', close);
-                document.getElementById('resellerPopupLink').addEventListener('click', markSeen);
             })();
         </script>
     @endif
