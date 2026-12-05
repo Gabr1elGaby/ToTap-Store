@@ -442,5 +442,6 @@
         </div>
     </div>
 
-</body>
+        <x-reseller-popup />
+    </body>
 </html>

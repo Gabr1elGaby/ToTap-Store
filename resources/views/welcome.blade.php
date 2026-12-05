@@ -793,5 +793,6 @@
 
         <x-auth-modals />
         <x-mobile-bottom-nav />
+            <x-reseller-popup />
     </body>
 </html>

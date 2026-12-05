@@ -127,5 +127,6 @@
         </footer>
 
         <x-auth-modals />
+            <x-reseller-popup />
     </body>
 </html>
