@@ -18,6 +18,14 @@
                 <td style="padding:8px 0; font-weight:bold;">Rp{{ number_format($withdrawal->amount, 0, ',', '.') }}</td>
             </tr>
             <tr>
+                <td style="padding:8px 0; color:#6b7280;">Biaya Penarikan</td>
+                <td style="padding:8px 0; font-weight:bold;">Rp{{ number_format($withdrawal->fee, 0, ',', '.') }}</td>
+            </tr>
+            <tr>
+                <td style="padding:8px 0; color:#6b7280;">Jumlah Diterima</td>
+                <td style="padding:8px 0; font-weight:bold;">Rp{{ number_format($withdrawal->amount - $withdrawal->fee, 0, ',', '.') }}</td>
+            </tr>
+            <tr>
                 <td style="padding:8px 0; color:#6b7280;">Tujuan</td>
                 <td style="padding:8px 0; font-weight:bold;">{{ $withdrawal->destinationLabel() }}</td>
             </tr>
