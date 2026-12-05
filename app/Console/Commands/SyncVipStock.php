@@ -60,9 +60,11 @@ class SyncVipStock extends Command
                             $totalUpdated++;
                         }
                     } else {
-                        // Jika sudah dihapus dari API, tandai empty
-                        if ($product->status !== 'empty') {
-                            $product->update(['status' => 'empty']);
+                        // Sudah dihapus dari katalog API: tandai discontinued
+                        // agar disembunyikan. Berbeda dengan stok kosong
+                        // (status empty) yang tetap tampil bertanda habis.
+                        if ($product->status !== 'discontinued') {
+                            $product->update(['status' => 'discontinued']);
                             $totalUpdated++;
                         }
                     }
