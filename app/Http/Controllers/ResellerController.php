@@ -127,18 +127,26 @@ class ResellerController extends Controller
         $fee = (int) $settings['withdraw_fee'];
         $min = (int) $settings['min_withdraw'];
 
+        $balance = (int) floor((float) $user->balance);
         $validated = $request->validate([
             'email' => 'required|email|max:255',
             'destination_type' => 'required|in:bank,ewallet',
             'destination_name' => 'required|string|max:100',
             'account_number' => 'required|string|max:50',
             'account_name' => 'required|string|max:100',
-            'amount' => 'required|integer|min:' . max(1, $min),
+            'amount' => 'required|integer|min:' . max(1, $min) . '|max:' . max(0, $balance),
         ], [
             'amount.min' => 'Minimal penarikan adalah Rp ' . number_format($min, 0, ',', '.') . '.',
+            'amount.max' => 'Nominal penarikan tidak boleh melebihi Saldo Akun Anda (Rp ' . number_format($balance, 0, ',', '.') . ').',
         ]);
 
-        $total = (int) $validated['amount'] + $fee;
+        if ((int) $validated['amount'] <= $fee) {
+            return back()->with('error', 'Nominal penarikan harus lebih besar dari biaya penarikan Rp ' . number_format($fee, 0, ',', '.') . '.')->withInput();
+        }
+
+        // Biaya penarikan dipotong dari nominal: saldo berkurang sebesar
+        // nominal, reseller menerima nominal dikurangi biaya.
+        $total = (int) $validated['amount'];
 
         $withdrawal = \Illuminate\Support\Facades\DB::transaction(function () use ($user, $validated, $fee, $total) {
             $locked = User::where('id', $user->id)->lockForUpdate()->first();
@@ -161,10 +169,10 @@ class ResellerController extends Controller
         });
 
         if (!$withdrawal) {
-            return back()->with('error', 'Saldo Akun tidak cukup untuk penarikan ini (nominal + biaya Rp ' . number_format($fee, 0, ',', '.') . ').')->withInput();
+            return back()->with('error', 'Saldo Akun tidak cukup untuk penarikan ini.')->withInput();
         }
 
-        return back()->with('success', 'Permintaan penarikan terkirim. Saldo sebesar Rp ' . number_format($total, 0, ',', '.') . ' sudah dikunci dan akan ditransfer admin ke tujuan Anda.');
+        return back()->with('success', 'Permintaan penarikan terkirim. Saldo sebesar Rp ' . number_format($total, 0, ',', '.') . ' sudah dikunci; Anda akan menerima Rp ' . number_format($total - $fee, 0, ',', '.') . ' di tujuan setelah admin mentransfer dan mengirim buktinya.');
     }
 
     public function adminIndex()
@@ -279,7 +287,7 @@ class ResellerController extends Controller
 
         \Illuminate\Support\Facades\DB::transaction(function () use ($withdrawal) {
             $withdrawal->update(['status' => 'rejected']);
-            User::where('id', $withdrawal->user_id)->increment('balance', (int) $withdrawal->amount + (int) $withdrawal->fee);
+            User::where('id', $withdrawal->user_id)->increment('balance', (int) $withdrawal->amount);
         });
 
         return back()->with('success', 'Penarikan ' . $withdrawal->user->name . ' ditolak dan saldonya dikembalikan.');

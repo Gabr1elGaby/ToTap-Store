@@ -72,17 +72,17 @@
             {{-- Antrean Penarikan Komisi --}}
             <div class="rounded-3xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-sm p-5 sm:p-6">
                 <h3 class="font-black text-gray-800 dark:text-white mb-1">Antrean Penarikan Komisi</h3>
-                <p class="text-xs text-gray-500 dark:text-gray-400 mb-5">Saldo reseller sudah dipotong saat permintaan dibuat. Transfer nominalnya ke tujuan di bawah ini, lalu unggah bukti transfernya: bukti otomatis terkirim ke email reseller dan penarikan ditandai selesai. Bila ditolak, saldo dikembalikan utuh.</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400 mb-5">Saldo reseller sudah dipotong sebesar nominal pengajuan saat permintaan dibuat. Transfer sebesar nominal dikurangi biaya ke tujuan di bawah ini, lalu unggah bukti transfernya: bukti otomatis terkirim ke email reseller dan penarikan ditandai selesai. Bila ditolak, saldo dikembalikan utuh.</p>
                 @forelse($pendingWithdrawals as $wd)
                     <div class="rounded-2xl border border-amber-200 bg-amber-50/60 dark:bg-gray-700/40 dark:border-gray-600 px-4 py-4 mb-3">
                         <div class="flex flex-wrap items-start justify-between gap-3">
                             <div class="text-sm">
                                 <div class="font-black text-gray-800 dark:text-white">{{ $wd->user->name }} <span class="font-semibold text-gray-400">({{ $wd->user->referral_code }})</span></div>
                                 <div class="text-gray-600 dark:text-gray-300 mt-1">
-                                    Transfer <span class="font-black text-gray-900 dark:text-white">Rp {{ number_format($wd->amount, 0, ',', '.') }}</span>
+                                    Transfer <span class="font-black text-gray-900 dark:text-white">Rp {{ number_format($wd->amount - $wd->fee, 0, ',', '.') }}</span>
                                     ke {{ $wd->destinationLabel() }} • {{ $wd->account_number }} a.n. {{ $wd->account_name }}
                                 </div>
-                                <div class="text-[11px] text-gray-400 mt-0.5">Diajukan {{ $wd->created_at->format('d F Y, H:i') }} • Bukti dikirim ke {{ $wd->email }} • Biaya Rp {{ number_format($wd->fee, 0, ',', '.') }} sudah dipotong dari saldo</div>
+                                <div class="text-[11px] text-gray-400 mt-0.5">Diajukan {{ $wd->created_at->format('d F Y, H:i') }} • Bukti dikirim ke {{ $wd->email }} • Pengajuan Rp {{ number_format($wd->amount, 0, ',', '.') }}, biaya Rp {{ number_format($wd->fee, 0, ',', '.') }} dipotong dari nominal</div>
                             </div>
                             <span class="text-[10px] font-black px-2.5 py-1 rounded-full bg-amber-400 text-amber-900">MENUNGGU</span>
                         </div>
