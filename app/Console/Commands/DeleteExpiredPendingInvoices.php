@@ -37,10 +37,30 @@ class DeleteExpiredPendingInvoices extends Command
 
         $cutoff = now()->subMinutes($minutes);
 
-        // 1. Hapus transaksi Top Up Game & Aplikasi Premium yang pending / waiting / unpaid
-        $deletedTransactions = Transaction::whereIn('status', ['pending', 'waiting', 'unpaid', 'UNPAID', 'PENDING'])
+        // 1. Hapus transaksi Top Up Game & Aplikasi Premium yang pending / waiting / unpaid.
+        // Transaksi yang masa berlaku pembayarannya (expires_at di snap_token)
+        // belum lewat TIDAK dihapus: QRIS dan VA Fintar berlaku 24 jam, jadi
+        // invoice yang baru berumur beberapa menit masih sah dibayar dan
+        // harus tetap tampil di admin sampai benar-benar kedaluwarsa.
+        $deletedTransactions = 0;
+        $pendingTransactions = Transaction::whereIn('status', ['pending', 'waiting', 'unpaid', 'UNPAID', 'PENDING'])
             ->where('created_at', '<=', $cutoff)
-            ->delete();
+            ->get();
+        foreach ($pendingTransactions as $trx) {
+            $snap = json_decode($trx->snap_token, true) ?: [];
+            $expiresAt = $snap['expires_at'] ?? null;
+            if (!empty($expiresAt)) {
+                try {
+                    if (now()->lt(\Carbon\Carbon::parse($expiresAt))) {
+                        continue;
+                    }
+                } catch (\Throwable $e) {
+                    // expires_at tidak terbaca: perlakukan seperti transaksi lama.
+                }
+            }
+            $trx->delete();
+            $deletedTransactions++;
+        }
 
         // 2. Hapus tagihan Deposit saldo yang pending / waiting / unpaid
         $deletedDeposits = Deposit::whereIn('status', ['pending', 'waiting', 'unpaid', 'UNPAID', 'PENDING'])
