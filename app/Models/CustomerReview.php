@@ -37,11 +37,24 @@ class CustomerReview extends Model
 
         // 1. If this review has an order_id, find the real transaction target email
         if (!empty($this->order_id)) {
-            // Priority: Transaction table (which stores target_field_1 with buyer email)
+            // Formulir ulasan menyimpan order_id dalam beberapa bentuk: nomor
+            // invoice langsung, atau berawalan TRX- dari formulir checkout.
+            // Samakan dengan cara admin mencocokkan ulasan ke transaksi.
+            $orderKey = (string) $this->order_id;
+            if (str_starts_with($orderKey, 'TRX-')) {
+                $orderKey = substr($orderKey, 4);
+            }
+
+            // Priority: Transaction table (which stores target_field_1 with buyer email).
+            // Jangan memakai kolom order_id pada tabel transactions: kolom itu
+            // tidak ada, dan menyebutnya membuat seluruh pencarian ini gagal
+            // sehingga email tujuan transaksi tidak pernah ditemukan.
             try {
-                $trx = \App\Models\Transaction::where('id', $this->order_id)
-                    ->orWhere('order_id', $this->order_id)
-                    ->first();
+                $trxQuery = \App\Models\Transaction::where('id', $orderKey);
+                if (\Illuminate\Support\Facades\Schema::hasColumn('transactions', 'invoice_number')) {
+                    $trxQuery->orWhere('invoice_number', $orderKey);
+                }
+                $trx = $trxQuery->first();
                 if ($trx && !empty($trx->target_field_1) && filter_var($trx->target_field_1, FILTER_VALIDATE_EMAIL)) {
                     $contact = $trx->target_field_1;
                 }
@@ -50,8 +63,8 @@ class CustomerReview extends Model
             // Secondary: TopupTransaction table
             if (empty($contact)) {
                 try {
-                    $topupTrx = \App\Models\TopupTransaction::where('order_id', $this->order_id)
-                        ->orWhere('id', $this->order_id)
+                    $topupTrx = \App\Models\TopupTransaction::where('order_id', $orderKey)
+                        ->orWhere('id', $orderKey)
                         ->first();
                     if ($topupTrx && !empty($topupTrx->target_id) && filter_var($topupTrx->target_id, FILTER_VALIDATE_EMAIL)) {
                         $contact = $topupTrx->target_id;
