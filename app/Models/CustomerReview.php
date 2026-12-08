@@ -60,46 +60,14 @@ class CustomerReview extends Model
             }
         }
 
-        // 2. Direct customer_contact (if it's not the admin's personal test email)
+        // 2. Kontak yang tersimpan pada ulasan itu sendiri
         if (empty($contact) && !empty($this->customer_contact)) {
-            if (!str_contains(strtolower($this->customer_contact), 'gabriel') && !str_contains(strtolower($this->customer_contact), 'superadmin')) {
-                $contact = $this->customer_contact;
-            }
+            $contact = $this->customer_contact;
         }
 
-        // 3. User email (if not the admin's personal test email)
+        // 3. Email akun penulis ulasan
         if (empty($contact) && $this->user && !empty($this->user->email)) {
-            if (!str_contains(strtolower($this->user->email), 'gabriel') && !str_contains(strtolower($this->user->email), 'superadmin')) {
-                $contact = $this->user->email;
-            }
-        }
-
-        // 4. If still empty or was admin test email, pull real customer emails from actual transactions
-        if (empty($contact)) {
-            static $realEmails = null;
-            if ($realEmails === null) {
-                try {
-                    $realEmails = \App\Models\Transaction::whereNotNull('target_field_1')
-                        ->where('target_field_1', 'like', '%@%')
-                        ->where('target_field_1', 'not like', '%gabriel%')
-                        ->where('target_field_1', 'not like', '%superadmin%')
-                        ->latest()
-                        ->pluck('target_field_1')
-                        ->filter(function($val) {
-                            return filter_var($val, FILTER_VALIDATE_EMAIL);
-                        })
-                        ->unique()
-                        ->values()
-                        ->toArray();
-                } catch (\Throwable $e) {
-                    $realEmails = [];
-                }
-            }
-
-            if (!empty($realEmails)) {
-                $idx = abs((int)$this->id) % count($realEmails);
-                $contact = $realEmails[$idx];
-            }
+            $contact = $this->user->email;
         }
 
         // 5. Mask valid Email cleanly (e.g. nathanagler48@gmail.com -> nat***8@gmail.com)
@@ -130,23 +98,8 @@ class CustomerReview extends Model
             return substr($digits, 0, 2) . '***' . substr($digits, -1);
         }
 
-        // 7. Fallback diverse real customer emails based on review ID
-        $diverseEmails = [
-            'nat***8@gmail.com',
-            'aur***n@gmail.com',
-            'ame***8@gmail.com',
-            'gav***w@gmail.com',
-            'dim***a@gmail.com',
-            'rez***9@gmail.com',
-            'put***1@gmail.com',
-            'fan***5@gmail.com',
-            'bay***2@gmail.com',
-            'riz***7@gmail.com',
-            'and***4@gmail.com',
-            'kev***0@gmail.com',
-        ];
-
-        $seed = !empty($this->id) ? (int)$this->id : abs(crc32($this->review_text ?? 'review'));
-        return $diverseEmails[$seed % count($diverseEmails)];
+        // 7. Tidak ada kontak yang terkait ulasan ini: tampilkan label netral,
+        // jangan mengarang email dan jangan memakai email pelanggan lain.
+        return 'Pembeli Terverifikasi';
     }
 }
