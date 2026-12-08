@@ -110,6 +110,133 @@ class FintarService
     }
 
     /**
+     * Kode bank Virtual Account Fintar beserta nama tampilannya.
+     */
+    public const VA_BANKS = [
+        'va_bri' => 'BRI',
+        'va_bni' => 'BNI',
+        'va_mandiri' => 'Mandiri',
+        'va_permata' => 'Permata',
+        'va_cimb' => 'CIMB Niaga',
+        'va_danamon' => 'Danamon',
+        'va_maybank' => 'Maybank',
+    ];
+
+    /**
+     * Buat transaksi Virtual Account di Fintar untuk satu bank pilihan pembeli.
+     * Respons sukses membawa nomor VA pada payment.payment_code.
+     */
+    public function createVaTransaction(array $params): array
+    {
+        if ($this->apiKey === '') {
+            Log::error('Fintar createVaTransaction dibatalkan: FINTAR_API_KEY belum diatur di .env hosting.');
+            return [
+                'success' => false,
+                'message' => 'Konfigurasi pembayaran belum lengkap. Silakan hubungi Admin ToTap Store.',
+            ];
+        }
+
+        $bankCode = (string) ($params['bank_code'] ?? '');
+        if (!isset(self::VA_BANKS[$bankCode])) {
+            return ['success' => false, 'message' => 'Bank Virtual Account tidak dikenal.'];
+        }
+
+        $orderId = (string) ($params['external_id'] ?? ('TRX-' . time()));
+        $amount = (int) ($params['amount'] ?? 0);
+        $productName = substr((string) ($params['product_name'] ?? 'Top Up Produk Digital'), 0, 100);
+
+        // Bank hanya menerima nama huruf Latin: buang karakter lain dan
+        // rapikan spasi, karena nama ini tampil di layar transfer pembeli.
+        $customerName = preg_replace('/[^A-Za-z0-9 ]+/', ' ', (string) ($params['customer_name'] ?? ''));
+        $customerName = trim(preg_replace('/\s+/', ' ', $customerName));
+        if ($customerName === '') {
+            $customerName = 'Pelanggan ToTap';
+        }
+        $customerName = substr($customerName, 0, 50);
+
+        $customerEmail = filter_var($params['customer_email'] ?? '', FILTER_VALIDATE_EMAIL) ? $params['customer_email'] : 'customer@totapstore.com';
+        $returnUrl = $params['return_url'] ?? ('https://totapstore.com/topup/checkout/' . $orderId);
+        if (!str_starts_with($returnUrl, 'https://')) {
+            $returnUrl = preg_replace('/^http:\/\//i', 'https://', $returnUrl);
+            if (!str_starts_with($returnUrl, 'https://')) {
+                $returnUrl = 'https://totapstore.com/topup/checkout/' . $orderId;
+            }
+        }
+
+        $payload = [
+            'order_items' => [
+                [
+                    'name'     => $productName,
+                    'price'    => $amount,
+                    'quantity' => 1,
+                ]
+            ],
+            'external_id' => $orderId,
+            'expires_in_minutes' => 1440,
+            'return_url'  => $returnUrl,
+            'customer'    => [
+                'name'  => $customerName,
+                'email' => $customerEmail,
+            ],
+            'payment_methods' => [$bankCode],
+        ];
+
+        // Di atas Rp1.000.000 Fintar mewajibkan lima kolom tambahan untuk VA.
+        if ($amount > 1000000) {
+            $description = $productName;
+            if (strlen($description) < 10) {
+                $description .= ' - ToTap Store';
+            }
+            $payload['delivery_date'] = now('Asia/Jakarta')->format('Y-m-d');
+            $payload['description'] = $description;
+            $payload['delivery_terms_shown'] = true;
+        }
+
+        try {
+            $response = Http::withoutVerifying()
+                ->withHeaders([
+                    'Authorization'   => 'Bearer ' . $this->apiKey,
+                    'Content-Type'    => 'application/json',
+                    'Idempotency-Key' => 'fintar_va_' . md5($orderId . '_' . $amount . '_' . $bankCode),
+                ])
+                ->post("{$this->baseUrl}/transactions", $payload);
+
+            $result = $response->json();
+            $statusCode = $response->status();
+
+            if ($statusCode >= 200 && $statusCode < 300 && isset($result['id'])) {
+                $payment = $result['payment'] ?? [];
+
+                return [
+                    'success'       => true,
+                    'id'            => $result['id'],
+                    'status'        => $result['status'] ?? 'pending',
+                    'amount'        => $result['amount'] ?? $amount,
+                    'expires_at'    => $result['expires_at'] ?? null,
+                    'va_code'       => $payment['payment_code'] ?? null,
+                    'va_bank_name'  => $payment['display_name'] ?? self::VA_BANKS[$bankCode],
+                    'instructions'  => $payment['instructions'] ?? null,
+                    'checkout_url'  => $result['checkout_url'] ?? null,
+                    'raw'           => $result,
+                ];
+            }
+
+            Log::error('Fintar createVaTransaction failed: ' . json_encode($result));
+            return [
+                'success' => false,
+                'message' => $result['message'] ?? 'Gagal membuat Virtual Account di Fintar',
+                'raw'     => $result,
+            ];
+        } catch (\Throwable $e) {
+            Log::error('Fintar createVaTransaction Exception: ' . $e->getMessage());
+            return [
+                'success' => false,
+                'message' => $e->getMessage(),
+            ];
+        }
+    }
+
+    /**
      * Cek status transaksi langsung ke API Fintar.
      */
     public function checkTransaction(string $transactionId): array

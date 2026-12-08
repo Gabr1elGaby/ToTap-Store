@@ -289,6 +289,7 @@
                 <div class="w-full lg:w-3/4" x-data="{
                     selectedProduct: @if($isTransfer && $transferFirstProduct) '{{ $transferFirstProduct->id }}' @else sessionStorage.getItem('totap_product_{{ $game->slug }}') || null @endif,
                     selectedPayment: sessionStorage.getItem('totap_payment_{{ $game->slug }}') || 'qris',
+                    selectedVaBank: 'va_bri',
                     selectedPromo: sessionStorage.getItem('totap_promo_{{ $game->slug }}') || 'auto',
                     playerId: sessionStorage.getItem('totap_player_id_{{ $game->slug }}') || '',
                     zoneId: sessionStorage.getItem('totap_zone_id_{{ $game->slug }}') || '',
@@ -332,8 +333,20 @@
                         while (total > 1 && (total - 1) - feeFor(total - 1) >= base) total--;
                         return total - base;
                     },
+                    getVaFee() {
+                        if (this.selectedPayment !== 'va') return 0;
+                        const base = Number(this.getCurrentPrice()) || 0;
+                        if (base <= 0) return 0;
+                        let total = base + 5000;
+                        if (total <= 1000000) return 5000;
+                        const feeFor = (t) => Math.ceil(t * 0.01);
+                        total = Math.ceil(base / 0.99);
+                        while (total - feeFor(total) < base) total++;
+                        while (total > 1 && (total - 1) - feeFor(total - 1) >= base) total--;
+                        return total - base;
+                    },
                     getCurrentPriceFormatted() {
-                        return 'Rp' + Number(Number(this.getCurrentPrice()) + this.getQrisFee()).toLocaleString('id-ID');
+                        return 'Rp' + Number(Number(this.getCurrentPrice()) + this.getQrisFee() + this.getVaFee()).toLocaleString('id-ID');
                     },
                     fetchStock() {
                         fetch('{{ route('topup.stock-status', $game->slug) }}', { headers: { 'Accept': 'application/json' } })
@@ -831,6 +844,29 @@
                                                 </svg>
                                             </div>
                                         </label>
+
+                                        <!-- Transfer Bank (Virtual Account) -->
+                                        <label class="relative flex items-center justify-between p-3 border-2 rounded-xl cursor-pointer shadow-sm transition"
+                                               :class="selectedPayment === 'va' ? 'border-sky-600 dark:border-sky-500 bg-sky-50/80 dark:bg-gray-900 ring-2 ring-sky-500/20' : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800/80 hover:border-gray-300 dark:hover:border-gray-600'">
+                                            <div class="flex items-center gap-3">
+                                                <input type="radio" name="payment_method" x-model="selectedPayment" value="va" class="w-4 h-4 text-sky-600 border-gray-300 focus:ring-sky-500 cursor-pointer shrink-0">
+                                                <span class="font-bold text-xs sm:text-sm text-gray-900 dark:text-white tracking-wide">Transfer Bank (VA)</span>
+                                            </div>
+                                            <div class="w-8 h-8 rounded-lg bg-sky-100 dark:bg-sky-900/60 text-sky-700 dark:text-sky-300 flex items-center justify-center text-sm shadow-sm border border-sky-200 dark:border-sky-700 shrink-0 ml-3">
+                                                <svg class="w-4 h-4 text-sky-600 dark:text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21h18M4 18h16M6 18v-7m4 7v-7m4 7v-7m4 7v-7M3 11l9-7 9 7H3z" />
+                                                </svg>
+                                            </div>
+                                        </label>
+                                        <div x-show="selectedPayment === 'va'" x-transition class="p-3 border-2 border-sky-200 dark:border-sky-800 rounded-xl bg-sky-50/60 dark:bg-gray-900/60">
+                                            <label class="block text-[11px] font-bold text-gray-600 dark:text-gray-300 mb-1.5">Pilih Bank Tujuan</label>
+                                            <select name="va_bank" x-model="selectedVaBank" class="w-full text-sm font-semibold rounded-lg border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-sky-500 focus:border-sky-500">
+                                                @foreach(\App\Services\FintarService::VA_BANKS as $vaCode => $vaName)
+                                                    <option value="{{ $vaCode }}">Virtual Account {{ $vaName }}</option>
+                                                @endforeach
+                                            </select>
+                                            <p class="text-[10px] text-gray-500 dark:text-gray-400 font-medium mt-1.5">Nomor VA dibuat khusus untuk pesanan ini. Biaya VA Rp5.000 per pembayaran (di atas Rp1.000.000 sebesar 1%). Total minimal Rp10.000.</p>
+                                        </div>
                                     </div>
                                 </div>
                                 
@@ -840,6 +876,7 @@
                                         <span class="text-gray-500 dark:text-gray-400 block text-[11px] font-semibold">Total Pembayaran:</span>
                                         <span class="text-base sm:text-lg font-black font-mono text-indigo-600 dark:text-indigo-400" x-text="getCurrentPriceFormatted()"></span>
                                         <span x-show="selectedPayment === 'qris' && getQrisFee() > 0" class="block text-[10px] text-gray-400 dark:text-gray-500 font-semibold" x-text="'Termasuk biaya QRIS Rp' + Number(getQrisFee()).toLocaleString('id-ID')"></span>
+                                        <span x-show="selectedPayment === 'va' && getVaFee() > 0" class="block text-[10px] text-gray-400 dark:text-gray-500 font-semibold" x-text="'Termasuk biaya VA Rp' + Number(getVaFee()).toLocaleString('id-ID')"></span>
                                     </div>
                                     <template x-if="selectedPromo !== 'none' && selectedProduct && productPromoMap[selectedProduct]?.has_discount">
                                         <span class="px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
@@ -915,6 +952,20 @@
                 while (total > 1 && (total - 1) - feeFor(total - 1) >= base) total--;
                 return total - base;
             };
+            const vaFeeForBase = (base) => {
+                base = Number(base) || 0;
+                if (base <= 0) return 0;
+                let total = base + 5000;
+                if (total <= 1000000) return 5000;
+                const feeFor = (t) => Math.ceil(t * 0.01);
+                total = Math.ceil(base / 0.99);
+                while (total - feeFor(total) < base) total++;
+                while (total > 1 && (total - 1) - feeFor(total - 1) >= base) total--;
+                return total - base;
+            };
+            const vaBankNames = { va_bri: 'BRI', va_bni: 'BNI', va_mandiri: 'Mandiri', va_permata: 'Permata', va_cimb: 'CIMB Niaga', va_danamon: 'Danamon', va_maybank: 'Maybank' };
+            const payFeeLabel = payMethodVal === 'va' ? 'Biaya VA' : 'Biaya QRIS';
+            const payMethodDisplayFor = (fallbackDisplay) => payMethodVal === 'va' ? ('Transfer Bank (VA) ' + (vaBankNames[formData.get('va_bank')] || '')) : fallbackDisplay;
             const prodEl = document.querySelector(`[data-product-id="${formData.get('product_id')}"]`);
             const productName = prodEl ? prodEl.getAttribute('data-product-name') : 'Item Game';
             const productPrice = prodEl ? prodEl.getAttribute('data-product-price') : '';
@@ -970,7 +1021,7 @@
                     `;
                 }
 
-                const qrisFeeVal = (payMethodVal === 'qris') ? qrisFeeForBase(modalBasePrice) : 0;
+                const qrisFeeVal = payMethodVal === 'qris' ? qrisFeeForBase(modalBasePrice) : (payMethodVal === 'va' ? vaFeeForBase(modalBasePrice) : 0);
                 const serviceFeeEl = document.getElementById('service-fee-input');
                 if (serviceFeeEl) {
                     serviceFeeEl.value = qrisFeeVal;
@@ -980,7 +1031,7 @@
 
                 const qrisFeeRowHtml = qrisFeeVal > 0 ? `
                     <div class="flex justify-between items-center py-1.5 border-b border-gray-200 dark:border-gray-700">
-                        <span class="text-gray-500 dark:text-gray-400 font-semibold">Biaya QRIS:</span>
+                        <span class="text-gray-500 dark:text-gray-400 font-semibold">${payFeeLabel}:</span>
                         <span class="font-bold text-gray-900 dark:text-white font-mono">+ Rp${Number(qrisFeeVal).toLocaleString('id-ID')}</span>
                     </div>
                 ` : '';
@@ -1001,7 +1052,7 @@
                     ${totalRowHtml}
                 `;
 
-                const payMethodDisplay = payMethodVal === 'balance' ? 'Saldo Akun (Dompet Web)' : 'QRIS All Payment';
+                const payMethodDisplay = payMethodDisplayFor(payMethodVal === 'balance' ? 'Saldo Akun (Dompet Web)' : 'QRIS All Payment');
 
                 Swal.fire({
                     title: '<span class="text-lg font-black text-gray-900 dark:text-white">Konfirmasi Data Pesanan</span>',
@@ -1122,14 +1173,14 @@
                         `;
                     }
 
-                    const payMethodDisplay = payMethodVal === 'balance' ? 'Saldo Akun (Dompet Web)' : 'QRIS All Payment';
+                    const payMethodDisplay = payMethodDisplayFor(payMethodVal === 'balance' ? 'Saldo Akun (Dompet Web)' : 'QRIS All Payment');
 
                     let finalTotalVal = data.discount_info ? (data.discount_info.final_amount || productRawPrice) : productRawPrice;
-                    const qrisFeeVal = (payMethodVal === 'qris') ? Number(serviceFeeVal || 0) : 0;
+                    const qrisFeeVal = payMethodVal === 'qris' ? Number(serviceFeeVal || 0) : (payMethodVal === 'va' ? vaFeeForBase(finalTotalVal) : 0);
                     finalTotalVal = Number(finalTotalVal) + qrisFeeVal;
                     const qrisFeeRowHtml = qrisFeeVal > 0 ? `
                         <div class="flex justify-between items-center py-1.5 border-b border-gray-200 dark:border-gray-700">
-                            <span class="text-gray-500 dark:text-gray-400 font-semibold">Biaya QRIS:</span>
+                            <span class="text-gray-500 dark:text-gray-400 font-semibold">${payFeeLabel}:</span>
                             <span class="font-bold text-gray-900 dark:text-white font-mono">+ Rp${Number(qrisFeeVal).toLocaleString('id-ID')}</span>
                         </div>
                     ` : '';
@@ -1257,12 +1308,12 @@
                 // dapat memeriksa produk, ID, dan total sebelum membayar. Nickname
                 // tidak terverifikasi pada jalur ini; harga, promo, dan biaya tetap
                 // dihitung ulang di server saat pesanan dibuat.
-                const fbQrisFeeVal = (payMethodVal === 'qris') ? qrisFeeForBase(productRawPrice) : 0;
+                const fbQrisFeeVal = payMethodVal === 'qris' ? qrisFeeForBase(productRawPrice) : (payMethodVal === 'va' ? vaFeeForBase(productRawPrice) : 0);
                 const fbServiceFeeEl = document.getElementById('service-fee-input');
                 if (fbServiceFeeEl) {
                     fbServiceFeeEl.value = fbQrisFeeVal;
                 }
-                const fbPayMethodDisplay = payMethodVal === 'balance' ? 'Saldo Akun (Dompet Web)' : 'QRIS All Payment';
+                const fbPayMethodDisplay = payMethodDisplayFor(payMethodVal === 'balance' ? 'Saldo Akun (Dompet Web)' : 'QRIS All Payment');
                 let fbIdRowsHtml = '';
                 if (formData.get('zone_id')) {
                     fbIdRowsHtml = `
@@ -1285,7 +1336,7 @@
                 }
                 const fbQrisFeeRowHtml = fbQrisFeeVal > 0 ? `
                     <div class="flex justify-between items-center py-1.5 border-b border-gray-200 dark:border-gray-700">
-                        <span class="text-gray-500 dark:text-gray-400 font-semibold">Biaya QRIS:</span>
+                        <span class="text-gray-500 dark:text-gray-400 font-semibold">${payFeeLabel}:</span>
                         <span class="font-bold text-gray-900 dark:text-white font-mono">+ Rp${Number(fbQrisFeeVal).toLocaleString('id-ID')}</span>
                     </div>
                 ` : '';
