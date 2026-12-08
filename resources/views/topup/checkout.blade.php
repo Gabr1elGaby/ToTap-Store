@@ -87,7 +87,7 @@
                     <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-2">
                         <div>
                             @php $snapHead = json_decode($transaction->snap_token, true) ?: []; $isVaHead = (($snapHead['method'] ?? '') === 'va'); @endphp
-                            <span class="text-xs font-black text-indigo-600 dark:text-indigo-300 uppercase tracking-wider block">Metode: {{ $isBalance ? 'Saldo Akun' : ($isVaHead ? ('Transfer Bank (VA) ' . ($snapHead['va_bank_name'] ?? '')) : 'QRIS All Payment') }}</span>
+                            <span class="text-xs font-black text-indigo-600 dark:text-indigo-300 uppercase tracking-wider block">Metode: {{ $isBalance ? 'Saldo Akun' : ($isVaHead ? ('Transfer Bank (VA) ' . trim(str_ireplace('Virtual Account', '', (string) ($snapHead['va_bank_name'] ?? '')))) : 'QRIS All Payment') }}</span>
                             @if(!empty($transaction->transfer_nominal))
                                 <div class="pt-2 border-t border-indigo-100 dark:border-gray-800 flex justify-between items-center text-xs">
                                     <span class="font-bold text-gray-600 dark:text-gray-300">Nominal Transfer</span>
@@ -416,7 +416,7 @@
                     <!-- Virtual Account Panel -->
                     @php
                         $vaCode = $paymentData['va_code'] ?? null;
-                        $vaBankName = $paymentData['va_bank_name'] ?? 'Bank';
+                        $vaBankName = trim(str_ireplace('Virtual Account', '', (string) ($paymentData['va_bank_name'] ?? ''))) ?: 'Bank';
                         $vaExpiresAtMs = null;
                         if (!empty($paymentData['expires_at'])) {
                             $vaExpiresAtMs = strtotime($paymentData['expires_at']) * 1000;
@@ -437,7 +437,7 @@
                         }
                     @endphp
                     <div class="flex items-center justify-center gap-2 mb-3">
-                        <span class="px-3.5 py-1.5 bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300 border border-sky-300 dark:border-sky-700 rounded-full text-xs font-black uppercase tracking-wider">Virtual Account {{ $vaBankName }}</span>
+                        <span class="px-3.5 py-1.5 bg-indigo-100 dark:bg-indigo-950 text-indigo-800 dark:text-indigo-300 border border-indigo-300 dark:border-indigo-700 rounded-full text-xs font-black uppercase tracking-wider">Virtual Account {{ $vaBankName }}</span>
                     </div>
                     <p class="text-xs font-semibold text-gray-600 dark:text-gray-300 mb-6">
                         Transfer dari aplikasi bank {{ $vaBankName }} Anda ke nomor Virtual Account khusus pesanan ini. <br>
@@ -446,11 +446,11 @@
                         </span>
                     </p>
 
-                    <div class="max-w-md mx-auto p-5 bg-white dark:bg-gray-800 rounded-2xl shadow-md border-2 border-sky-200 dark:border-sky-800 mb-4">
+                    <div class="max-w-md mx-auto p-5 bg-white dark:bg-gray-800 rounded-2xl shadow-md border-2 border-indigo-200 dark:border-indigo-800 mb-4">
                         <span class="text-[11px] font-black text-gray-500 dark:text-gray-400 uppercase tracking-wider block mb-1">Nomor Virtual Account {{ $vaBankName }}</span>
                         @if($vaCode)
                         <div class="font-mono text-2xl sm:text-3xl font-black text-gray-900 dark:text-white select-all tracking-wider break-all">{{ $vaCode }}</div>
-                        <button type="button" onclick="navigator.clipboard.writeText('{{ $vaCode }}'); alert('Nomor Virtual Account berhasil disalin!');" class="mt-3 px-4 py-2.5 text-xs font-black text-white bg-sky-600 hover:bg-sky-700 active:scale-95 rounded-xl shadow-md transition cursor-pointer inline-flex items-center justify-center gap-2">
+                        <button type="button" onclick="navigator.clipboard.writeText('{{ $vaCode }}'); alert('Nomor Virtual Account berhasil disalin!');" style="background-color:#4f46e5;color:#ffffff;" class="mt-3 px-4 py-2.5 text-xs font-black active:scale-95 rounded-xl shadow-md transition cursor-pointer inline-flex items-center justify-center gap-2">
                             <i class="fas fa-copy text-sm"></i> Salin Nomor VA
                         </button>
                         @else

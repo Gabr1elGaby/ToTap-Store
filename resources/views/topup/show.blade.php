@@ -847,20 +847,20 @@
 
                                         <!-- Transfer Bank (Virtual Account) -->
                                         <label class="relative flex items-center justify-between p-3 border-2 rounded-xl cursor-pointer shadow-sm transition"
-                                               :class="selectedPayment === 'va' ? 'border-sky-600 dark:border-sky-500 bg-sky-50/80 dark:bg-gray-900 ring-2 ring-sky-500/20' : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800/80 hover:border-gray-300 dark:hover:border-gray-600'">
+                                               :class="selectedPayment === 'va' ? 'border-indigo-600 dark:border-indigo-500 bg-indigo-50/80 dark:bg-gray-900 ring-2 ring-indigo-500/20' : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800/80 hover:border-gray-300 dark:hover:border-gray-600'">
                                             <div class="flex items-center gap-3">
-                                                <input type="radio" name="payment_method" x-model="selectedPayment" value="va" class="w-4 h-4 text-sky-600 border-gray-300 focus:ring-sky-500 cursor-pointer shrink-0">
+                                                <input type="radio" name="payment_method" x-model="selectedPayment" value="va" class="w-4 h-4 text-indigo-600 border-gray-300 focus:ring-indigo-500 cursor-pointer shrink-0">
                                                 <span class="font-bold text-xs sm:text-sm text-gray-900 dark:text-white tracking-wide">Transfer Bank (VA)</span>
                                             </div>
-                                            <div class="w-8 h-8 rounded-lg bg-sky-100 dark:bg-sky-900/60 text-sky-700 dark:text-sky-300 flex items-center justify-center text-sm shadow-sm border border-sky-200 dark:border-sky-700 shrink-0 ml-3">
-                                                <svg class="w-4 h-4 text-sky-600 dark:text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <div class="w-8 h-8 rounded-lg bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 flex items-center justify-center text-sm shadow-sm border border-indigo-200 dark:border-indigo-700 shrink-0 ml-3">
+                                                <svg class="w-4 h-4 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21h18M4 18h16M6 18v-7m4 7v-7m4 7v-7m4 7v-7M3 11l9-7 9 7H3z" />
                                                 </svg>
                                             </div>
                                         </label>
-                                        <div x-show="selectedPayment === 'va'" x-transition class="p-3 border-2 border-sky-200 dark:border-sky-800 rounded-xl bg-sky-50/60 dark:bg-gray-900/60">
+                                        <div x-show="selectedPayment === 'va'" x-transition class="p-3 border-2 border-indigo-200 dark:border-indigo-800 rounded-xl bg-indigo-50/60 dark:bg-gray-900/60">
                                             <label class="block text-[11px] font-bold text-gray-600 dark:text-gray-300 mb-1.5">Pilih Bank Tujuan</label>
-                                            <select name="va_bank" x-model="selectedVaBank" class="w-full text-sm font-semibold rounded-lg border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-sky-500 focus:border-sky-500">
+                                            <select name="va_bank" x-model="selectedVaBank" class="w-full text-sm font-semibold rounded-lg border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-indigo-500 focus:border-indigo-500">
                                                 @foreach(\App\Services\FintarService::VA_BANKS as $vaCode => $vaName)
                                                     <option value="{{ $vaCode }}">Virtual Account {{ $vaName }}</option>
                                                 @endforeach

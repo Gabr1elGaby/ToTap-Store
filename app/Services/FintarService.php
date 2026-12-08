@@ -214,7 +214,9 @@ class FintarService
                     'amount'        => $result['amount'] ?? $amount,
                     'expires_at'    => $result['expires_at'] ?? null,
                     'va_code'       => $payment['payment_code'] ?? null,
-                    'va_bank_name'  => $payment['display_name'] ?? self::VA_BANKS[$bankCode],
+                    // display_name Fintar berbentuk "BRI Virtual Account": buang
+                    // akhiran itu agar tidak dobel dengan label di halaman.
+                    'va_bank_name'  => trim(str_ireplace('Virtual Account', '', (string) ($payment['display_name'] ?? ''))) ?: self::VA_BANKS[$bankCode],
                     'instructions'  => $payment['instructions'] ?? null,
                     'checkout_url'  => $result['checkout_url'] ?? null,
                     'raw'           => $result,
