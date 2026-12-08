@@ -86,7 +86,8 @@
                 <div class="bg-indigo-50 dark:bg-gray-900 p-4 sm:p-5 rounded-2xl border border-indigo-200 dark:border-gray-700 mb-8 space-y-2.5">
                     <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-2">
                         <div>
-                            <span class="text-xs font-black text-indigo-600 dark:text-indigo-300 uppercase tracking-wider block">Metode: {{ $isBalance ? 'Saldo Akun' : 'QRIS All Payment' }}</span>
+                            @php $snapHead = json_decode($transaction->snap_token, true) ?: []; $isVaHead = (($snapHead['method'] ?? '') === 'va'); @endphp
+                            <span class="text-xs font-black text-indigo-600 dark:text-indigo-300 uppercase tracking-wider block">Metode: {{ $isBalance ? 'Saldo Akun' : ($isVaHead ? ('Transfer Bank (VA) ' . ($snapHead['va_bank_name'] ?? '')) : 'QRIS All Payment') }}</span>
                             @if(!empty($transaction->transfer_nominal))
                                 <div class="pt-2 border-t border-indigo-100 dark:border-gray-800 flex justify-between items-center text-xs">
                                     <span class="font-bold text-gray-600 dark:text-gray-300">Nominal Transfer</span>
@@ -97,8 +98,10 @@
                                     <span class="font-black font-mono text-gray-800 dark:text-gray-100">Rp{{ number_format($transaction->transfer_fee, 0, ',', '.') }}</span>
                                 </div>
                             @endif
-                            @php $qrisFee = (int) ((json_decode($transaction->snap_token, true) ?: [])['qris_fee'] ?? 0); @endphp
-                            @if($qrisFee > 0)
+                            @php $qrisFee = (int) ((json_decode($transaction->snap_token, true) ?: [])['qris_fee'] ?? 0); $vaFeeHead = (int) ((json_decode($transaction->snap_token, true) ?: [])['va_fee'] ?? 0); @endphp
+                            @if($isVaHead && $vaFeeHead > 0)
+                                <span class="text-xs text-gray-600 dark:text-gray-300 font-medium">Harga Rp{{ number_format($transaction->amount - $vaFeeHead, 0, ',', '.') }} + Biaya VA Rp{{ number_format($vaFeeHead, 0, ',', '.') }}</span>
+                            @elseif($qrisFee > 0)
                                 <span class="text-xs text-gray-600 dark:text-gray-300 font-medium">Harga Rp{{ number_format($transaction->amount - $qrisFee, 0, ',', '.') }} + Biaya QRIS Rp{{ number_format($qrisFee, 0, ',', '.') }}</span>
                             @else
                                 <span class="text-xs text-gray-600 dark:text-gray-300 font-medium">Bebas biaya admin gateway (Rp0)</span>
@@ -330,7 +333,7 @@
 
                         <div>
                             <span class="px-3 py-1 bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 font-bold rounded-full text-xs uppercase tracking-wider">
-                                Pembayaran Lunas via {{ $isBalance ? 'Saldo Akun' : 'QRIS' }}
+                                Pembayaran Lunas via {{ $isBalance ? 'Saldo Akun' : ((($paymentData['method'] ?? '') === 'va') ? 'Transfer Bank (VA)' : 'QRIS') }}
                             </span>
                             <h3 class="text-2xl font-black text-gray-900 dark:text-white mt-3">Pesanan Sedang Diproses!</h3>
                             <p class="text-xs text-gray-500 dark:text-gray-400 mt-1 max-w-md mx-auto">
@@ -402,13 +405,102 @@
                 <div class="bg-red-50 dark:bg-red-950/40 rounded-3xl p-6 sm:p-8 mb-6 text-center border-2 border-red-200 dark:border-red-800 shadow-lg">
                     <div class="text-4xl mb-3">🚫</div>
                     <h3 class="text-lg font-black text-red-700 dark:text-red-300 mb-2">Pesanan Dibatalkan</h3>
-                    <p class="text-sm text-red-600 dark:text-red-400 font-medium mb-5">Invoice ini sudah ditutup dan QR-nya tidak dapat dibayar lagi. Silakan buat pesanan baru bila masih ingin melanjutkan.</p>
+                    <p class="text-sm text-red-600 dark:text-red-400 font-medium mb-5">Invoice ini sudah ditutup dan tidak dapat dibayar lagi. Silakan buat pesanan baru bila masih ingin melanjutkan.</p>
                     <a href="{{ route('topup.index') }}" class="inline-block font-bold py-3 px-6 rounded-2xl bg-red-600 text-white shadow hover:bg-red-700 transition-all text-sm">Buat Pesanan Baru</a>
                 </div>
                 @endif
 
                 <!-- 2. PENDING QRIS & PAYMENT CARD (Hidden if already paid or paid with balance) -->
                 <div id="topup-pending-card" class="{{ ($isPaid || $isCancelled) ? 'hidden' : '' }} bg-gray-50 dark:bg-gray-900 rounded-3xl p-6 sm:p-8 mb-6 text-center border-2 border-gray-200 dark:border-gray-700 shadow-lg">
+                    @if(($paymentData['method'] ?? 'qris') === 'va')
+                    <!-- Virtual Account Panel -->
+                    @php
+                        $vaCode = $paymentData['va_code'] ?? null;
+                        $vaBankName = $paymentData['va_bank_name'] ?? 'Bank';
+                        $vaExpiresAtMs = null;
+                        if (!empty($paymentData['expires_at'])) {
+                            $vaExpiresAtMs = strtotime($paymentData['expires_at']) * 1000;
+                        } elseif ($transaction->created_at) {
+                            $vaExpiresAtMs = ($transaction->created_at->timestamp + 86400) * 1000;
+                        }
+                        $vaSteps = [];
+                        $vaInstr = $paymentData['va_instructions'] ?? null;
+                        if (is_string($vaInstr) && trim($vaInstr) !== '') {
+                            $vaSteps = [$vaInstr];
+                        } elseif (is_array($vaInstr)) {
+                            array_walk_recursive($vaInstr, function ($v) use (&$vaSteps) {
+                                if (is_string($v) && trim($v) !== '') {
+                                    $vaSteps[] = $v;
+                                }
+                            });
+                            $vaSteps = array_slice(array_unique($vaSteps), 0, 12);
+                        }
+                    @endphp
+                    <div class="flex items-center justify-center gap-2 mb-3">
+                        <span class="px-3.5 py-1.5 bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300 border border-sky-300 dark:border-sky-700 rounded-full text-xs font-black uppercase tracking-wider">Virtual Account {{ $vaBankName }}</span>
+                    </div>
+                    <p class="text-xs font-semibold text-gray-600 dark:text-gray-300 mb-6">
+                        Transfer dari aplikasi bank {{ $vaBankName }} Anda ke nomor Virtual Account khusus pesanan ini. <br>
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-bold rounded-full mt-2 text-xs border border-emerald-300 dark:border-emerald-700">
+                            Nominal Transfer: Rp{{ number_format($transaction->amount, 0, ',', '.') }}
+                        </span>
+                    </p>
+
+                    <div class="max-w-md mx-auto p-5 bg-white dark:bg-gray-800 rounded-2xl shadow-md border-2 border-sky-200 dark:border-sky-800 mb-4">
+                        <span class="text-[11px] font-black text-gray-500 dark:text-gray-400 uppercase tracking-wider block mb-1">Nomor Virtual Account {{ $vaBankName }}</span>
+                        @if($vaCode)
+                        <div class="font-mono text-2xl sm:text-3xl font-black text-gray-900 dark:text-white select-all tracking-wider break-all">{{ $vaCode }}</div>
+                        <button type="button" onclick="navigator.clipboard.writeText('{{ $vaCode }}'); alert('Nomor Virtual Account berhasil disalin!');" class="mt-3 px-4 py-2.5 text-xs font-black text-white bg-sky-600 hover:bg-sky-700 active:scale-95 rounded-xl shadow-md transition cursor-pointer inline-flex items-center justify-center gap-2">
+                            <i class="fas fa-copy text-sm"></i> Salin Nomor VA
+                        </button>
+                        @else
+                        <div class="p-4 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs font-bold">
+                            Nomor Virtual Account tidak tersedia untuk transaksi ini. Silakan buat pesanan baru atau hubungi Admin ToTap Store.
+                        </div>
+                        @endif
+                    </div>
+
+                    @if($vaExpiresAtMs)
+                    <div id="va-countdown-wrap" class="mb-5 text-sm font-bold text-gray-700 dark:text-gray-200">
+                        Selesaikan pembayaran dalam <span id="va-countdown" class="text-red-600 dark:text-red-400 font-black">--:--</span>
+                    </div>
+                    <script>
+                        (function () {
+                            const el = document.getElementById('va-countdown');
+                            if (!el) return;
+                            const target = {{ $vaExpiresAtMs }};
+                            const tick = () => {
+                                const diff = Math.floor((target - Date.now()) / 1000);
+                                if (diff <= 0) {
+                                    el.textContent = '00:00';
+                                    const wrap = document.getElementById('va-countdown-wrap');
+                                    if (wrap) wrap.innerHTML = '<span class="text-red-600 dark:text-red-400 font-black">Nomor VA telah kedaluwarsa. Silakan buat pesanan baru.</span>';
+                                    return;
+                                }
+                                const h = Math.floor(diff / 3600);
+                                const m = String(Math.floor((diff % 3600) / 60)).padStart(2, '0');
+                                const sec = String(diff % 60).padStart(2, '0');
+                                el.textContent = h > 0 ? (String(h).padStart(2, '0') + ':' + m + ':' + sec) : (m + ':' + sec);
+                                setTimeout(tick, 1000);
+                            };
+                            tick();
+                        })();
+                    </script>
+                    @endif
+
+                    @if(!empty($vaSteps))
+                    <div class="max-w-md mx-auto text-left bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl p-4 mb-6">
+                        <div class="text-xs font-black text-gray-800 dark:text-gray-100 mb-2">Cara Membayar</div>
+                        <ol class="list-decimal list-inside space-y-1 text-xs text-gray-600 dark:text-gray-300 font-medium">
+                            @foreach($vaSteps as $step)
+                            <li>{{ $step }}</li>
+                            @endforeach
+                        </ol>
+                    </div>
+                    @else
+                    <p class="text-[11px] text-gray-400 dark:text-gray-500 max-w-md mx-auto mb-6">Buka aplikasi bank {{ $vaBankName }}, pilih menu Transfer / Bayar, lalu pilih Virtual Account dan masukkan nomor di atas beserta nominal persis seperti tertera. Pengiriman produk digital instan setelah pembayaran terverifikasi.</p>
+                    @endif
+                    @else
                     <!-- QRIS Header -->
                     <div class="flex items-center justify-center gap-2 mb-3">
                         <div class="bg-white p-2 rounded-xl shadow-sm border border-gray-200 inline-block">
@@ -469,6 +561,8 @@
                         <span class="px-2.5 py-1 bg-gray-200 dark:bg-gray-800 text-xs font-bold text-gray-700 dark:text-gray-300 rounded-lg">Livin'</span>
                         <span class="px-2.5 py-1 bg-gray-200 dark:bg-gray-800 text-xs font-bold text-gray-700 dark:text-gray-300 rounded-lg">BRImo</span>
                     </div>
+
+                    @endif
 
                     <!-- Action Buttons -->
                     <div class="space-y-3 max-w-md mx-auto">
@@ -549,7 +643,7 @@
             Swal.fire({
                 icon: 'warning',
                 title: 'Batalkan pesanan ini?',
-                text: 'Invoice akan ditutup dan QR tidak dapat dibayar lagi.',
+                text: 'Invoice akan ditutup dan tidak dapat dibayar lagi.',
                 showCancelButton: true,
                 confirmButtonText: 'Ya, Batalkan',
                 cancelButtonText: 'Kembali',

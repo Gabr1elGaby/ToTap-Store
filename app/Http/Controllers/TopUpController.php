@@ -655,7 +655,7 @@ class TopUpController extends Controller
                 ? \App\Helpers\InvoiceHelper::generateAppPremiumInvoice() 
                 : \App\Helpers\InvoiceHelper::generateTopUpInvoice());
             
-        $paymentMethod = $request->payment_method === 'balance' ? 'balance' : 'qris';
+        $paymentMethod = $request->payment_method === 'balance' ? 'balance' : ($request->payment_method === 'va' ? 'va' : 'qris');
         $user = auth()->user();
 
         // Program Reseller: tentukan reseller pemilik kode referral pesanan ini
@@ -820,6 +820,81 @@ class TopUpController extends Controller
             }
             return redirect()->route('topup.checkout.show', $transaction->id)->with('success', 'Pembayaran via Saldo Akun berhasil! Pesanan Anda sedang dipersiapkan oleh Admin.');
         }
+        }
+
+        // JIKA PEMBAYARAN TRANSFER BANK (VIRTUAL ACCOUNT) VIA FINTAR
+        if ($paymentMethod === 'va') {
+            // Biaya VA Fintar dibebankan ke pembeli (gross up), sehingga dana
+            // bersih yang diterima tetap persis $finalAmount.
+            $vaBankCode = (string) $request->input('va_bank', '');
+            if (!isset(\App\Services\FintarService::VA_BANKS[$vaBankCode])) {
+                return back()->with('error', 'Silakan pilih bank untuk pembayaran Virtual Account terlebih dahulu.');
+            }
+
+            $vaFeeCalc = \App\Helpers\VaFeeHelper::grossUp((int) $finalAmount);
+            $vaFee = $vaFeeCalc['fee'];
+            $vaTotalAmount = $vaFeeCalc['total'];
+
+            // Batas resmi VA Fintar: total Rp10.000 sampai Rp10.000.000.
+            if ($vaTotalAmount < 10000 || $vaTotalAmount > 10000000) {
+                return back()->with('error', 'Pembayaran Virtual Account hanya tersedia untuk total Rp10.000 sampai Rp10.000.000. Silakan gunakan QRIS untuk nominal ini.');
+            }
+
+            $custName = auth()->check() ? auth()->user()->name : ($playerId ?: 'Pelanggan ToTap');
+            $custEmail = auth()->check() ? auth()->user()->email : (filter_var($playerId, FILTER_VALIDATE_EMAIL) ? $playerId : 'customer@totapstore.com');
+            $productTitle = ($game->name ?? 'Game') . ' - ' . ($product->name ?? 'Top Up');
+
+            $fintar = app(\App\Services\FintarService::class);
+            $fintarRes = $fintar->createVaTransaction([
+                'external_id'    => $orderId,
+                'amount'         => $vaTotalAmount,
+                'product_name'   => $productTitle,
+                'customer_name'  => $custName,
+                'customer_email' => $custEmail,
+                'bank_code'      => $vaBankCode,
+                'return_url'     => 'https://totapstore.com/topup/checkout/' . $orderId,
+            ]);
+
+            if (empty($fintarRes['success']) || empty($fintarRes['va_code'])) {
+                \Illuminate\Support\Facades\Log::error('Fintar VA creation failed, transaction aborted: ' . ($fintarRes['message'] ?? ''));
+                return back()->with('error', 'Pembayaran Virtual Account sedang bermasalah. Silakan coba lagi beberapa saat lagi atau gunakan QRIS. Jika masih gagal, hubungi Admin ToTap Store.');
+            }
+
+            $transaction = \App\Models\Transaction::create([
+                'id' => $orderId,
+                'user_id' => auth()->id(),
+                'game_id' => $game->id,
+                'game_product_id' => $product->id,
+                'target_field_1' => $playerId,
+                'target_field_2' => $isZoneRequired ? $zoneId : null,
+                'transfer_nominal' => $transferNominal,
+                'transfer_fee' => $transferFeeAmount,
+                'amount' => $vaTotalAmount,
+                'discount_amount' => $discountAmount,
+                'original_amount' => $originalPrice,
+                'promo_title' => $promoTitle,
+                'payment_method' => 'va',
+                'referral_referrer_id' => $referrerId,
+                'status' => 'pending',
+                'snap_token' => json_encode([
+                    'type'           => 'virtual_account',
+                    'gateway'        => 'fintar',
+                    'fintar_id'      => $fintarRes['id'] ?? null,
+                    'method'         => 'va',
+                    'va_bank'        => $vaBankCode,
+                    'va_bank_name'   => $fintarRes['va_bank_name'] ?? \App\Services\FintarService::VA_BANKS[$vaBankCode],
+                    'va_code'        => $fintarRes['va_code'],
+                    'va_instructions' => $fintarRes['instructions'] ?? null,
+                    'base_amount'    => (int) $finalAmount,
+                    'va_fee'         => (int) $vaFee,
+                    'unique_code'    => 0,
+                    'amount'         => (int) $vaTotalAmount,
+                    'expires_at'     => $fintarRes['expires_at'] ?? ($fintarRes['raw']['expires_at'] ?? null),
+                    'checkout_url'   => $fintarRes['checkout_url'] ?? null,
+                ]),
+            ]);
+
+            return redirect()->route('topup.checkout.show', $transaction->id);
         }
 
         // JIKA PEMBAYARAN QRIS VIA FINTAR PAYMENT GATEWAY
