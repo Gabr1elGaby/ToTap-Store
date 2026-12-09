@@ -502,16 +502,36 @@ class GameProductController extends Controller
                 $count++;
             }
 
-            // Hapus permanen produk lama yang statusnya empty atau tidak ada di API
-            if (!empty($syncedCodes)) {
-                GameProduct::where('game_id', $game->id)
-                    ->whereNotIn('product_code', $syncedCodes)
-                    ->delete();
+            // Bersihkan produk lama yang tidak ada di daftar API atau
+            // statusnya bukan available. Produk yang sudah punya riwayat
+            // (transaksi atau stok) TIDAK dihapus permanen karena database
+            // menolak menghapus produk yang dirujuk transaksi; produk
+            // seperti itu ditandai discontinued saja agar tersembunyi
+            // dari toko tetapi riwayatnya utuh. Hanya produk yang belum
+            // pernah dipakai sama sekali yang dihapus.
+            $staleProducts = GameProduct::where('game_id', $game->id)
+                ->where(function ($q) use ($syncedCodes) {
+                    $q->whereNotIn('product_code', $syncedCodes)
+                        ->orWhere('status', '!=', 'available');
+                })
+                ->get();
+            foreach ($staleProducts as $stale) {
+                $hasHistory = \App\Models\Transaction::where('game_product_id', $stale->id)->exists()
+                    || $stale->stocks()->exists();
+                if ($hasHistory) {
+                    if ($stale->status !== 'discontinued') {
+                        $stale->update(['status' => 'discontinued']);
+                    }
+                    continue;
+                }
+                try {
+                    $stale->delete();
+                } catch (\Illuminate\Database\QueryException $e) {
+                    // Jaring pengaman: rujukan lain yang belum dikenal
+                    // membuat penghapusan ditolak, tandai discontinued.
+                    $stale->update(['status' => 'discontinued']);
+                }
             }
-            
-            GameProduct::where('game_id', $game->id)
-                ->where('status', '!=', 'available')
-                ->delete();
 
             return redirect()->route('admin.games.products.index', $game)->with('success', "Sinkronisasi Berhasil! {$count} item aktif dan valid berhasil diperbarui.");
         } catch (\Exception $e) {
