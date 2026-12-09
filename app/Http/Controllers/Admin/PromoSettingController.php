@@ -74,6 +74,9 @@ class PromoSettingController extends Controller
             'promo_date_min_profit'         => 'nullable|numeric|min:0|max:100',
             'promo_date_categories'         => 'nullable|array',
             'promo_date_banner'             => 'nullable|image|mimes:jpeg,png,jpg,webp,gif|max:5120',
+
+            'promo_popup_image'             => 'nullable|image|mimes:jpeg,png,jpg,webp,gif|max:5120',
+            'promo_popup_link'              => 'nullable|string|max:500',
         ]);
 
         // 1. First Time User Discount
@@ -157,6 +160,19 @@ class PromoSettingController extends Controller
         $dateCats = $request->input('promo_date_categories', ['all']);
         if (empty($dateCats)) $dateCats = ['all'];
         Setting::set('promo_date_categories', json_encode(array_values((array)$dateCats)));
+
+        // 5. Popup Promo untuk semua pengunjung (poster diganti dari sini,
+        // tanpa perlu mengubah kode; kosongkan link bila klik gambar hanya
+        // menutup popup).
+        Setting::set('promo_popup_active', $request->has('promo_popup_active') ? '1' : '0');
+        Setting::set('promo_popup_link', trim((string) $request->input('promo_popup_link', '')));
+
+        if ($request->hasFile('promo_popup_image')) {
+            $file = $request->file('promo_popup_image');
+            $filename = 'popup-promo-' . time() . '.' . $file->getClientOriginalExtension();
+            $file->move(public_path('images'), $filename);
+            Setting::set('promo_popup_image', 'images/' . $filename);
+        }
 
         return back()->with('success', 'Pengaturan Diskon Pengguna Baru, Promo Hari Spesial & Promo Tanggal Khusus berhasil diperbarui dan aktif otomatis!');
     }

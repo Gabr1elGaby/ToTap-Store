@@ -120,6 +120,12 @@ class PromoHelper
             'date_promo_min_profit'   => (float) Setting::get('promo_date_min_profit', 2),
             'date_promo_categories'   => array_values($datePromoCats),
             'date_promo_banner'       => Setting::get('promo_date_banner', ''),
+
+            // 4. Popup Promo: poster popup untuk semua pengunjung (tamu maupun
+            // yang sudah login), gambarnya diatur dari halaman admin ini.
+            'popup_active'            => (bool) Setting::get('promo_popup_active', false),
+            'popup_image'             => Setting::get('promo_popup_image', ''),
+            'popup_link'              => Setting::get('promo_popup_link', ''),
         ];
 
         return static::$cachedSettings;
