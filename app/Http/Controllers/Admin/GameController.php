@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Game;
+use App\Models\GameProduct;
 use App\Models\Setting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -51,6 +52,33 @@ class GameController extends Controller
 
         $games = $query->paginate(25)->appends($request->query());
 
+        // Rentang keuntungan per game untuk kolom Keuntungan: persentase
+        // dihitung seperti definisi keuntungan toko di PromoHelper, yaitu
+        // (harga jual - harga modal) / harga modal. Produk yang dihitung
+        // mengikuti saringan yang sama dengan hitungan Jumlah Nominal,
+        // ditambah syarat kedua harganya terisi agar persentasenya bisa
+        // dihitung.
+        $marginProducts = GameProduct::whereIn('game_id', $games->pluck('id'))
+            ->where('status', 'available')
+            ->where('price_modal', '>', 0)
+            ->where('price_sell', '>', 0)
+            ->where('name', 'not like', '%first top%')
+            ->where('name', 'not like', '%first-top%')
+            ->where('name', 'not like', '%first topup%')
+            ->where('name', 'not like', '%skin%')
+            ->where('product_code', 'not like', '%skin%')
+            ->get(['game_id', 'price_modal', 'price_sell']);
+        $marginMap = [];
+        foreach ($marginProducts->groupBy('game_id') as $marginGameId => $items) {
+            $percents = $items->map(function ($product) {
+                return ((float) $product->price_sell - (float) $product->price_modal) / (float) $product->price_modal * 100;
+            });
+            $marginMap[$marginGameId] = [
+                'min' => (int) round($percents->min()),
+                'max' => (int) round($percents->max()),
+            ];
+        }
+
         // Count totals for tab badges
         $totalAll = Game::count();
         $totalApp = Game::where(function($q) {
@@ -93,7 +121,7 @@ class GameController extends Controller
             $vipApiError = $e->getMessage();
         }
 
-        return view('admin.games.index', compact('games', 'vipBalance', 'vipProfileData', 'categoryFilter', 'totalAll', 'totalGame', 'totalApp', 'vipApiError'));
+        return view('admin.games.index', compact('games', 'vipBalance', 'vipProfileData', 'categoryFilter', 'totalAll', 'totalGame', 'totalApp', 'vipApiError', 'marginMap'));
     }
 
     /**

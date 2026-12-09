@@ -118,6 +118,7 @@
                                     <th class="py-3.5 px-4">Game</th>
                                     <th class="py-3.5 px-4">Kategori</th>
                                     <th class="py-3.5 px-4">Jumlah Nominal</th>
+                                    <th class="py-3.5 px-4">Keuntungan</th>
                                     <th class="py-3.5 px-4">Status</th>
                                     <th class="py-3.5 px-4 text-right">Aksi</th>
                                 </tr>
@@ -143,6 +144,19 @@
                                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800">
                                             {{ $game->products_count }} Item
                                         </span>
+                                    </td>
+                                    <td class="py-3.5 px-4">
+                                        @if(isset($marginMap[$game->id]))
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-green-500/10 text-green-600 dark:text-green-400 border border-green-500/20">
+                                                @if($marginMap[$game->id]['min'] === $marginMap[$game->id]['max'])
+                                                    {{ $marginMap[$game->id]['min'] }}%
+                                                @else
+                                                    {{ $marginMap[$game->id]['min'] }}% - {{ $marginMap[$game->id]['max'] }}%
+                                                @endif
+                                            </span>
+                                        @else
+                                            <span class="text-xs font-semibold text-gray-400 dark:text-gray-500">-</span>
+                                        @endif
                                     </td>
                                     <td class="py-3.5 px-4">
                                         <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold {{ $game->is_active ? 'bg-green-500/10 text-green-600 dark:text-green-400 border border-green-500/20' : 'bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20' }}">
