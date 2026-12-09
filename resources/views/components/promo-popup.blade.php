@@ -105,11 +105,15 @@
                 document.body.style.overflow = 'hidden';
                 startAuto();
             }
-            // Poster ditunda pemuatannya khusus di HP: gambar awalnya
-            // hanya disimpan di data-src (tanpa src), supaya poster tidak
-            // masuk muatan awal halaman dan tidak menjadi LCP di HP.
-            // Di desktop src dipasang segera seperti perilaku lama.
-            var isMobile = window.matchMedia('(max-width: 767px)').matches;
+            // Poster ditunda pemuatannya di semua perangkat: gambar
+            // awalnya hanya disimpan di data-src (tanpa src), supaya
+            // poster tidak masuk muatan awal halaman dan tidak menjadi
+            // LCP. Awalnya penundaan ini hanya berlaku di HP, tetapi
+            // laporan PageSpeed desktop 9 Des 2026 menunjukkan poster
+            // PNG 2 MB ini menjadi LCP desktop juga (skor turun ke 72),
+            // jadi src sekarang dipasang setelah window load di desktop
+            // maupun HP. Popup tetap tampil begitu poster siap, sama
+            // seperti sebelumnya.
             var srcAssigned = false;
             function assignSrcs() {
                 if (srcAssigned) return;
@@ -144,9 +148,7 @@
                     });
                 })(imgs[j], imgs[j] === firstImg);
             }
-            if (!isMobile) {
-                assignSrcs();
-            } else if (document.readyState === 'complete') {
+            if (document.readyState === 'complete') {
                 assignSrcs();
             } else {
                 window.addEventListener('load', assignSrcs);
