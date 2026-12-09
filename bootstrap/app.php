@@ -27,6 +27,15 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => \App\Http\Middleware\RoleMiddleware::class,
             'subscribed' => \App\Http\Middleware\CheckSubscription::class,
         ]);
+        // Cookie penanda popup (promo_popup_seen, reseller_popup_seen)
+        // dipasang oleh JavaScript peramban sebagai teks biasa. Tanpa
+        // pengecualian ini, middleware enkripsi cookie Laravel membuang
+        // nilainya karena tidak terenkripsi, sehingga server menganggap
+        // popup belum pernah tampil dan menggambarnya di setiap halaman.
+        $middleware->encryptCookies(except: [
+            'promo_popup_seen',
+            'reseller_popup_seen',
+        ]);
         $middleware->validateCsrfTokens(except: [
             'api/payment/webhook',
             'api/callback/*',
