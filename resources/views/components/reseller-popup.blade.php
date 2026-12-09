@@ -36,6 +36,10 @@
                 }
                 setTimeout(function () {
                     if (!imgOk) return; // Gambar belum terpasang: jangan tampilkan popup kosong.
+                    // Penjaga sisi peramban: bila penanda tampil sudah ada
+                    // (misalnya halaman ini tersaji dari tembolok), jangan
+                    // tampilkan lagi walau gambarnya sudah digambar server.
+                    if (document.cookie.indexOf('reseller_popup_seen=') !== -1) return;
                     // Tandai sudah tampil dengan cookie sesi peramban, sama
                     // seperti popup promo, agar kedua popup sinkron: tampil
                     // sekali pada setiap sesi peramban dan ditandai hanya

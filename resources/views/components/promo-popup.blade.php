@@ -78,6 +78,10 @@
             var resellerSeen = false;
             function tryShow() {
                 if (shown || !imgOk) return;
+                // Penjaga sisi peramban: bila penanda tampil sudah ada
+                // (misalnya halaman ini tersaji dari tembolok), jangan
+                // tampilkan lagi walau gambarnya sudah digambar server.
+                if (document.cookie.indexOf('promo_popup_seen=') !== -1) { shown = true; return; }
                 // Urutan tampil yang pasti: popup reseller selalu lebih
                 // dulu. Popup reseller butuh waktu sebentar untuk muncul,
                 // jadi ketidakhadirannya pada milidetik awal tidak boleh
