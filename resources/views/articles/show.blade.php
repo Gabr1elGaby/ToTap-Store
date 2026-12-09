@@ -59,17 +59,37 @@
     </script>
 
     <!-- Google Tag Manager / Analytics -->
-    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-    })(window,document,'script','dataLayer','GTM-NVR2XKKS');</script>
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-JN1N5Z9NFH"></script>
+    <!-- Google Tag Manager dan GA4 dimuat TERTUNDA (pola sama seperti
+         homepage sejak PR #65): skrip analitik sekitar 297 KiB tidak ikut
+         muatan awal, baru dimuat pada interaksi pertama pengunjung atau
+         4 detik setelah halaman selesai dimuat. Pageview tetap tercatat. -->
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'G-JN1N5Z9NFH');
+      (function () {
+          var analyticsLoaded = false;
+          function loadAnalytics() {
+              if (analyticsLoaded) return;
+              analyticsLoaded = true;
+              window.dataLayer.push({'gtm.start': new Date().getTime(), event: 'gtm.js'});
+              var gtmScript = document.createElement('script');
+              gtmScript.async = true;
+              gtmScript.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-NVR2XKKS';
+              document.head.appendChild(gtmScript);
+              var gaScript = document.createElement('script');
+              gaScript.async = true;
+              gaScript.src = 'https://www.googletagmanager.com/gtag/js?id=G-JN1N5Z9NFH';
+              document.head.appendChild(gaScript);
+              gtag('js', new Date());
+              gtag('config', 'G-JN1N5Z9NFH');
+          }
+          ['scroll', 'click', 'touchstart', 'mousemove', 'keydown'].forEach(function (evt) {
+              window.addEventListener(evt, loadAnalytics, { once: true, passive: true });
+          });
+          window.addEventListener('load', function () {
+              setTimeout(loadAnalytics, 4000);
+          });
+      })();
     </script>
 
     <!-- Early Theme Initialization to prevent flicker -->
@@ -80,8 +100,15 @@
     </script>
 
     <!-- Fonts & Icons -->
-    <link href="https://fonts.googleapis.com/css2?family=Righteous&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    {{-- CSS pihak ketiga tidak memblokir render (preload lalu ditukar
+         menjadi stylesheet, cadangan noscript), pola homepage PR #64. --}}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Righteous&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Righteous&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
+    <link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 
     <!-- Styles -->
@@ -295,7 +322,7 @@
         <!-- Featured Image -->
         @if($article->thumbnail)
             <div class="mb-8 rounded-3xl overflow-hidden border border-slate-200 shadow-lg max-h-[480px] bg-slate-100 group">
-                <img src="{{ $article->thumbnail }}" alt="{{ $article->title }}" class="w-full h-full object-cover group-hover:scale-102 transition-transform duration-500">
+                <img src="{{ $article->thumbnail }}" alt="{{ $article->title }}" loading="eager" fetchpriority="high" decoding="async" class="w-full h-full object-cover group-hover:scale-102 transition-transform duration-500">
             </div>
         @endif
 
@@ -374,7 +401,7 @@
                         <a href="{{ route('articles.show', $rel->slug) }}" class="bg-white rounded-3xl border border-slate-200 hover:border-emerald-500/40 overflow-hidden group flex flex-col transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-emerald-500/10">
                             <div class="aspect-[16/10] bg-slate-100 overflow-hidden relative">
                                 @if($rel->thumbnail)
-                                    <img src="{{ $rel->thumbnail }}" alt="{{ $rel->title }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out">
+                                    <img src="{{ $rel->thumbnail }}" alt="{{ $rel->title }}" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out">
                                 @else
                                     <div class="w-full h-full flex items-center justify-center text-3xl">🎮</div>
                                 @endif
@@ -411,7 +438,7 @@
     <footer class="bg-white border-t border-slate-200 text-slate-500 py-10 text-xs mt-12">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-6">
             <div class="flex items-center gap-3">
-                <img src="{{ asset('images/logo-totap-v2.png') }}" alt="ToTap Store" class="h-9 w-auto">
+                <picture>@if(file_exists(base_path('images/logo-totap-v2-mobile.webp')))<source media="(max-width: 767px)" srcset="{{ asset('images/logo-totap-v2-mobile.webp') }}" type="image/webp">@endif<img src="{{ asset('images/logo-totap-v2.png') }}" alt="ToTap Store" class="h-9 w-auto"></picture>
                 <div class="flex flex-col">
                     <span class="logo-font text-slate-900 text-base tracking-wider">TOTAP STORE</span>
                     <span class="text-[10px] text-slate-500">Penyedia Top Up Game & Aplikasi Premium Terpercaya</span>
