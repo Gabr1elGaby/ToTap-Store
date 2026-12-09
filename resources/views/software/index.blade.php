@@ -146,5 +146,6 @@
 
     <x-auth-modals />
         <x-reseller-popup />
+        <x-promo-popup />
     </body>
 </html>

@@ -119,5 +119,6 @@
         <x-mobile-bottom-nav />
 
         <x-reseller-popup />
+        <x-promo-popup />
 </body>
 </html>

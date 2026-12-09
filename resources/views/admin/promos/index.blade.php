@@ -667,6 +667,51 @@
                     </div>
                 </div>
 
+                <!-- CARD 4: Popup Promo untuk Semua Pengunjung -->
+                <div class="bg-white dark:bg-gray-800 rounded-3xl p-6 border-2 border-indigo-300 dark:border-indigo-900/80 shadow-lg space-y-5"
+                     x-data="{ popupActive: {{ $settings['popup_active'] ? 'true' : 'false' }} }">
+                    <div class="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 pb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-lg font-bold">
+                                📣
+                            </div>
+                            <div>
+                                <h3 class="font-black text-gray-900 dark:text-white text-sm sm:text-base leading-tight">Popup Promo</h3>
+                                <span class="text-[11px] text-gray-500 dark:text-gray-400 font-medium block">Poster popup yang tampil ke semua pengunjung, yang belum login maupun yang sudah login, tanpa syarat apa pun.</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button type="button" @click="popupActive = !popupActive"
+                                    class="px-3 py-1.5 rounded-xl font-black text-xs transition shadow-sm cursor-pointer"
+                                    :class="popupActive ? 'bg-emerald-500 hover:bg-emerald-600 text-white' : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300'">
+                                <span x-text="popupActive ? '✓ AKTIF' : '✕ NONAKTIF'"></span>
+                            </button>
+                            <input type="checkbox" name="promo_popup_active" value="1" x-model="popupActive" class="w-5 h-5 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500 cursor-pointer">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-200 mb-1.5">🖼️ Gambar / Poster Popup</label>
+                            @if(!empty($settings['popup_image']))
+                                <div class="mb-2 rounded-xl overflow-hidden border border-gray-300 dark:border-gray-700 max-h-40 bg-slate-950 flex items-center justify-center">
+                                    <img src="{{ asset($settings['popup_image']) }}" alt="Poster Popup Promo" class="w-full h-auto object-cover max-h-40">
+                                </div>
+                            @endif
+                            <input type="file" name="promo_popup_image" accept="image/*" class="w-full text-xs text-gray-500 dark:text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 dark:file:bg-indigo-950 dark:file:text-indigo-300 hover:file:bg-indigo-100 dark:hover:file:bg-indigo-900 cursor-pointer">
+                            <span class="text-[10px] text-gray-400 mt-1 block">Upload poster baru untuk mengganti gambar popup. Selama tombol di atas AKTIF dan ada gambar, popup tampil otomatis; tidak perlu mengubah kode setiap ganti promo.</span>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-200 mb-1">🔗 Link Tujuan Saat Gambar Diklik (Opsional)</label>
+                            <input type="text" name="promo_popup_link" value="{{ old('promo_popup_link', $settings['popup_link']) }}" placeholder="Contoh: https://totapstore.com atau /reseller" class="w-full px-3.5 py-2.5 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white border border-gray-300 dark:border-gray-600 rounded-xl text-sm font-bold focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500">
+                            <span class="text-[10px] text-gray-400 mt-1 block">Kosongkan bila klik gambar cukup menutup popup saja.</span>
+                            <div class="pt-3 text-xs font-medium text-gray-500 dark:text-gray-400">
+                                💡 <em>Popup muncul sekali pada setiap sesi kunjungan. Bila pengunjung yang sudah login juga mendapat popup reseller, popup promo menunggu sampai popup reseller ditutup agar tidak bertumpuk.</em>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Tombol Simpan -->
                 <div class="flex justify-end pt-2">
                     <button type="submit" class="px-8 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-black text-sm shadow-xl shadow-indigo-600/30 transition flex items-center gap-2 cursor-pointer">
