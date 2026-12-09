@@ -55,7 +55,7 @@
                     @endif
                     <div class="w-full h-48 relative overflow-hidden bg-gray-100 dark:bg-gray-700 flex items-center justify-center">
                         @if(!empty($game->thumbnail))
-                            <img src="{{ $game->thumbnail }}" alt="{{ $game->name }}" class="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-300 {{ !$isAvailable ? 'grayscale-[40%] opacity-80' : '' }}" onerror="this.classList.add('hidden')">
+                            <img src="{{ $game->thumbnail }}" alt="{{ $game->name }}" @if($loop->first) loading="eager" fetchpriority="high" @else loading="lazy" @endif decoding="async" class="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-300 {{ !$isAvailable ? 'grayscale-[40%] opacity-80' : '' }}" onerror="this.classList.add('hidden')">
                         @endif
                         <div class="absolute inset-0 w-full h-full bg-gradient-to-br from-indigo-600 to-slate-900 flex flex-col items-center justify-center text-white p-4 shadow-inner {{ !empty($game->thumbnail) ? 'hidden' : '' }}">
                             <span class="text-3xl mb-1">🎮</span>

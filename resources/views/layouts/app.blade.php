@@ -5,21 +5,37 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <link rel="canonical" href="{{ url()->current() }}">
         <meta name="google-site-verification" content="oxfKQl2rW_hSKMa0neoDOXt1oeVRlOwxuADP8NE4fkg" />
-        <!-- Google Tag Manager -->
-        <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-        new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-        j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-        'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-        })(window,document,'script','dataLayer','GTM-NVR2XKKS');</script>
-        <!-- End Google Tag Manager -->
-        <!-- Google tag (gtag.js) -->
-        <script async src="https://www.googletagmanager.com/gtag/js?id=G-JN1N5Z9NFH"></script>
+        <!-- Google Tag Manager dan GA4 dimuat TERTUNDA (pola sama seperti
+             homepage sejak PR #65): skrip analitik tidak ikut muatan awal,
+             baru dimuat pada interaksi pertama pengunjung atau 4 detik
+             setelah halaman selesai dimuat. Pageview tetap tercatat. -->
         <script>
           window.dataLayer = window.dataLayer || [];
           function gtag(){dataLayer.push(arguments);}
-          gtag('js', new Date());
-
-          gtag('config', 'G-JN1N5Z9NFH');
+          (function () {
+              var analyticsLoaded = false;
+              function loadAnalytics() {
+                  if (analyticsLoaded) return;
+                  analyticsLoaded = true;
+                  window.dataLayer.push({'gtm.start': new Date().getTime(), event: 'gtm.js'});
+                  var gtmScript = document.createElement('script');
+                  gtmScript.async = true;
+                  gtmScript.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-NVR2XKKS';
+                  document.head.appendChild(gtmScript);
+                  var gaScript = document.createElement('script');
+                  gaScript.async = true;
+                  gaScript.src = 'https://www.googletagmanager.com/gtag/js?id=G-JN1N5Z9NFH';
+                  document.head.appendChild(gaScript);
+                  gtag('js', new Date());
+                  gtag('config', 'G-JN1N5Z9NFH');
+              }
+              ['scroll', 'click', 'touchstart', 'mousemove', 'keydown'].forEach(function (evt) {
+                  window.addEventListener(evt, loadAnalytics, { once: true, passive: true });
+              });
+              window.addEventListener('load', function () {
+                  setTimeout(loadAnalytics, 4000);
+              });
+          })();
         </script>
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
@@ -38,13 +54,23 @@
             document.documentElement.style.backgroundColor = '#f8fafc';
         </script>
 
-        <link href="https://fonts.googleapis.com/css2?family=Righteous&display=swap" rel="stylesheet">
-        <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+        {{-- CSS pihak ketiga tidak memblokir render (preload lalu ditukar
+             menjadi stylesheet, cadangan noscript), pola homepage PR #64.
+             CSS Vite di bawah tetap dimuat normal. --}}
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+        <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Righteous&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+        <noscript><link href="https://fonts.googleapis.com/css2?family=Righteous&display=swap" rel="stylesheet"></noscript>
+        <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+        <noscript><link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&display=swap" rel="stylesheet"></noscript>
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
-        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+        <link rel="preload" as="style" href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+        <noscript><link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" /></noscript>
+        <link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" onload="this.onload=null;this.rel='stylesheet'">
+        <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -98,7 +124,7 @@
             <footer class="bg-white dark:bg-gray-900 text-gray-600 dark:text-gray-400 pt-8 pb-24 md:pb-8 border-t border-gray-200 dark:border-gray-800 transition-colors duration-200">
                 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center">
                     <div class="flex items-center gap-1 mb-4 md:mb-0">
-                        <img src="{{ asset('images/logo-totap-v2.png') }}" alt="ToTap Store" class="h-14 w-auto object-contain drop-shadow-md">
+                        <picture>@if(file_exists(base_path('images/logo-totap-v2-mobile.webp')))<source media="(max-width: 767px)" srcset="{{ asset('images/logo-totap-v2-mobile.webp') }}" type="image/webp">@endif<img src="{{ asset('images/logo-totap-v2.png') }}" alt="ToTap Store" class="h-14 w-auto object-contain drop-shadow-md"></picture>
                         <span class="ml-3 text-2xl text-gray-900 dark:text-white tracking-widest whitespace-nowrap" style="font-family: 'Righteous', cursive; text-shadow: 1px 1px 2px rgba(0,0,0,0.2);">TOTAP STORE</span>
                     </div>
                     <div class="flex flex-col md:flex-row items-center gap-2 md:gap-4 text-sm">
