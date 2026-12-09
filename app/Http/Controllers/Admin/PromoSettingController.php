@@ -95,7 +95,7 @@ class PromoSettingController extends Controller
         if ($request->hasFile('promo_first_user_banner')) {
             $file = $request->file('promo_first_user_banner');
             $filename = 'banner-promo-pengguna-baru-' . time() . '.' . $file->getClientOriginalExtension();
-            $this->storeUploadedImage($file, $filename);
+            $filename = $this->storeUploadedImage($file, $filename);
             Setting::set('promo_first_user_banner', 'images/' . $filename);
         }
 
@@ -120,7 +120,7 @@ class PromoSettingController extends Controller
         if ($request->hasFile('promo_day_banner')) {
             $file = $request->file('promo_day_banner');
             $filename = 'banner-promo-hari-' . time() . '.' . $file->getClientOriginalExtension();
-            $this->storeUploadedImage($file, $filename);
+            $filename = $this->storeUploadedImage($file, $filename);
             Setting::set('promo_day_banner', 'images/' . $filename);
         }
 
@@ -157,7 +157,7 @@ class PromoSettingController extends Controller
         if ($request->hasFile('promo_date_banner')) {
             $file = $request->file('promo_date_banner');
             $filename = 'banner-promo-tanggal-' . time() . '.' . $file->getClientOriginalExtension();
-            $this->storeUploadedImage($file, $filename);
+            $filename = $this->storeUploadedImage($file, $filename);
             Setting::set('promo_date_banner', 'images/' . $filename);
         }
 
@@ -205,7 +205,7 @@ class PromoSettingController extends Controller
                     continue;
                 }
                 $filename = 'popup-promo-' . time() . '-' . uniqid() . '.' . $newFile->getClientOriginalExtension();
-                $this->storeUploadedImage($newFile, $filename);
+                $filename = $this->storeUploadedImage($newFile, $filename);
                 $keptSlides[] = ['image' => 'images/' . $filename, 'link' => trim((string) $request->input('promo_popup_new_link', ''))];
             }
         }
@@ -228,9 +228,14 @@ class PromoSettingController extends Controller
      * folder public seperti biasa, lalu disalin ke <root>/images bila
      * folder itu ada dan berbeda tempat.
      */
-    private function storeUploadedImage($file, string $filename): void
+    private function storeUploadedImage($file, string $filename): string
     {
-        $file->move(public_path('images'), $filename);
+        $finalName = $this->convertUploadToWebp($file, $filename);
+        if ($finalName !== null) {
+            $filename = $finalName;
+        } else {
+            $file->move(public_path('images'), $filename);
+        }
 
         try {
             $rootImages = base_path('images');
@@ -240,6 +245,66 @@ class PromoSettingController extends Controller
         } catch (\Throwable $e) {
             // Salinan tambahan gagal tidak boleh menggagalkan penyimpanan
             // pengaturan; berkas utama sudah tersimpan di folder public.
+        }
+
+        return $filename;
+    }
+
+    /**
+     * Kecilkan dan ubah unggahan gambar menjadi WebP (sisi terpanjang
+     * maksimal 1000 piksel, kualitas 82) memakai GD, supaya poster dan
+     * banner promo tidak lagi berukuran megabita seperti poster PNG
+     * 1600x1600 2 MB yang menjadi LCP di laporan PageSpeed 9 Des 2026.
+     * Mengembalikan nama berkas .webp yang tersimpan di folder public
+     * images, atau null bila konversi tidak bisa dilakukan (GD atau
+     * dukungan WebP tidak ada, berkas GIF yang mungkin beranimasi, atau
+     * galat apa pun) supaya pemanggil menyimpan berkas aslinya.
+     */
+    private function convertUploadToWebp($file, string $filename): ?string
+    {
+        try {
+            $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
+            if ($ext === 'webp' || $ext === 'gif') {
+                return null;
+            }
+            if (!function_exists('imagewebp') || !function_exists('imagecreatefromstring')) {
+                return null;
+            }
+            $raw = file_get_contents($file->getRealPath());
+            if ($raw === false) {
+                return null;
+            }
+            $img = imagecreatefromstring($raw);
+            if ($img === false) {
+                return null;
+            }
+            $w = imagesx($img);
+            $h = imagesy($img);
+            $max = 1000;
+            if ($w > $max || $h > $max) {
+                $scale = $max / max($w, $h);
+                $nw = max(1, (int) round($w * $scale));
+                $nh = max(1, (int) round($h * $scale));
+                $resized = imagecreatetruecolor($nw, $nh);
+                imagealphablending($resized, false);
+                imagesavealpha($resized, true);
+                imagecopyresampled($resized, $img, 0, 0, 0, 0, $nw, $nh, $w, $h);
+                imagedestroy($img);
+                $img = $resized;
+            } else {
+                imagealphablending($img, false);
+                imagesavealpha($img, true);
+            }
+            $webpName = pathinfo($filename, PATHINFO_FILENAME) . '.webp';
+            $dest = public_path('images/' . $webpName);
+            $ok = imagewebp($img, $dest, 82);
+            imagedestroy($img);
+            if (!$ok || !file_exists($dest)) {
+                return null;
+            }
+            return $webpName;
+        } catch (\Throwable $e) {
+            return null;
         }
     }
 
