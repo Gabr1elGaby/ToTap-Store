@@ -690,24 +690,34 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="space-y-4">
                         <div>
-                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-200 mb-1.5">🖼️ Gambar / Poster Popup</label>
-                            @if(!empty($settings['popup_image']))
-                                <div class="mb-2 rounded-xl overflow-hidden border border-gray-300 dark:border-gray-700 max-h-40 bg-slate-950 flex items-center justify-center">
-                                    <img src="{{ asset($settings['popup_image']) }}" alt="Poster Popup Promo" class="w-full h-auto object-cover max-h-40">
+                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-200 mb-1.5">🖼️ Poster Popup Saat Ini (boleh lebih dari satu, tampil sebagai slider)</label>
+                            @forelse($settings['popup_slides'] as $slideIdx => $slide)
+                                <div class="flex items-start gap-3 mb-3 p-3 rounded-2xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
+                                    <img src="{{ asset($slide['image']) }}" alt="Poster popup {{ $slideIdx + 1 }}" class="w-20 h-20 object-cover rounded-xl border border-gray-300 dark:border-gray-600 shrink-0">
+                                    <div class="flex-1 space-y-2">
+                                        <input type="text" name="promo_popup_slide_links[{{ $slideIdx }}]" value="{{ old('promo_popup_slide_links.' . $slideIdx, $slide['link'] ?? '') }}" placeholder="Link tujuan poster ini (opsional)" class="w-full px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-white border border-gray-300 dark:border-gray-600 rounded-xl text-xs font-bold focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500">
+                                        <label class="flex items-center gap-2 text-[11px] font-bold text-rose-600 dark:text-rose-400 cursor-pointer">
+                                            <input type="checkbox" name="promo_popup_slide_remove[{{ $slideIdx }}]" value="1" class="rounded text-rose-600 focus:ring-rose-500">
+                                            Hapus poster ini
+                                        </label>
+                                    </div>
                                 </div>
-                            @endif
-                            <input type="file" name="promo_popup_image" accept="image/*" class="w-full text-xs text-gray-500 dark:text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 dark:file:bg-indigo-950 dark:file:text-indigo-300 hover:file:bg-indigo-100 dark:hover:file:bg-indigo-900 cursor-pointer">
-                            <span class="text-[10px] text-gray-400 mt-1 block">Upload poster baru untuk mengganti gambar popup. Selama tombol di atas AKTIF dan ada gambar, popup tampil otomatis; tidak perlu mengubah kode setiap ganti promo.</span>
+                            @empty
+                                <div class="p-3 rounded-xl bg-gray-50 dark:bg-gray-900 border border-dashed border-gray-300 dark:border-gray-600 text-[11px] font-medium text-gray-500 dark:text-gray-400">
+                                    Belum ada poster. Tambahkan lewat kolom di bawah, lalu klik Simpan &amp; Terapkan.
+                                </div>
+                            @endforelse
+                            <span class="text-[10px] text-gray-400 block">Link boleh dikosongkan: klik pada poster itu akan menutup popup. Perubahan link dan penghapusan berlaku setelah klik Simpan.</span>
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-200 mb-1">🔗 Link Tujuan Saat Gambar Diklik (Opsional)</label>
-                            <input type="text" name="promo_popup_link" value="{{ old('promo_popup_link', $settings['popup_link']) }}" placeholder="Contoh: https://totapstore.com atau /reseller" class="w-full px-3.5 py-2.5 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white border border-gray-300 dark:border-gray-600 rounded-xl text-sm font-bold focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500">
-                            <span class="text-[10px] text-gray-400 mt-1 block">Kosongkan bila klik gambar cukup menutup popup saja.</span>
-                            <div class="pt-3 text-xs font-medium text-gray-500 dark:text-gray-400">
-                                💡 <em>Popup muncul sekali pada setiap sesi kunjungan. Bila pengunjung yang sudah login juga mendapat popup reseller, popup promo menunggu sampai popup reseller ditutup agar tidak bertumpuk.</em>
-                            </div>
+                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-200 mb-1.5">➕ Tambah Poster Baru (bisa pilih beberapa gambar sekaligus)</label>
+                            <input type="file" name="promo_popup_new_images[]" accept="image/*" multiple class="w-full text-xs text-gray-500 dark:text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 dark:file:bg-indigo-950 dark:file:text-indigo-300 hover:file:bg-indigo-100 dark:hover:file:bg-indigo-900 cursor-pointer">
+                            <span class="text-[10px] text-gray-400 mt-1 block">Poster baru masuk di urutan terakhir. Setelah tersimpan, link tujuannya bisa diisi pada daftar poster di atas. Selama tombol AKTIF menyala dan ada minimal satu poster, popup tampil otomatis; tidak perlu mengubah kode setiap ganti promo.</span>
+                        </div>
+                        <div class="text-xs font-medium text-gray-500 dark:text-gray-400">
+                            💡 <em>Popup muncul sekali pada setiap sesi kunjungan. Bila posternya lebih dari satu, poster bergeser otomatis tiap beberapa detik dan pengunjung bisa menggesernya dengan panah atau titik di bawah popup. Bila pengunjung yang sudah login juga mendapat popup reseller, popup promo menunggu sampai popup reseller ditutup agar tidak bertumpuk.</em>
                         </div>
                     </div>
                 </div>

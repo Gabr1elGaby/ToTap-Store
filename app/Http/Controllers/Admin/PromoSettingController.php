@@ -75,8 +75,11 @@ class PromoSettingController extends Controller
             'promo_date_categories'         => 'nullable|array',
             'promo_date_banner'             => 'nullable|image|mimes:jpeg,png,jpg,webp,gif|max:5120',
 
-            'promo_popup_image'             => 'nullable|image|mimes:jpeg,png,jpg,webp,gif|max:5120',
-            'promo_popup_link'              => 'nullable|string|max:500',
+            'promo_popup_slide_links'       => 'nullable|array',
+            'promo_popup_slide_links.*'     => 'nullable|string|max:500',
+            'promo_popup_slide_remove'      => 'nullable|array',
+            'promo_popup_new_images'        => 'nullable|array',
+            'promo_popup_new_images.*'      => 'image|mimes:jpeg,png,jpg,webp,gif|max:5120',
         ]);
 
         // 1. First Time User Discount
@@ -161,18 +164,55 @@ class PromoSettingController extends Controller
         if (empty($dateCats)) $dateCats = ['all'];
         Setting::set('promo_date_categories', json_encode(array_values((array)$dateCats)));
 
-        // 5. Popup Promo untuk semua pengunjung (poster diganti dari sini,
-        // tanpa perlu mengubah kode; kosongkan link bila klik gambar hanya
-        // menutup popup).
+        // 5. Popup Promo untuk semua pengunjung: daftar poster (boleh lebih
+        // dari satu, tampil sebagai slider di toko), diatur penuh dari
+        // halaman admin ini tanpa perlu mengubah kode.
         Setting::set('promo_popup_active', $request->has('promo_popup_active') ? '1' : '0');
-        Setting::set('promo_popup_link', trim((string) $request->input('promo_popup_link', '')));
 
-        if ($request->hasFile('promo_popup_image')) {
-            $file = $request->file('promo_popup_image');
-            $filename = 'popup-promo-' . time() . '.' . $file->getClientOriginalExtension();
-            $file->move(public_path('images'), $filename);
-            Setting::set('promo_popup_image', 'images/' . $filename);
+        $rawSlides = json_decode((string) Setting::get('promo_popup_slides', ''), true);
+        $slides = [];
+        if (is_array($rawSlides)) {
+            foreach ($rawSlides as $oneSlide) {
+                if (is_array($oneSlide) && !empty($oneSlide['image'])) {
+                    $slides[] = ['image' => (string) $oneSlide['image'], 'link' => (string) ($oneSlide['link'] ?? '')];
+                }
+            }
         }
+        if (empty($slides)) {
+            $legacyPopupImage = (string) Setting::get('promo_popup_image', '');
+            if (!empty($legacyPopupImage)) {
+                $slides[] = ['image' => $legacyPopupImage, 'link' => (string) Setting::get('promo_popup_link', '')];
+            }
+        }
+
+        $slideLinks = (array) $request->input('promo_popup_slide_links', []);
+        $slideRemove = (array) $request->input('promo_popup_slide_remove', []);
+        $keptSlides = [];
+        foreach ($slides as $slideIdx => $oneSlide) {
+            if (!empty($slideRemove[$slideIdx])) {
+                continue;
+            }
+            if (isset($slideLinks[$slideIdx])) {
+                $oneSlide['link'] = trim((string) $slideLinks[$slideIdx]);
+            }
+            $keptSlides[] = $oneSlide;
+        }
+
+        if ($request->hasFile('promo_popup_new_images')) {
+            foreach ((array) $request->file('promo_popup_new_images') as $newFile) {
+                if (!$newFile || !$newFile->isValid()) {
+                    continue;
+                }
+                $filename = 'popup-promo-' . time() . '-' . uniqid() . '.' . $newFile->getClientOriginalExtension();
+                $newFile->move(public_path('images'), $filename);
+                $keptSlides[] = ['image' => 'images/' . $filename, 'link' => ''];
+            }
+        }
+
+        Setting::set('promo_popup_slides', json_encode($keptSlides));
+        // Jaga kesesuaian dengan pengaturan gambar tunggal lama.
+        Setting::set('promo_popup_image', $keptSlides[0]['image'] ?? '');
+        Setting::set('promo_popup_link', $keptSlides[0]['link'] ?? '');
 
         return back()->with('success', 'Pengaturan Diskon Pengguna Baru, Promo Hari Spesial & Promo Tanggal Khusus berhasil diperbarui dan aktif otomatis!');
     }

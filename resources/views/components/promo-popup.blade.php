@@ -1,18 +1,18 @@
 {{-- Popup promo untuk SEMUA pengunjung, tamu maupun yang sudah login,
-     tanpa syarat apa pun. Gambar, status aktif, dan link tujuannya diatur
-     dari Admin > Diskon & Promo (kartu Popup Promo), jadi posternya bisa
-     diganti kapan saja tanpa mengubah kode. Muncul sekali pada setiap
-     sesi kunjungan; halaman di belakangnya tidak bisa digulir selama
-     popup terbuka; menutupnya lewat tombol X atau mengklik gambarnya
-     (bila admin mengisi link tujuan, klik gambar membuka link itu).
-     Bila popup reseller sedang tampil, popup ini menunggu sampai popup
+     tanpa syarat apa pun. Daftar posternya (boleh lebih dari satu, tampil
+     sebagai slider yang bergeser otomatis), status aktifnya, dan link
+     tiap poster diatur dari Admin > Diskon & Promo (kartu Popup Promo),
+     jadi poster bisa ditambah, diganti, atau dihapus kapan saja tanpa
+     mengubah kode. Muncul sekali pada setiap sesi kunjungan; halaman di
+     belakangnya tidak bisa digulir selama popup terbuka; menutupnya
+     lewat tombol X atau mengklik poster yang tidak punya link. Bila
+     popup reseller sedang tampil, popup ini menunggu sampai popup
      reseller ditutup agar keduanya tidak bertumpuk. --}}
 @php
     $promoPopupSettings = \App\Helpers\PromoHelper::getSettings();
-    $promoPopupImage = $promoPopupSettings['popup_image'] ?? '';
-    $promoPopupLink = trim((string) ($promoPopupSettings['popup_link'] ?? ''));
+    $promoPopupSlides = $promoPopupSettings['popup_slides'] ?? [];
 @endphp
-@if(($promoPopupSettings['popup_active'] ?? false) && !empty($promoPopupImage) && !request()->is('admin*') && !session('promo_popup_shown'))
+@if(($promoPopupSettings['popup_active'] ?? false) && !empty($promoPopupSlides) && !request()->is('admin*') && !session('promo_popup_shown'))
     @php(session(['promo_popup_shown' => true]))
     <div id="promoPopup"
          style="position: fixed; inset: 0; z-index: 99990; display: none; align-items: center; justify-content: center; padding: 1rem; background: rgba(15,23,42,.62); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);">
@@ -21,49 +21,125 @@
                 style="position: absolute; top: -14px; right: -14px; z-index: 99991; width: 40px; height: 40px; border-radius: 9999px; background: #ffffff; color: #e11d48; border: none; box-shadow: 0 10px 25px rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 16px;">
                 <i class="fas fa-times"></i>
             </button>
-            @if(!empty($promoPopupLink))
-            <a href="{{ $promoPopupLink }}" style="display: block;">
-            @endif
-                <img id="promoPopupImg" src="{{ asset($promoPopupImage) }}"
-                     alt="Promo ToTap Store"
-                     style="display: block; width: 100%; height: auto; max-height: 85vh; object-fit: contain; border-radius: 1.5rem; box-shadow: 0 25px 50px rgba(0,0,0,.4); background: #ffffff;">
-            @if(!empty($promoPopupLink))
-            </a>
+            <div style="overflow: hidden; border-radius: 1.5rem; box-shadow: 0 25px 50px rgba(0,0,0,.4); background: #ffffff;">
+                <div id="promoPopupTrack" style="display: flex; transition: transform .45s ease;">
+                    @foreach($promoPopupSlides as $promoSlide)
+                        <div style="flex: 0 0 100%; width: 100%;">
+                            @if(!empty($promoSlide['link']))
+                            <a href="{{ $promoSlide['link'] }}" style="display: block;">
+                            @endif
+                                <img class="promoPopupImg" src="{{ asset($promoSlide['image']) }}"
+                                     alt="Promo ToTap Store"
+                                     style="display: block; width: 100%; height: auto; max-height: 85vh; object-fit: contain; background: #ffffff;">
+                            @if(!empty($promoSlide['link']))
+                            </a>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+            @if(count($promoPopupSlides) > 1)
+                <button type="button" id="promoPopupPrev" aria-label="Poster sebelumnya"
+                    style="position: absolute; top: 50%; left: -14px; transform: translateY(-50%); z-index: 99991; width: 36px; height: 36px; border-radius: 9999px; background: #ffffff; color: #334155; border: none; box-shadow: 0 10px 25px rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px;">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+                <button type="button" id="promoPopupNext" aria-label="Poster berikutnya"
+                    style="position: absolute; top: 50%; right: -14px; transform: translateY(-50%); z-index: 99991; width: 36px; height: 36px; border-radius: 9999px; background: #ffffff; color: #334155; border: none; box-shadow: 0 10px 25px rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px;">
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+                <div id="promoPopupDots" style="position: absolute; left: 0; right: 0; bottom: -26px; display: flex; align-items: center; justify-content: center; gap: 6px;">
+                    @foreach($promoPopupSlides as $promoDotIdx => $promoSlide)
+                        <button type="button" class="promoPopupDot" data-slide="{{ $promoDotIdx }}" aria-label="Ke poster {{ $promoDotIdx + 1 }}"
+                            style="height: 8px; border-radius: 9999px; border: none; cursor: pointer; padding: 0; transition: all .3s ease; width: {{ $promoDotIdx === 0 ? '22px' : '8px' }}; background: {{ $promoDotIdx === 0 ? '#ffffff' : 'rgba(255,255,255,.45)' }};"></button>
+                    @endforeach
+                </div>
             @endif
         </div>
     </div>
     <script>
         (function () {
             var el = document.getElementById('promoPopup');
-            var img = document.getElementById('promoPopupImg');
-            if (!el || !img) return;
+            var track = document.getElementById('promoPopupTrack');
+            if (!el || !track) return;
+            var slides = track.children.length;
+            var imgs = el.querySelectorAll('.promoPopupImg');
+            var firstImg = imgs.length ? imgs[0] : null;
             var imgOk = false;
-            img.addEventListener('load', function () { imgOk = true; });
-            img.addEventListener('error', function () { imgOk = false; });
-            if (img.complete && img.naturalWidth > 0) imgOk = true;
-            function close() {
-                el.style.display = 'none';
-                document.documentElement.style.overflow = '';
-                document.body.style.overflow = '';
-            }
+            var shown = false;
+            var current = 0;
+            var autoTimer = null;
+
             function resellerVisible() {
                 var rp = document.getElementById('resellerPopup');
                 return rp && rp.style.display === 'flex';
             }
             var tries = 0;
             function tryShow() {
-                if (!imgOk) return; // Gambar gagal dimuat: jangan tampilkan popup kosong.
+                if (shown || !imgOk) return;
                 // Tunggu popup reseller ditutup dulu agar tidak bertumpuk.
                 if (resellerVisible() && tries < 240) { tries++; setTimeout(tryShow, 500); return; }
+                shown = true;
                 el.style.display = 'flex';
                 document.documentElement.style.overflow = 'hidden';
                 document.body.style.overflow = 'hidden';
+                startAuto();
+            }
+            // Pemicu tampil dipasang pada kejadian gambar selesai dimuat juga,
+            // bukan hanya pada satu hitungan waktu: poster yang besar atau
+            // koneksi lambat tetap membuat popup muncul begitu gambar siap.
+            if (firstImg) {
+                if (firstImg.complete && firstImg.naturalWidth > 0) {
+                    imgOk = true;
+                } else {
+                    firstImg.addEventListener('load', function () { imgOk = true; tryShow(); });
+                    firstImg.addEventListener('error', function () { imgOk = false; });
+                }
             }
             setTimeout(tryShow, 900);
+
+            function close() {
+                el.style.display = 'none';
+                document.documentElement.style.overflow = '';
+                document.body.style.overflow = '';
+                stopAuto();
+            }
             document.getElementById('promoPopupClose').addEventListener('click', close);
-            @if(empty($promoPopupLink))
-            img.addEventListener('click', close);
-            @endif
+            // Poster tanpa link: klik gambar menutup popup.
+            for (var i = 0; i < imgs.length; i++) {
+                (function (img) {
+                    if (!img.closest('a')) {
+                        img.style.cursor = 'pointer';
+                        img.addEventListener('click', close);
+                    }
+                })(imgs[i]);
+            }
+
+            function goTo(idx) {
+                current = ((idx % slides) + slides) % slides;
+                track.style.transform = 'translateX(-' + (current * 100) + '%)';
+                var dots = el.querySelectorAll('.promoPopupDot');
+                for (var d = 0; d < dots.length; d++) {
+                    dots[d].style.width = d === current ? '22px' : '8px';
+                    dots[d].style.background = d === current ? '#ffffff' : 'rgba(255,255,255,.45)';
+                }
+            }
+            function startAuto() {
+                if (slides <= 1 || autoTimer) return;
+                autoTimer = setInterval(function () { goTo(current + 1); }, 4500);
+            }
+            function stopAuto() {
+                if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+            }
+            if (slides > 1) {
+                document.getElementById('promoPopupPrev').addEventListener('click', function () { stopAuto(); goTo(current - 1); });
+                document.getElementById('promoPopupNext').addEventListener('click', function () { stopAuto(); goTo(current + 1); });
+                var dots = el.querySelectorAll('.promoPopupDot');
+                for (var d = 0; d < dots.length; d++) {
+                    (function (dot) {
+                        dot.addEventListener('click', function () { stopAuto(); goTo(parseInt(dot.getAttribute('data-slide'), 10) || 0); });
+                    })(dots[d]);
+                }
+            }
         })();
     </script>
 @endif

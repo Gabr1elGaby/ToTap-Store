@@ -40,6 +40,24 @@ class PromoHelper
             return static::$cachedSettings;
         }
 
+        // Daftar poster popup promo. Bila daftar baru masih kosong tetapi
+        // dulu pernah ada satu gambar tunggal, gambar itu dipakai sebagai
+        // poster pertama agar tidak hilang.
+        $popupSlidesRaw = Setting::get('promo_popup_slides', '');
+        $popupSlides = is_string($popupSlidesRaw) ? json_decode($popupSlidesRaw, true) : null;
+        if (!is_array($popupSlides)) {
+            $popupSlides = [];
+        }
+        $popupSlides = array_values(array_filter($popupSlides, function ($slide) {
+            return is_array($slide) && !empty($slide['image']);
+        }));
+        if (empty($popupSlides)) {
+            $legacyPopupImage = (string) Setting::get('promo_popup_image', '');
+            if (!empty($legacyPopupImage)) {
+                $popupSlides = [['image' => $legacyPopupImage, 'link' => (string) Setting::get('promo_popup_link', '')]];
+            }
+        }
+
         $dayPromoDaysRaw = Setting::get('promo_day_days', json_encode([5])); // default Jumat
         $dayPromoDays = is_string($dayPromoDaysRaw) ? json_decode($dayPromoDaysRaw, true) : $dayPromoDaysRaw;
         if (!is_array($dayPromoDays)) {
@@ -126,6 +144,7 @@ class PromoHelper
             'popup_active'            => (bool) Setting::get('promo_popup_active', false),
             'popup_image'             => Setting::get('promo_popup_image', ''),
             'popup_link'              => Setting::get('promo_popup_link', ''),
+            'popup_slides'            => $popupSlides,
         ];
 
         return static::$cachedSettings;
