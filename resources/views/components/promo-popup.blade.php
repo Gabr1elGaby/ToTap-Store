@@ -29,7 +29,7 @@
                             @if(!empty($promoSlide['link']))
                             <a href="{{ $promoSlide['link'] }}" style="display: block;">
                             @endif
-                                <img class="promoPopupImg" src="{{ asset($promoSlide['image']) }}"
+                                <img class="promoPopupImg" data-src="{{ asset($promoSlide['image']) }}"
                                      alt="Promo ToTap Store"
                                      style="display: block; width: 100%; height: auto; max-height: 85vh; object-fit: contain; background: #ffffff;">
                             @if(!empty($promoSlide['link']))
@@ -105,16 +105,51 @@
                 document.body.style.overflow = 'hidden';
                 startAuto();
             }
+            // Poster ditunda pemuatannya khusus di HP: gambar awalnya
+            // hanya disimpan di data-src (tanpa src), supaya poster tidak
+            // masuk muatan awal halaman dan tidak menjadi LCP di HP.
+            // Di desktop src dipasang segera seperti perilaku lama.
+            var isMobile = window.matchMedia('(max-width: 767px)').matches;
+            var srcAssigned = false;
+            function assignSrcs() {
+                if (srcAssigned) return;
+                srcAssigned = true;
+                for (var i = 0; i < imgs.length; i++) {
+                    var ds = imgs[i].getAttribute('data-src');
+                    if (ds && !imgs[i].getAttribute('src')) {
+                        imgs[i].setAttribute('src', ds);
+                    }
+                }
+                // Bila gambar pertama ternyata sudah selesai dimuat dari
+                // tembolok begitu src dipasang (kejadian load bisa sudah
+                // lewat sebelum pendengar sempat bereaksi), deteksi manual:
+                if (firstImg && firstImg.complete && firstImg.naturalWidth > 0) {
+                    imgOk = true;
+                    tryShow();
+                }
+            }
             // Pemicu tampil dipasang pada kejadian gambar selesai dimuat juga,
             // bukan hanya pada satu hitungan waktu: poster yang besar atau
             // koneksi lambat tetap membuat popup muncul begitu gambar siap.
-            if (firstImg) {
-                if (firstImg.complete && firstImg.naturalWidth > 0) {
-                    imgOk = true;
-                } else {
-                    firstImg.addEventListener('load', function () { imgOk = true; tryShow(); });
-                    firstImg.addEventListener('error', function () { imgOk = false; });
-                }
+            // Pendengar dipasang sebelum src diisi (untuk slide pertama
+            // maupun semua slide) supaya tidak ada kejadian load yang
+            // terlewat setelah src dipasang.
+            for (var j = 0; j < imgs.length; j++) {
+                (function (img, isFirst) {
+                    img.addEventListener('load', function () {
+                        if (isFirst) { imgOk = true; tryShow(); }
+                    });
+                    img.addEventListener('error', function () {
+                        if (isFirst) { imgOk = false; }
+                    });
+                })(imgs[j], imgs[j] === firstImg);
+            }
+            if (!isMobile) {
+                assignSrcs();
+            } else if (document.readyState === 'complete') {
+                assignSrcs();
+            } else {
+                window.addEventListener('load', assignSrcs);
             }
             setTimeout(tryShow, 900);
 
