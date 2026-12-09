@@ -3,7 +3,9 @@
      sebagai slider yang bergeser otomatis), status aktifnya, dan link
      tiap poster diatur dari Admin > Diskon & Promo (kartu Popup Promo),
      jadi poster bisa ditambah, diganti, atau dihapus kapan saja tanpa
-     mengubah kode. Muncul sekali pada setiap sesi kunjungan; halaman di
+     mengubah kode. Muncul sekali pada setiap sesi kunjungan (ditandai
+     dengan cookie sesi yang dipasang hanya saat popup benar-benar
+     tampil); halaman di
      belakangnya tidak bisa digulir selama popup terbuka; menutupnya
      lewat tombol X atau mengklik poster yang tidak punya link. Bila
      popup reseller sedang tampil, popup ini menunggu sampai popup
@@ -12,8 +14,7 @@
     $promoPopupSettings = \App\Helpers\PromoHelper::getSettings();
     $promoPopupSlides = $promoPopupSettings['popup_slides'] ?? [];
 @endphp
-@if(($promoPopupSettings['popup_active'] ?? false) && !empty($promoPopupSlides) && !request()->is('admin*') && !session('promo_popup_shown'))
-    @php(session(['promo_popup_shown' => true]))
+@if(($promoPopupSettings['popup_active'] ?? false) && !empty($promoPopupSlides) && !request()->is('admin*') && !request()->cookie('promo_popup_seen'))
     <div id="promoPopup"
          style="position: fixed; inset: 0; z-index: 99990; display: none; align-items: center; justify-content: center; padding: 1rem; background: rgba(15,23,42,.62); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);">
         <div style="position: relative; width: 100%; max-width: 24rem;">
@@ -73,12 +74,18 @@
                 var rp = document.getElementById('resellerPopup');
                 return rp && rp.style.display === 'flex';
             }
-            var tries = 0;
             function tryShow() {
                 if (shown || !imgOk) return;
-                // Tunggu popup reseller ditutup dulu agar tidak bertumpuk.
-                if (resellerVisible() && tries < 240) { tries++; setTimeout(tryShow, 500); return; }
+                // Tunggu popup reseller ditutup dulu agar tidak bertumpuk,
+                // tanpa batas waktu: kesempatan tampil tidak hangus hanya
+                // karena pengunjung lama membaca popup reseller.
+                if (resellerVisible()) { setTimeout(tryShow, 500); return; }
                 shown = true;
+                // Tandai sudah tampil hanya sekarang, saat popup benar-benar
+                // tampil. Bila pengunjung pindah halaman sebelum popup ini
+                // tampil (misalnya mengklik gambar popup reseller), popup
+                // tetap dicoba lagi pada halaman berikutnya.
+                document.cookie = 'promo_popup_seen=1; path=/';
                 el.style.display = 'flex';
                 document.documentElement.style.overflow = 'hidden';
                 document.body.style.overflow = 'hidden';
