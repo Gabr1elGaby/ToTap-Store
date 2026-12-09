@@ -5,8 +5,7 @@
      (menuju halaman reseller). Muncul sekali pada setiap sesi
      login (bendera sesi), jadi setiap pengguna login ia tampil lagi. --}}
 @auth
-    @if(!auth()->user()->is_reseller && !request()->is('admin*') && !request()->routeIs('reseller.index') && !session('reseller_popup_shown'))
-        @php(session(['reseller_popup_shown' => true]))
+    @if(!auth()->user()->is_reseller && !request()->is('admin*') && !request()->routeIs('reseller.index') && !request()->cookie('reseller_popup_seen'))
         <div id="resellerPopup"
              style="position: fixed; inset: 0; z-index: 99999; display: none; align-items: center; justify-content: center; padding: 1rem; background: rgba(15,23,42,.62); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);">
             <div style="position: relative; width: 100%; max-width: 24rem;">
@@ -37,6 +36,11 @@
                 }
                 setTimeout(function () {
                     if (!imgOk) return; // Gambar belum terpasang: jangan tampilkan popup kosong.
+                    // Tandai sudah tampil dengan cookie sesi peramban, sama
+                    // seperti popup promo, agar kedua popup sinkron: tampil
+                    // sekali pada setiap sesi peramban dan ditandai hanya
+                    // saat benar-benar tampil.
+                    document.cookie = 'reseller_popup_seen=1; path=/';
                     el.style.display = 'flex';
                     document.documentElement.style.overflow = 'hidden';
                     document.body.style.overflow = 'hidden';
