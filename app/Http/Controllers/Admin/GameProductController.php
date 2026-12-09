@@ -28,6 +28,43 @@ class GameProductController extends Controller
             ->get();
             
         $vipService = app(VipResellerService::class);
+
+        // Ambil daftar layanan VIP game ini SEKALI saja (disimpan 5 menit),
+        // mengikuti pola cronSyncAll, agar lencana stok tidak lagi dicek
+        // satu per satu ke API untuk setiap produk. Kata kunci filter sama
+        // dengan yang dipakai cronSyncAll.
+        $vipFilterMap = [
+            'mobile-legend' => 'Mobile Legends',
+            'mobile-legends' => 'Mobile Legends',
+            'valorant' => 'Valorant',
+            'free-fire' => 'Free Fire',
+            'freefire' => 'Free Fire',
+            'roblox' => 'Roblox',
+            'pubg' => 'PUBG',
+            'pubg-mobile' => 'PUBG',
+            'marvel-rivals' => 'Marvel Rivals',
+        ];
+        $vipKeyword = $vipFilterMap[$game->slug] ?? $game->name;
+        $needsVipMap = $products->contains(function ($p) {
+            return $p->provider !== 'manual' && !empty($p->product_code);
+        });
+        $vipServiceMap = !$needsVipMap ? null : \Illuminate\Support\Facades\Cache::remember('admin_vip_services_' . md5($vipKeyword), 300, function () use ($vipService, $vipKeyword) {
+            try {
+                $res = $vipService->getGameProducts($vipKeyword);
+                if (isset($res['result']) && $res['result'] === true && !empty($res['data']) && is_array($res['data'])) {
+                    $map = [];
+                    foreach ($res['data'] as $item) {
+                        if (!empty($item['code'])) {
+                            $map[$item['code']] = $item;
+                        }
+                    }
+                    return $map;
+                }
+            } catch (\Throwable $e) {
+            }
+            return null;
+        });
+
         foreach ($products as $prod) {
             if ($prod->provider === 'manual') {
                 $avail = $prod->availableStocks()->count();
@@ -42,9 +79,17 @@ class GameProductController extends Controller
                 continue;
             }
 
-            if (!empty($prod->product_code)) {
+            if (!empty($prod->product_code) && is_array($vipServiceMap) && array_key_exists($prod->product_code, $vipServiceMap)) {
+                // Stok dibaca dari daftar yang diambil sekali di atas:
+                // status available berarti tersedia, selain itu habis,
+                // sama seperti pemetaan pada cronSyncAll.
+                $vipItem = $vipServiceMap[$prod->product_code];
+                $prod->stock_info = strtolower((string) ($vipItem['status'] ?? '')) === 'available'
+                    ? ['status' => 'available', 'stock' => null, 'label' => 'Tersedia']
+                    : ['status' => 'empty', 'stock' => 0, 'label' => '0 Pcs (Habis)'];
+            } elseif (!empty($prod->product_code)) {
                 $stockCacheKey = 'admin_vip_stock_' . $prod->product_code;
-                $prod->stock_info = \Illuminate\Support\Facades\Cache::remember($stockCacheKey, 10, function () use ($vipService, $prod) {
+                $prod->stock_info = \Illuminate\Support\Facades\Cache::remember($stockCacheKey, 300, function () use ($vipService, $prod) {
                     $res = $vipService->checkServiceStock($prod->product_code);
                     $parsed = \App\Services\VipResellerService::parseStockResponse($res);
                     if ($parsed !== null) {
