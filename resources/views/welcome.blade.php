@@ -5,21 +5,40 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <link rel="canonical" href="https://totapstore.com">
         <meta name="google-site-verification" content="oxfKQl2rW_hSKMa0neoDOXt1oeVRlOwxuADP8NE4fkg" />
-        <!-- Google Tag Manager -->
-        <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-        new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-        j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-        'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-        })(window,document,'script','dataLayer','GTM-NVR2XKKS');</script>
-        <!-- End Google Tag Manager -->
-        <!-- Google tag (gtag.js) -->
-        <script async src="https://www.googletagmanager.com/gtag/js?id=G-JN1N5Z9NFH"></script>
+        <!-- Google Tag Manager dan GA4 dimuat TERTUNDA: skrip analitik
+             (sekitar 297 KiB) tidak lagi ikut muatan awal halaman, supaya
+             tidak menahan LCP dan thread utama di HP. Keduanya baru dimuat
+             pada interaksi pertama pengunjung (gulir, klik, sentuh, gerak
+             tetikus, ketik) atau 4 detik setelah halaman selesai dimuat,
+             mana yang lebih dulu. Pageview tetap tercatat, hanya menyusul
+             beberapa detik. -->
         <script>
           window.dataLayer = window.dataLayer || [];
           function gtag(){dataLayer.push(arguments);}
-          gtag('js', new Date());
-
-          gtag('config', 'G-JN1N5Z9NFH');
+          (function () {
+              var analyticsLoaded = false;
+              function loadAnalytics() {
+                  if (analyticsLoaded) return;
+                  analyticsLoaded = true;
+                  window.dataLayer.push({'gtm.start': new Date().getTime(), event: 'gtm.js'});
+                  var gtmScript = document.createElement('script');
+                  gtmScript.async = true;
+                  gtmScript.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-NVR2XKKS';
+                  document.head.appendChild(gtmScript);
+                  var gaScript = document.createElement('script');
+                  gaScript.async = true;
+                  gaScript.src = 'https://www.googletagmanager.com/gtag/js?id=G-JN1N5Z9NFH';
+                  document.head.appendChild(gaScript);
+                  gtag('js', new Date());
+                  gtag('config', 'G-JN1N5Z9NFH');
+              }
+              ['scroll', 'click', 'touchstart', 'mousemove', 'keydown'].forEach(function (evt) {
+                  window.addEventListener(evt, loadAnalytics, { once: true, passive: true });
+              });
+              window.addEventListener('load', function () {
+                  setTimeout(loadAnalytics, 4000);
+              });
+          })();
         </script>
         <title>ToTap Store - Pusat Top Up Game Murah & Layanan Digital Terpercaya</title>
         <meta name="description" content="ToTap Store adalah platform resmi & terpercaya untuk Top Up Game murah 24 jam (Mobile Legends, Free Fire, Valorant, Roblox, PUBG), Aplikasi Premium, dan Solusi Software digital terlengkap.">
