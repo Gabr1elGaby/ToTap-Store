@@ -50,12 +50,24 @@ class SyncVipStock extends Command
                     if ($apiServices->has($product->product_code)) {
                         $apiItem = $apiServices->get($product->product_code);
                         $apiStatus = strtolower($apiItem['status']) === 'available' ? 'available' : 'empty';
-                        $latestModal = $apiItem['price']['special'] ?? ($apiItem['price']['h2h'] ?? ($apiItem['price']['premium'] ?? ($apiItem['price']['basic'] ?? $product->price_modal)));
+                        // Modal dibaca dengan cara yang sama seperti
+                        // sinkronisasi lain (VipResellerService::getAccountPrice
+                        // mengikuti level akun), bukan lagi rangkaian
+                        // special/h2h yang bisa berbeda sendiri.
+                        $latestModal = VipResellerService::getAccountPrice($apiItem['price'] ?? $product->price_modal);
 
-                        if ($product->status !== $apiStatus || $product->price_modal != $latestModal) {
+                        // Khusus top up game: harga jual ikut disesuaikan
+                        // dengan mempertahankan persen keuntungan yang
+                        // sedang terpasang (lantai 5% bila sedang minus),
+                        // agar kenaikan modal tidak lagi membuat produk
+                        // dijual di bawah modal.
+                        $newSell = VipResellerService::sellPriceForModal($product, (float) $latestModal, true);
+
+                        if ($product->status !== $apiStatus || $product->price_modal != $latestModal || (int) $product->price_sell !== $newSell) {
                             $product->update([
                                 'status' => $apiStatus,
                                 'price_modal' => $latestModal,
+                                'price_sell' => $newSell,
                             ]);
                             $totalUpdated++;
                         }
