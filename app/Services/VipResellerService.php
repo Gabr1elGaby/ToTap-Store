@@ -179,6 +179,32 @@ class VipResellerService
         }
     }
 
+    /**
+     * Hitung harga jual baru saat harga modal berubah, dipakai bersama
+     * oleh semua jalur sinkronisasi agar aturannya seragam.
+     * Bila $preservePercent true (khusus top up game), persen keuntungan
+     * dari harga yang sedang terpasang dipertahankan: harga jual baru =
+     * modal baru dikali (1 + persen itu). Bila false, selisih rupiah
+     * yang dipertahankan seperti aturan lama. Produk yang keuntungannya
+     * nol atau minus diangkat ke lantai 5% dari modal baru.
+     */
+    public static function sellPriceForModal($product, float $latestModal, bool $preservePercent): int
+    {
+        $oldModal = (float) ($product->price_modal ?? 0);
+        $oldSell = (float) ($product->price_sell ?? 0);
+
+        if ($preservePercent) {
+            $ratio = $oldModal > 0 ? ($oldSell - $oldModal) / $oldModal : 0;
+            if ($ratio <= 0) {
+                $ratio = 0.05;
+            }
+            return (int) round($latestModal * (1 + $ratio));
+        }
+
+        $margin = $oldSell > $oldModal ? ($oldSell - $oldModal) : ceil($latestModal * 0.05);
+        return (int) ceil($latestModal + $margin);
+    }
+
     public function checkServiceStock($serviceCode)
     {
         if (empty($serviceCode)) {

@@ -86,13 +86,12 @@ class TopUpController extends Controller
                             $aStatus = strtolower($aItem['status']) === 'available' ? 'available' : 'empty';
                             $latestModal = \App\Services\VipResellerService::getAccountPrice($aItem['price'] ?? $lp->price_modal);
                             
-                            $margin = $lp->price_sell > $lp->price_modal ? ($lp->price_sell - $lp->price_modal) : ceil($latestModal * 0.05);
-                            $newSell = $latestModal + $margin;
+                            $newSell = \App\Services\VipResellerService::sellPriceForModal($lp, (float) $latestModal, $game->isGameCategory());
                             
-                            if ($lp->price_modal != $latestModal || $lp->status !== $aStatus) {
+                            if ($lp->price_modal != $latestModal || $lp->status !== $aStatus || (int) $lp->price_sell !== $newSell) {
                                 $lp->update([
                                     'price_modal' => $latestModal,
-                                    'price_sell' => ceil($newSell),
+                                    'price_sell' => $newSell,
                                     'status' => $aStatus,
                                 ]);
                             }
@@ -449,13 +448,12 @@ class TopUpController extends Controller
                             $aStatus = strtolower($aItem['status']) === 'available' ? 'available' : 'empty';
                             $latestModal = \App\Services\VipResellerService::getAccountPrice($aItem['price'] ?? $lp->price_modal);
                             
-                            $margin = $lp->price_sell > $lp->price_modal ? ($lp->price_sell - $lp->price_modal) : ceil($latestModal * 0.05);
-                            $newSell = $latestModal + $margin;
+                            $newSell = \App\Services\VipResellerService::sellPriceForModal($lp, (float) $latestModal, $game->isGameCategory());
                             
-                            if ($lp->price_modal != $latestModal || $lp->status !== $aStatus) {
+                            if ($lp->price_modal != $latestModal || $lp->status !== $aStatus || (int) $lp->price_sell !== $newSell) {
                                 $lp->update([
                                     'price_modal' => $latestModal,
-                                    'price_sell' => ceil($newSell),
+                                    'price_sell' => $newSell,
                                     'status' => $aStatus,
                                 ]);
                             }
