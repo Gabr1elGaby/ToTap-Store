@@ -74,12 +74,22 @@
                 var rp = document.getElementById('resellerPopup');
                 return rp && rp.style.display === 'flex';
             }
+            var showStartedAt = Date.now();
+            var resellerSeen = false;
             function tryShow() {
                 if (shown || !imgOk) return;
-                // Tunggu popup reseller ditutup dulu agar tidak bertumpuk,
-                // tanpa batas waktu: kesempatan tampil tidak hangus hanya
-                // karena pengunjung lama membaca popup reseller.
-                if (resellerVisible()) { setTimeout(tryShow, 500); return; }
+                // Urutan tampil yang pasti: popup reseller selalu lebih
+                // dulu. Popup reseller butuh waktu sebentar untuk muncul,
+                // jadi ketidakhadirannya pada milidetik awal tidak boleh
+                // langsung dianggap tidak akan muncul (itu yang kemarin
+                // membuat kedua popup tampil bersamaan). Aturannya:
+                // selama popup reseller terlihat, tunggu; bila ia pernah
+                // terlihat lalu tertutup, tampilkan promo; bila sampai
+                // masa tenggang lewat ia tidak pernah terlihat (tamu,
+                // akun reseller, atau halamannya memang tanpa popup
+                // reseller), tampilkan promo setelah tenggang itu.
+                if (resellerVisible()) { resellerSeen = true; setTimeout(tryShow, 400); return; }
+                if (!resellerSeen && (Date.now() - showStartedAt) < 2200) { setTimeout(tryShow, 400); return; }
                 shown = true;
                 // Tandai sudah tampil hanya sekarang, saat popup benar-benar
                 // tampil. Bila pengunjung pindah halaman sebelum popup ini
