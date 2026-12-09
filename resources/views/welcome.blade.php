@@ -37,11 +37,24 @@
             document.documentElement.style.backgroundColor = '#f8fafc';
         </script>
 
-        <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
-        <link href="https://fonts.googleapis.com/css2?family=Righteous&display=swap" rel="stylesheet">
-        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+        {{-- CSS pihak ketiga dimuat tidak memblokir render (preload + tukar
+             menjadi stylesheet saat selesai dimuat, dengan cadangan noscript):
+             halaman bisa tampil dulu, font dan ikon menyusul begitu CSS-nya
+             tiba. CSS utama aplikasi dari Vite tetap dimuat seperti biasa
+             karena mengatur tata letak halaman. --}}
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+        <link rel="preconnect" href="https://unpkg.com" crossorigin>
+        <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+        <noscript><link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&display=swap" rel="stylesheet"></noscript>
+        <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Righteous&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+        <noscript><link href="https://fonts.googleapis.com/css2?family=Righteous&display=swap" rel="stylesheet"></noscript>
+        <link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" onload="this.onload=null;this.rel='stylesheet'">
+        <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
         @vite(['resources/css/app.css', 'resources/js/app.js'])
-        <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+        <link rel="preload" as="style" href="https://unpkg.com/aos@2.3.1/dist/aos.css" onload="this.onload=null;this.rel='stylesheet'">
+        <noscript><link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet"></noscript>
         <style>
             html { scroll-behavior: smooth; }
             body { font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif; }
