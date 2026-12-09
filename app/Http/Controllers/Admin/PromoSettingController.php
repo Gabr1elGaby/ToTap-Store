@@ -94,7 +94,7 @@ class PromoSettingController extends Controller
         if ($request->hasFile('promo_first_user_banner')) {
             $file = $request->file('promo_first_user_banner');
             $filename = 'banner-promo-pengguna-baru-' . time() . '.' . $file->getClientOriginalExtension();
-            $file->move(public_path('images'), $filename);
+            $this->storeUploadedImage($file, $filename);
             Setting::set('promo_first_user_banner', 'images/' . $filename);
         }
 
@@ -119,7 +119,7 @@ class PromoSettingController extends Controller
         if ($request->hasFile('promo_day_banner')) {
             $file = $request->file('promo_day_banner');
             $filename = 'banner-promo-hari-' . time() . '.' . $file->getClientOriginalExtension();
-            $file->move(public_path('images'), $filename);
+            $this->storeUploadedImage($file, $filename);
             Setting::set('promo_day_banner', 'images/' . $filename);
         }
 
@@ -156,7 +156,7 @@ class PromoSettingController extends Controller
         if ($request->hasFile('promo_date_banner')) {
             $file = $request->file('promo_date_banner');
             $filename = 'banner-promo-tanggal-' . time() . '.' . $file->getClientOriginalExtension();
-            $file->move(public_path('images'), $filename);
+            $this->storeUploadedImage($file, $filename);
             Setting::set('promo_date_banner', 'images/' . $filename);
         }
 
@@ -204,7 +204,7 @@ class PromoSettingController extends Controller
                     continue;
                 }
                 $filename = 'popup-promo-' . time() . '-' . uniqid() . '.' . $newFile->getClientOriginalExtension();
-                $newFile->move(public_path('images'), $filename);
+                $this->storeUploadedImage($newFile, $filename);
                 $keptSlides[] = ['image' => 'images/' . $filename, 'link' => ''];
             }
         }
@@ -215,6 +215,31 @@ class PromoSettingController extends Controller
         Setting::set('promo_popup_link', $keptSlides[0]['link'] ?? '');
 
         return back()->with('success', 'Pengaturan Diskon Pengguna Baru, Promo Hari Spesial & Promo Tanggal Khusus berhasil diperbarui dan aktif otomatis!');
+    }
+
+    /**
+     * Simpan berkas unggahan ke folder images yang benar-benar terbaca
+     * situs. Di hosting ToTap, isi folder public diangkat ke root
+     * (public_html), jadi alamat /images/... dibaca dari <root>/images,
+     * sedangkan public_path() menunjuk <root>/public/images yang tidak
+     * terbaca web. Akibatnya poster hasil unggahan admin selama ini
+     * tersimpan rapi tetapi alamatnya 404. Berkas tetap disimpan ke
+     * folder public seperti biasa, lalu disalin ke <root>/images bila
+     * folder itu ada dan berbeda tempat.
+     */
+    private function storeUploadedImage($file, string $filename): void
+    {
+        $file->move(public_path('images'), $filename);
+
+        try {
+            $rootImages = base_path('images');
+            if (is_dir($rootImages) && realpath($rootImages) !== realpath(public_path('images'))) {
+                copy(public_path('images/' . $filename), $rootImages . '/' . $filename);
+            }
+        } catch (\Throwable $e) {
+            // Salinan tambahan gagal tidak boleh menggagalkan penyimpanan
+            // pengaturan; berkas utama sudah tersimpan di folder public.
+        }
     }
 
     public function simulate(Request $request)
