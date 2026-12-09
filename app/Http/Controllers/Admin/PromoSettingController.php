@@ -80,6 +80,7 @@ class PromoSettingController extends Controller
             'promo_popup_slide_remove'      => 'nullable|array',
             'promo_popup_new_images'        => 'nullable|array',
             'promo_popup_new_images.*'      => 'image|mimes:jpeg,png,jpg,webp,gif|max:5120',
+            'promo_popup_new_link'          => 'nullable|string|max:500',
         ]);
 
         // 1. First Time User Discount
@@ -205,7 +206,7 @@ class PromoSettingController extends Controller
                 }
                 $filename = 'popup-promo-' . time() . '-' . uniqid() . '.' . $newFile->getClientOriginalExtension();
                 $this->storeUploadedImage($newFile, $filename);
-                $keptSlides[] = ['image' => 'images/' . $filename, 'link' => ''];
+                $keptSlides[] = ['image' => 'images/' . $filename, 'link' => trim((string) $request->input('promo_popup_new_link', ''))];
             }
         }
 
