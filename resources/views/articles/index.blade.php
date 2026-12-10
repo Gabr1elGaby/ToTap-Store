@@ -284,6 +284,8 @@
                 <a href="{{ url('/#games') }}" class="hover:text-gray-900 transition">Top Up Games</a>
                 <span>•</span>
                 <a href="{{ url('/aplikasi-premium') }}" class="hover:text-gray-900 transition">Aplikasi Premium</a>
+                <span>•</span>
+                <a href="https://www.tiktok.com/@totap.store" target="_blank" rel="noopener" class="hover:text-gray-900 transition"><i class="fa-brands fa-tiktok"></i> @totap.store</a>
             </div>
             <div class="text-gray-500 text-center md:text-right">
                 &copy; {{ date('Y') }} ToTap Store. Hak Cipta Dilindungi.
