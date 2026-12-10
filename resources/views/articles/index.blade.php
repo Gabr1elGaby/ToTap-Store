@@ -270,7 +270,7 @@
     <footer class="bg-white border-t border-gray-200 text-gray-500 py-10 text-xs">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-6">
             <div class="flex items-center gap-3">
-                <picture>@if(file_exists(base_path('images/logo-totap-v2-mobile.webp')))<source media="(max-width: 767px)" srcset="{{ asset('images/logo-totap-v2-mobile.webp') }}" type="image/webp">@endif<img src="{{ asset('images/logo-totap-v2.png') }}" alt="ToTap Store" class="h-9 w-auto"></picture>
+                <picture>@if(file_exists(base_path('images/logo-totap-v2.webp')))<source srcset="{{ asset('images/logo-totap-v2.webp') }}" type="image/webp">@elseif(file_exists(base_path('images/logo-totap-v2-mobile.webp')))<source media="(max-width: 767px)" srcset="{{ asset('images/logo-totap-v2-mobile.webp') }}" type="image/webp">@endif<img src="{{ asset('images/logo-totap-v2.png') }}" width="189" height="204" alt="ToTap Store" class="h-9 w-auto"></picture>
                 <div class="flex flex-col">
                     <span class="logo-font text-gray-900 text-base tracking-wider">TOTAP STORE</span>
                     <span class="text-[10px] text-gray-500">Pusat Layanan Game & Digital Terpercaya</span>
