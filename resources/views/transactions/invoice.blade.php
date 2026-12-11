@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Invoice - {{ $type === 'topup' ? $data->id : $data->order_number }} - ToTap Store</title>
-    <link rel="icon" href="{{ asset('images/logo-totap-v2.png') }}" type="image/png">
+    <link rel="icon" href="{{ asset('images/favicon-512.png') }}" sizes="512x512" type="image/png">
+    <link rel="icon" href="{{ asset('images/favicon-192.png') }}" sizes="192x192" type="image/png">
     <script>
         // Tema terang saja untuk semua pengunjung
         localStorage.setItem('totap_theme', 'light');

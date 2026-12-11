@@ -4,7 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Lengkapi Data CV - ToTap Store</title>
-    <link rel="icon" href="{{ asset('images/logo-totap-v2.png') }}" type="image/png">
+    <link rel="icon" href="{{ asset('images/favicon-512.png') }}" sizes="512x512" type="image/png">
+    <link rel="icon" href="{{ asset('images/favicon-192.png') }}" sizes="192x192" type="image/png">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <meta name="csrf-token" content="{{ csrf_token() }}">
