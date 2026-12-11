@@ -48,7 +48,7 @@
         <meta property="og:type" content="website">
 
         <!-- Schema.org JSON-LD: identitas organisasi dan akun resmi,
-             agar Google mengaitkan website dengan TikTok ToTap Store.
+             agar Google mengaitkan website dengan YouTube ToTap Store.
              Tautan luar tidak masuk sitemap, ini jalur resminya. -->
         <script type="application/ld+json">
         {!! json_encode([
@@ -58,7 +58,7 @@
             'url' => url('/'),
             'logo' => asset('images/logo-totap-v2.png'),
             'sameAs' => [
-                'https://www.tiktok.com/@totap.store',
+                'https://www.youtube.com/@totapstore',
             ],
         ], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) !!}
         </script>
@@ -832,7 +832,7 @@
                 <div class="flex flex-col md:flex-row items-center gap-2 md:gap-4 text-sm">
                     <a href="{{ route('articles.index') }}" class="text-xs text-gray-500 hover:text-emerald-500 transition">Artikel & Panduan</a>
                     <span class="hidden md:inline text-gray-400">•</span>
-                    <a href="https://www.tiktok.com/@totap.store" target="_blank" rel="noopener" class="text-xs text-gray-500 hover:text-emerald-500 transition"><i class="fa-brands fa-tiktok"></i> totap.store</a>
+                    <a href="https://www.youtube.com/@totapstore" target="_blank" rel="noopener" class="text-xs text-gray-500 hover:text-emerald-500 transition"><i class="fa-brands fa-youtube"></i> totapstore</a>
                     <span class="hidden md:inline text-gray-400">•</span>
                     <div>&copy; {{ date('Y') }} ToTap Store. Hak Cipta Dilindungi.</div>
                 </div>

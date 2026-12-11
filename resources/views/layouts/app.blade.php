@@ -136,7 +136,7 @@
                         <span class="hidden md:inline text-gray-400">•</span>
                         <a href="{{ route('pages.privacy') }}" class="text-xs text-gray-500 hover:text-emerald-500 transition">Kebijakan Privasi</a>
                         <span class="hidden md:inline text-gray-400">•</span>
-                        <a href="https://www.tiktok.com/@totap.store" target="_blank" rel="noopener" class="text-xs text-gray-500 hover:text-emerald-500 transition"><i class="fa-brands fa-tiktok"></i> totap.store</a>
+                        <a href="https://www.youtube.com/@totapstore" target="_blank" rel="noopener" class="text-xs text-gray-500 hover:text-emerald-500 transition"><i class="fa-brands fa-youtube"></i> totapstore</a>
                         <span class="hidden md:inline text-gray-400">•</span>
                         <div>&copy; {{ date('Y') }} ToTap Store. Hak Cipta Dilindungi.</div>
                     </div>
