@@ -614,6 +614,11 @@ class AdminTransactionController extends Controller
     {
         $transaction = Transaction::find($id);
         if ($transaction) {
+            try {
+                if (\Illuminate\Support\Facades\Schema::hasTable('transaction_items')) {
+                    \App\Models\TransactionItem::where('transaction_id', $transaction->id)->delete();
+                }
+            } catch (\Throwable $e) {}
             $transaction->delete();
             return back()->with('success', "Data transaksi #{$id} berhasil dihapus.");
         }
