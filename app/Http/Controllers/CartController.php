@@ -379,11 +379,14 @@ class CartController extends Controller
             if (!empty($qrFromCheck)) {
                 $fintarRes['qr_string'] = $qrFromCheck;
                 $fintarRes['qr_url'] = 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=' . urlencode($qrFromCheck);
-            } else {
-                Log::error('Fintar QRIS cart qr_string tetap kosong setelah checkTransaction, checkout dibatalkan. Order: ' . $orderId);
+            } elseif (empty($fintarRes['checkout_url'])) {
+                Log::error('Fintar QRIS cart qr_string dan checkout_url sama sama kosong, checkout dibatalkan. Order: ' . $orderId);
                 return redirect()->route('cart.index')
                     ->with('error', 'Pembayaran QRIS sedang bermasalah. Silakan coba lagi beberapa saat lagi. Jika masih gagal, hubungi Admin ToTap Store.');
             }
+            // Bila qr_string kosong tetapi checkout_url ada, invoice
+            // menampilkan tombol bayar ke halaman pembayaran Fintar dan
+            // konfirmasi pembayaran tetap otomatis lewat webhook.
         }
 
         $baseData['amount'] = $totalPayAmount;

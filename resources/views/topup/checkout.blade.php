@@ -587,6 +587,16 @@
                         @endphp
                         @if($qrSrc)
                         <img id="qr-image" src="{{ $qrSrc }}" alt="QRIS Dinamis ToTap Store" class="w-56 h-56 mx-auto rounded-lg">
+                        @elseif(!empty($paymentData['checkout_url']))
+                        {{-- Fintar tidak menerbitkan qr_string untuk transaksi ini,
+                             tetapi memberi halaman pembayaran resmi. Pembeli membayar
+                             QRIS di sana; konfirmasi tetap otomatis lewat webhook. --}}
+                        <div class="w-64 mx-auto p-4">
+                            <p class="text-xs font-bold text-gray-600 mb-3">Kode QR ditampilkan di halaman pembayaran resmi Fintar. Klik tombol di bawah, lalu pindai QRIS di sana dengan nominal yang sudah terisi otomatis.</p>
+                            <a href="{{ $paymentData['checkout_url'] }}" target="_blank" rel="noopener" style="background-color:#4f46e5;color:#ffffff;" class="inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-black rounded-xl shadow-md transition active:scale-95">
+                                Bayar Sekarang
+                            </a>
+                        </div>
                         @else
                         <div class="w-56 mx-auto p-4 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs font-bold">
                             QRIS pembayaran tidak tersedia untuk transaksi ini. Silakan buat pesanan baru atau hubungi Admin ToTap Store. Jangan membayar ke QRIS lain.
