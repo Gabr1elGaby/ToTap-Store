@@ -94,6 +94,12 @@
                         class="admin-tab-btn px-5 py-2.5 rounded-xl font-bold text-sm transition text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white flex items-center gap-2 cursor-pointer">
                     <i class="fas fa-crown text-amber-500"></i> Transaksi Aplikasi Premium ({{ $appTransactions->total() }})
                 </button>
+                <button id="admin-tab-cart"
+                        type="button"
+                        onclick="filterAdminTrxTab('cart')"
+                        class="admin-tab-btn px-5 py-2.5 rounded-xl font-bold text-sm transition text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white flex items-center gap-2 cursor-pointer">
+                    <i class="fas fa-shopping-cart text-indigo-500"></i> Transaksi Keranjang ({{ $cartTransactions->total() }})
+                </button>
                 <button id="admin-tab-transfer"
                         type="button"
                         onclick="filterAdminTrxTab('transfer')"
@@ -803,6 +809,158 @@
                 </div>
             </div>
 
+            <!-- TAB 3C: Transaksi Keranjang (pembayaran gabungan beberapa produk) -->
+            <div id="admin-section-cart" class="admin-trx-section space-y-6">
+                <div class="bg-white dark:bg-gray-800 rounded-3xl border border-gray-200 dark:border-gray-700 shadow-sm dark:shadow-2xl overflow-hidden transition-colors duration-200">
+                    <div class="px-6 py-4.5 border-b border-gray-200 dark:border-gray-700/80 flex items-center justify-between bg-slate-50 dark:bg-gray-800/80">
+                        <h2 class="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2.5">
+                            <i class="fas fa-shopping-cart text-indigo-500"></i> Transaksi Keranjang
+                        </h2>
+                        <span class="text-xs text-indigo-600 dark:text-indigo-400 font-bold bg-indigo-500/10 px-3 py-1 rounded-full border border-indigo-500/30">
+                            Total: {{ $cartTransactions->total() }} Transaksi
+                        </span>
+                    </div>
+
+                    @if($cartTransactions->isEmpty())
+                        <div class="p-12 text-center text-gray-500 dark:text-gray-400">
+                            <i class="fas fa-shopping-cart text-5xl mb-3 text-gray-300 dark:text-gray-600"></i>
+                            <p class="text-base font-semibold text-gray-700 dark:text-gray-300">Belum ada transaksi keranjang.</p>
+                        </div>
+                    @else
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50 dark:bg-gray-900/60 text-gray-500 dark:text-gray-400 text-xs uppercase tracking-wider border-b border-gray-200 dark:border-gray-700">
+                                        <th class="py-3.5 px-6">No. Invoice</th>
+                                        <th class="py-3.5 px-6">Customer</th>
+                                        <th class="py-3.5 px-6">Barang yang Dibeli</th>
+                                        <th class="py-3.5 px-6">Total</th>
+                                        <th class="py-3.5 px-6">Status Bayar</th>
+                                        <th class="py-3.5 px-6">Tanggal</th>
+                                        <th class="py-3.5 px-6 text-center">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-200 dark:divide-gray-700 text-sm">
+                                    @foreach($cartTransactions as $cartTrx)
+                                        <tr class="hover:bg-slate-50 dark:hover:bg-gray-700/50 transition">
+                                            <td class="py-4 px-6 font-mono text-xs text-indigo-600 dark:text-indigo-400 font-bold whitespace-nowrap">
+                                                <div>{{ $cartTrx->invoice_number ?? $cartTrx->id }}</div>
+                                                <div class="mt-1">
+                                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30">
+                                                        <i class="fas fa-shopping-cart text-[9px]"></i> {{ $cartTrx->items->count() }} barang
+                                                    </span>
+                                                </div>
+                                            </td>
+                                            <td class="py-4 px-6">
+                                                @if($cartTrx->user)
+                                                    <div class="font-bold text-gray-900 dark:text-white">{{ $cartTrx->user->name }}</div>
+                                                    <div class="text-xs text-gray-500 dark:text-gray-400">{{ $cartTrx->user->email }}</div>
+                                                @else
+                                                    <div class="font-semibold text-gray-500 dark:text-gray-400 italic">Guest</div>
+                                                @endif
+                                            </td>
+                                            <td class="py-4 px-6 min-w-[240px]">
+                                                @if($cartTrx->items->isEmpty())
+                                                    <div class="text-xs text-gray-500 dark:text-gray-400 italic">Rincian barang tidak tersedia</div>
+                                                @else
+                                                    <div class="space-y-1">
+                                                        @foreach($cartTrx->items as $cartItem)
+                                                            <div class="p-2.5 bg-slate-50 dark:bg-gray-900/60 border border-gray-200 dark:border-gray-700 rounded-xl">
+                                                                <div class="font-bold text-gray-900 dark:text-white text-xs">{{ $cartItem->product_name ?: trim(($cartItem->game->name ?? '') . ' - ' . ($cartItem->gameProduct->name ?? ''), ' -') }}</div>
+                                                                <div class="text-[11px] text-gray-500 dark:text-gray-400 font-mono mt-0.5">
+                                                                    Tujuan: {{ $cartItem->target_field_1 }}@if($cartItem->target_field_2) ({{ $cartItem->target_field_2 }})@endif
+                                                                </div>
+                                                                <div class="flex items-center gap-1.5 mt-1">
+                                                                    <span class="text-[11px] font-bold text-gray-900 dark:text-white">Rp{{ number_format($cartItem->price_final, 0, ',', '.') }}</span>
+                                                                    @if($cartItem->status === 'success')
+                                                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-green-500/10 text-green-600 dark:text-green-400 border border-green-500/20">
+                                                                            <i class="fas fa-check-circle text-[9px]"></i> Sukses
+                                                                        </span>
+                                                                    @elseif($cartItem->status === 'processing')
+                                                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+                                                                            <i class="fas fa-spinner animate-spin text-[9px]"></i> Diproses
+                                                                        </span>
+                                                                    @elseif($cartItem->status === 'refunded')
+                                                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                                                                            <i class="fas fa-undo text-[9px]"></i> Refunded
+                                                                        </span>
+                                                                    @elseif($cartItem->status === 'failed')
+                                                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20">
+                                                                            <i class="fas fa-times-circle text-[9px]"></i> Gagal
+                                                                        </span>
+                                                                    @else
+                                                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-gray-500/10 text-gray-400 border border-gray-500/20">
+                                                                            <i class="fas fa-clock text-[9px]"></i> {{ ucfirst($cartItem->status) }}
+                                                                        </span>
+                                                                    @endif
+                                                                </div>
+                                                                @if($cartItem->status === 'success' && !empty($cartItem->provider_sn))
+                                                                    <div class="text-[11px] font-mono text-gray-700 dark:text-gray-300 break-all select-all mt-1">{{ $cartItem->provider_sn }}</div>
+                                                                @endif
+                                                                @if(!empty($cartItem->note))
+                                                                    <div class="text-[11px] text-gray-500 dark:text-gray-400 italic mt-0.5">{{ $cartItem->note }}</div>
+                                                                @endif
+                                                            </div>
+                                                        @endforeach
+                                                    </div>
+                                                @endif
+                                            </td>
+                                            <td class="py-4 px-6 font-bold text-gray-900 dark:text-white whitespace-nowrap">
+                                                Rp{{ number_format($cartTrx->amount, 0, ',', '.') }}
+                                                @if(!empty($cartTrx->payment_method))
+                                                    <div class="text-[11px] text-gray-500 dark:text-gray-400 font-semibold mt-0.5">{{ strtoupper($cartTrx->payment_method) }}</div>
+                                                @endif
+                                            </td>
+                                            <td class="py-4 px-6 whitespace-nowrap">
+                                                @if($cartTrx->status === 'success')
+                                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-green-500/10 text-green-600 dark:text-green-400 border border-green-500/20">
+                                                        <i class="fas fa-check-circle text-[10px]"></i> Sukses
+                                                    </span>
+                                                @elseif($cartTrx->status === 'processing' || $cartTrx->status === 'waiting')
+                                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+                                                        <i class="fas fa-spinner animate-spin text-[10px]"></i> Diproses Provider
+                                                    </span>
+                                                @elseif($cartTrx->status === 'refunded')
+                                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">
+                                                        <i class="fas fa-undo text-[10px]"></i> Refunded
+                                                    </span>
+                                                @elseif($cartTrx->status === 'pending' || $cartTrx->status === 'paid')
+                                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                                                        <i class="fas fa-clock text-[10px]"></i> Pending
+                                                    </span>
+                                                @else
+                                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20">
+                                                        <i class="fas fa-times-circle text-[10px]"></i> {{ ucfirst($cartTrx->status) }}
+                                                    </span>
+                                                @endif
+                                            </td>
+                                            <td class="py-4 px-6 text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                                                {{ $cartTrx->created_at->format('d M Y, H:i') }}
+                                            </td>
+                                            <td class="py-4 px-6 text-center whitespace-nowrap">
+                                                <!-- Delete Row -->
+                                                <form action="{{ route('admin.transactions.destroy', $cartTrx->id) }}" method="POST" onsubmit="return confirm('Hapus permanen riwayat transaksi ini?');" class="inline">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" title="Hapus Transaksi" class="inline-flex items-center p-1.5 rounded-xl text-xs text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/50 transition cursor-pointer">
+                                                        <i class="fas fa-trash-alt"></i>
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                        @if($cartTransactions->hasPages())
+                            <div class="p-4 border-t border-gray-200 dark:border-gray-700">
+                                {{ $cartTransactions->links() }}
+                            </div>
+                        @endif
+                    @endif
+                </div>
+            </div>
+
             <!-- TAB 3B: Transaksi Transfer Saldo -->
             <div id="admin-section-transfer" class="admin-trx-section space-y-6">
                 <div class="bg-white dark:bg-gray-800 rounded-3xl border border-gray-200 dark:border-gray-700 shadow-sm dark:shadow-2xl overflow-hidden transition-colors duration-200">
@@ -1432,6 +1590,7 @@
             const secCv = document.getElementById('admin-section-cv');
             const secDep = document.getElementById('admin-section-deposit');
             const secTf = document.getElementById('admin-section-transfer');
+            const secCart = document.getElementById('admin-section-cart');
 
             if (tabName === 'all') {
                 sections.forEach(s => s.classList.remove('hidden'));
@@ -1444,6 +1603,7 @@
                 if (secCv) secCv.classList.add('hidden');
                 if (secDep) secDep.classList.add('hidden');
                 if (secTf) secTf.classList.add('hidden');
+                if (secCart) secCart.classList.add('hidden');
                 const b = document.getElementById('admin-tab-software');
                 if (b) b.className = 'admin-tab-btn px-5 py-2.5 rounded-xl font-bold text-sm transition bg-blue-600 text-white shadow-md flex items-center gap-2 cursor-pointer';
             } else if (tabName === 'topup') {
@@ -1453,6 +1613,7 @@
                 if (secCv) secCv.classList.add('hidden');
                 if (secDep) secDep.classList.add('hidden');
                 if (secTf) secTf.classList.add('hidden');
+                if (secCart) secCart.classList.add('hidden');
                 const b = document.getElementById('admin-tab-topup');
                 if (b) b.className = 'admin-tab-btn px-5 py-2.5 rounded-xl font-bold text-sm transition bg-purple-600 text-white shadow-md flex items-center gap-2 cursor-pointer';
             } else if (tabName === 'app') {
@@ -1462,8 +1623,19 @@
                 if (secCv) secCv.classList.add('hidden');
                 if (secDep) secDep.classList.add('hidden');
                 if (secTf) secTf.classList.add('hidden');
+                if (secCart) secCart.classList.add('hidden');
                 const b = document.getElementById('admin-tab-app');
                 if (b) b.className = 'admin-tab-btn px-5 py-2.5 rounded-xl font-bold text-sm transition bg-amber-600 text-white shadow-md flex items-center gap-2 cursor-pointer';
+            } else if (tabName === 'cart') {
+                if (secSoft) secSoft.classList.add('hidden');
+                if (secTop) secTop.classList.add('hidden');
+                if (secApp) secApp.classList.add('hidden');
+                if (secCv) secCv.classList.add('hidden');
+                if (secDep) secDep.classList.add('hidden');
+                if (secTf) secTf.classList.add('hidden');
+                if (secCart) secCart.classList.remove('hidden');
+                const b = document.getElementById('admin-tab-cart');
+                if (b) b.className = 'admin-tab-btn px-5 py-2.5 rounded-xl font-bold text-sm transition bg-indigo-600 text-white shadow-md flex items-center gap-2 cursor-pointer';
             } else if (tabName === 'cv') {
                 if (secSoft) secSoft.classList.add('hidden');
                 if (secTop) secTop.classList.add('hidden');
@@ -1471,6 +1643,7 @@
                 if (secCv) secCv.classList.remove('hidden');
                 if (secDep) secDep.classList.add('hidden');
                 if (secTf) secTf.classList.add('hidden');
+                if (secCart) secCart.classList.add('hidden');
                 const b = document.getElementById('admin-tab-cv');
                 if (b) b.className = 'admin-tab-btn px-5 py-2.5 rounded-xl font-bold text-sm transition bg-orange-600 text-white shadow-md flex items-center gap-2 cursor-pointer';
             } else if (tabName === 'transfer') {
@@ -1480,6 +1653,7 @@
                 if (secCv) secCv.classList.add('hidden');
                 if (secDep) secDep.classList.add('hidden');
                 if (secTf) secTf.classList.remove('hidden');
+                if (secCart) secCart.classList.add('hidden');
                 const b = document.getElementById('admin-tab-transfer');
                 if (b) b.className = 'admin-tab-btn px-5 py-2.5 rounded-xl font-bold text-sm transition bg-teal-600 text-white shadow-md flex items-center gap-2 cursor-pointer';
             } else if (tabName === 'deposit') {
@@ -1488,6 +1662,7 @@
                 if (secApp) secApp.classList.add('hidden');
                 if (secCv) secCv.classList.add('hidden');
                 if (secDep) secDep.classList.remove('hidden');
+                if (secCart) secCart.classList.add('hidden');
                 const b = document.getElementById('admin-tab-deposit');
                 if (b) b.className = 'admin-tab-btn px-5 py-2.5 rounded-xl font-bold text-sm transition bg-emerald-600 text-white shadow-md flex items-center gap-2 cursor-pointer';
             }
