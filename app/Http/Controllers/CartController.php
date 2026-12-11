@@ -565,6 +565,10 @@ class CartController extends Controller
         PromoHelper::ensureSchema();
 
         return DB::transaction(function () use ($baseData, $lines, $discounts) {
+            // Rincian yatim dari induk bernomor sama yang pernah terhapus
+            // tidak boleh menempel ke invoice baru ini.
+            TransactionItem::where('transaction_id', $baseData['id'])->delete();
+
             $transaction = Transaction::create($baseData);
 
             foreach ($lines as $i => $line) {

@@ -58,6 +58,11 @@ class DeleteExpiredPendingInvoices extends Command
                     // expires_at tidak terbaca: perlakukan seperti transaksi lama.
                 }
             }
+            try {
+                if (\Illuminate\Support\Facades\Schema::hasTable('transaction_items')) {
+                    \App\Models\TransactionItem::where('transaction_id', $trx->id)->delete();
+                }
+            } catch (\Throwable $e) {}
             $trx->delete();
             $deletedTransactions++;
         }

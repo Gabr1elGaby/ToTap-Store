@@ -185,6 +185,23 @@ class InvoiceHelper
             $nextNum = max(1, $count + 1);
         }
 
+        // Induk transaksi keranjang bisa terhapus dari admin sementara
+        // rincian barangnya tertinggal. Nomor yang rincian barangnya
+        // masih ada tidak boleh dipakai ulang, agar barang yatim tidak
+        // menempel ke invoice baru.
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('transaction_items')) {
+                $itemIds = DB::table('transaction_items')
+                    ->where('transaction_id', 'LIKE', 'INV/CART%')
+                    ->pluck('transaction_id');
+                foreach ($itemIds as $itemId) {
+                    if (preg_match('/INV\/CART\/(?:TTS\/)?(\d+)\//', (string) $itemId, $mItem)) {
+                        $nextNum = max($nextNum, (int) $mItem[1] + 1);
+                    }
+                }
+            }
+        } catch (\Throwable $e) {}
+
         $sequence = str_pad($nextNum, 3, '0', STR_PAD_LEFT);
         return "INV/CART/TTS/{$sequence}/{$monthRoman}/{$year}";
     }
