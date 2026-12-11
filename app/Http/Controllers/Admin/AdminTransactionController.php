@@ -396,6 +396,10 @@ class AdminTransactionController extends Controller
     {
         $transaction = Transaction::with(['game', 'gameProduct', 'user'])->findOrFail($id);
 
+        if ($transaction->isCart()) {
+            return $this->approveCart($transaction);
+        }
+
         if ($transaction->status === 'success' && !empty($transaction->provider_sn)) {
             return back()->with('info', 'Transaksi ini sudah berstatus Sukses sebelumnya.');
         }
@@ -473,6 +477,11 @@ class AdminTransactionController extends Controller
     public function syncProviderStatus($id, \App\Services\VipResellerService $vipService)
     {
         $transaction = Transaction::where('id', $id)->orWhere('invoice_number', $id)->firstOrFail();
+
+        if ($transaction->isCart()) {
+            return $this->syncCart($transaction);
+        }
+
         $prod = $transaction->gameProduct ?? $transaction->product;
         if ($prod && ($prod->provider === 'manual' || ($transaction->game && $transaction->game->category === 'manual'))) {
             $fulfilled = \App\Models\GameProductStock::fulfillManualStock($transaction);
@@ -568,9 +577,40 @@ class AdminTransactionController extends Controller
         return back()->with('success', 'Informasi Akun / Serial Number berhasil disimpan dan langsung tampil di Invoice!');
     }
 
+    /**
+     * Input SN/akun untuk satu barang di dalam transaksi keranjang.
+     * Barang itu ditandai sukses dan SN-nya tampil di invoice pembeli;
+     * barang lain dalam keranjang yang sama tidak terpengaruh.
+     */
+    public function updateCartItemSn(\Illuminate\Http\Request $request, $itemId)
+    {
+        $request->validate([
+            'sn' => 'required|string|max:1000',
+        ]);
+
+        $item = \App\Models\TransactionItem::findOrFail($itemId);
+        $parent = $item->transaction;
+
+        if (!$parent || !$parent->isCart()) {
+            return back()->with('error', 'Barang ini bukan bagian dari transaksi keranjang.');
+        }
+
+        if (strtolower((string) $item->status) === 'refunded') {
+            return back()->with('error', 'Barang ' . ($item->product_name ?: 'ini') . ' sudah di-refund ke Saldo Akun pembeli, SN tidak dapat diinput lagi.');
+        }
+
+        \App\Services\CartFulfillmentService::markItemSuccess($parent, $item, trim($request->input('sn')));
+
+        return back()->with('success', 'SN untuk barang ' . ($item->product_name ?: 'keranjang') . ' berhasil disimpan, barang ditandai sukses dan SN tampil di invoice pembeli.');
+    }
+
     public function refundToBalance($id)
     {
         $transaction = Transaction::with(['user', 'game', 'gameProduct'])->findOrFail($id);
+
+        if ($transaction->isCart()) {
+            return $this->refundCart($transaction);
+        }
 
         if ($transaction->status === 'refunded') {
             return back()->with('info', "Transaksi #{$transaction->id} sudah berstatus Refund sebelumnya.");
@@ -622,6 +662,11 @@ class AdminTransactionController extends Controller
     public function manualSuccess($id)
     {
         $transaction = Transaction::findOrFail($id);
+
+        if ($transaction->isCart()) {
+            return $this->manualSuccessCart($transaction);
+        }
+
         $transaction->update([
             'status' => 'success',
             'provider_trx_id' => $transaction->provider_trx_id ?? 'MANUAL-ADMIN-' . time(),
@@ -636,11 +681,143 @@ class AdminTransactionController extends Controller
     public function reject($id)
     {
         $transaction = Transaction::findOrFail($id);
+
+        if ($transaction->isCart()) {
+            return $this->rejectCart($transaction);
+        }
+
         $transaction->update([
             'status' => 'failed',
         ]);
 
         return back()->with('error', "Pesanan #{$transaction->id} telah dibatalkan / ditolak.");
+    }
+
+    /**
+     * Ringkasan hasil pemenuhan keranjang untuk pesan admin.
+     */
+    private function cartSummaryMessage(Transaction $transaction, array $summary): string
+    {
+        $processing = (int) ($summary['processing'] ?? 0) + (int) ($summary['pending'] ?? 0);
+
+        return "Pesanan keranjang #{$transaction->id}: "
+            . (int) ($summary['success'] ?? 0) . ' barang terkirim, '
+            . $processing . ' barang masih diproses, '
+            . (int) ($summary['refunded'] ?? 0) . ' barang di-refund ke Saldo Akun pembeli.';
+    }
+
+    /**
+     * ACC transaksi keranjang: pembayaran manual diterima, lalu tiap
+     * barang diproses sendiri sendiri lewat CartFulfillmentService.
+     */
+    private function approveCart(Transaction $transaction)
+    {
+        $status = strtolower((string) $transaction->status);
+        $items = $transaction->items;
+
+        if ($status === 'success' && $items->isNotEmpty()
+            && $items->every(fn ($item) => in_array(strtolower((string) $item->status), ['success', 'refunded'], true))) {
+            return back()->with('info', 'Transaksi keranjang ini sudah selesai, semua barang sudah terkirim atau di-refund.');
+        }
+
+        if (in_array($status, ['failed', 'refunded'], true)) {
+            return back()->with('warning', 'Transaksi keranjang ini sudah dibatalkan atau di-refund, tidak dapat di-ACC lagi.');
+        }
+
+        $transaction->update(['status' => 'processing']);
+        $summary = \App\Services\CartFulfillmentService::fulfill($transaction->fresh());
+
+        return back()->with('success', 'Pembayaran keranjang di-ACC dan barang diproses. ' . $this->cartSummaryMessage($transaction, $summary));
+    }
+
+    /**
+     * Sync transaksi keranjang: jalankan ulang pemenuhan per barang,
+     * menyinkronkan barang VIP yang diproses dan mencoba lagi barang
+     * yang menunggu stok atau saldo provider.
+     */
+    private function syncCart(Transaction $transaction)
+    {
+        $status = strtolower((string) $transaction->status);
+
+        if ($status === 'pending') {
+            return back()->with('warning', 'Pembayaran keranjang ini belum diterima. Gunakan tombol ACC bila pembayaran manual sudah diterima.');
+        }
+
+        if (in_array($status, ['failed', 'refunded'], true)) {
+            return back()->with('warning', 'Transaksi keranjang ini sudah dibatalkan atau di-refund, tidak ada yang perlu disinkronkan.');
+        }
+
+        $summary = \App\Services\CartFulfillmentService::fulfill($transaction);
+
+        return back()->with('success', 'Status keranjang disinkronkan. ' . $this->cartSummaryMessage($transaction, $summary));
+    }
+
+    /**
+     * Tandai semua barang keranjang yang belum terkirim sebagai sukses
+     * manual. Komisi tetap terkredit per barang; notifikasi satu
+     * produk tidak dikirim untuk keranjang.
+     */
+    private function manualSuccessCart(Transaction $transaction)
+    {
+        if (strtolower((string) $transaction->status) === 'refunded') {
+            return back()->with('warning', 'Transaksi keranjang ini sudah di-refund, tidak dapat ditandai sukses.');
+        }
+
+        $marked = 0;
+        foreach ($transaction->items as $item) {
+            if (in_array(strtolower((string) $item->status), ['success', 'refunded'], true)) {
+                continue;
+            }
+            \App\Services\CartFulfillmentService::markItemSuccess($transaction, $item);
+            $marked++;
+        }
+
+        \App\Services\CartFulfillmentService::recomputeParentStatus($transaction->fresh());
+
+        return back()->with('success', "Pesanan keranjang #{$transaction->id} ditandai SUKSES manual: {$marked} barang yang belum terkirim kini berstatus sukses.");
+    }
+
+    /**
+     * Refund keranjang hanya untuk barang yang belum terkirim, agar
+     * nominal barang yang sudah sampai ke pembeli tidak ikut kembali.
+     */
+    private function refundCart(Transaction $transaction)
+    {
+        if (strtolower((string) $transaction->status) === 'pending') {
+            return back()->with('warning', 'Pembayaran keranjang ini belum diterima, tidak ada dana yang perlu di-refund.');
+        }
+
+        if (!$transaction->user_id || !$transaction->user) {
+            return back()->with('error', "Transaksi keranjang #{$transaction->id} tidak terhubung dengan akun user terdaftar, tidak dapat di-refund ke Saldo Akun.");
+        }
+
+        $total = \App\Services\CartFulfillmentService::refundUndeliveredItems($transaction);
+
+        if ($total <= 0) {
+            return back()->with('info', 'Tidak ada barang keranjang yang perlu di-refund, semua barang sudah terkirim atau sudah di-refund sebelumnya.');
+        }
+
+        return back()->with('success', 'Dana sebesar Rp' . number_format($total, 0, ',', '.') . " untuk barang yang belum terkirim BERHASIL DI-REFUND ke Saldo Akun {$transaction->user->name}!");
+    }
+
+    /**
+     * Tolak pesanan keranjang. Bila sudah ada barang terkirim,
+     * penolakan diblokir agar barang terkirim tidak ikut batal;
+     * admin diarahkan memakai refund untuk sisa barangnya.
+     */
+    private function rejectCart(Transaction $transaction)
+    {
+        $hasSuccess = $transaction->items->contains(
+            fn ($item) => strtolower((string) $item->status) === 'success'
+        );
+
+        if ($hasSuccess) {
+            return back()->with('warning', 'Pesanan keranjang ini sudah memiliki barang yang terkirim, tidak dapat ditolak. Gunakan tombol Refund untuk mengembalikan dana barang yang belum terkirim.');
+        }
+
+        \App\Services\CartFulfillmentService::cancelCart($transaction);
+
+        return back()->with('error', "Pesanan keranjang #{$transaction->id} telah dibatalkan / ditolak.");
     }
 
     public function destroy($id)

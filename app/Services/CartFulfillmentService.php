@@ -79,9 +79,39 @@ class CartFulfillmentService
                 }
             }
 
-            if ($summary['processing'] > 0 || $summary['pending'] > 0) {
+            $summary['status'] = self::recomputeParentStatus($parent);
+        } catch (\Throwable $e) {
+            Log::error('Keranjang: gagal fulfill transaksi ' . $parent->id . ': ' . $e->getMessage());
+        }
+
+        return $summary;
+    }
+
+    /**
+     * Turunkan status induk dari status barang-barangnya: masih ada yang
+     * pending/diproses berarti induk processing; ada yang refund dan
+     * tidak ada yang sukses berarti induk refunded; selain itu success.
+     * Dipakai bersama oleh fulfill() dan aksi admin per barang.
+     */
+    public static function recomputeParentStatus(Transaction $parent): string
+    {
+        try {
+            $items = TransactionItem::where('transaction_id', $parent->id)->get();
+            if ($items->isEmpty()) {
+                return (string) $parent->status;
+            }
+
+            $counts = ['success' => 0, 'processing' => 0, 'pending' => 0, 'refunded' => 0];
+            foreach ($items as $item) {
+                $st = strtolower((string) $item->status);
+                if (isset($counts[$st])) {
+                    $counts[$st]++;
+                }
+            }
+
+            if ($counts['processing'] > 0 || $counts['pending'] > 0) {
                 $newStatus = 'processing';
-            } elseif ($summary['refunded'] > 0 && $summary['success'] === 0) {
+            } elseif ($counts['refunded'] > 0 && $counts['success'] === 0) {
                 $newStatus = 'refunded';
             } else {
                 $newStatus = 'success';
@@ -90,12 +120,97 @@ class CartFulfillmentService
             if ($newStatus !== $parent->status) {
                 $parent->update(['status' => $newStatus]);
             }
-            $summary['status'] = $newStatus;
+
+            return $newStatus;
         } catch (\Throwable $e) {
-            Log::error('Keranjang: gagal fulfill transaksi ' . $parent->id . ': ' . $e->getMessage());
+            Log::error('Keranjang: gagal hitung ulang status induk ' . $parent->id . ': ' . $e->getMessage());
+            return (string) $parent->status;
+        }
+    }
+
+    /**
+     * Tandai satu barang sukses secara manual oleh admin, misalnya
+     * setelah admin menginput SN/akun sendiri. Barang yang sudah
+     * refunded tidak pernah dihidupkan lagi. Komisi barang ini tetap
+     * dikreditkan (idempoten) dan status induk dihitung ulang.
+     */
+    public static function markItemSuccess(Transaction $parent, TransactionItem $item, ?string $sn = null): void
+    {
+        try {
+            if (strtolower((string) $item->status) === 'refunded') {
+                return;
+            }
+
+            $updates = ['status' => 'success'];
+            if ($sn !== null && trim($sn) !== '') {
+                $updates['provider_sn'] = trim($sn);
+            } elseif (in_array($item->provider_sn, ['MENUNGGU STOK ADMIN', 'MENUNGGU SALDO ADMIN', 'MENUNGGU KONFIRMASI ADMIN'], true)) {
+                // Penanda antrean bukan SN sungguhan; jangan tampilkan
+                // sebagai data terkirim di invoice pembeli.
+                $updates['provider_sn'] = null;
+            }
+            $item->update($updates);
+
+            self::creditCommissionForItem($parent, $item->fresh());
+            self::recomputeParentStatus($parent);
+        } catch (\Throwable $e) {
+            Log::error('Keranjang: gagal tandai sukses item ' . $item->id . ': ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Refund semua barang yang belum terkirim ke Saldo Akun pembeli.
+     * Barang yang sudah sukses tidak disentuh, jadi nominal barang
+     * terkirim tidak ikut kembali. Mengembalikan total rupiah yang
+     * benar-benar di-refund pada panggilan ini.
+     */
+    public static function refundUndeliveredItems(Transaction $parent): int
+    {
+        $total = 0;
+
+        try {
+            $items = TransactionItem::where('transaction_id', $parent->id)
+                ->orderBy('id')
+                ->get();
+
+            foreach ($items as $item) {
+                if (in_array(strtolower((string) $item->status), ['success', 'refunded'], true)) {
+                    continue;
+                }
+                self::refundItem($parent, $item, 'Refund manual oleh admin untuk barang yang belum terkirim.');
+                $item->refresh();
+                if (strtolower((string) $item->status) === 'refunded') {
+                    $total += (int) $item->price_final;
+                }
+            }
+
+            self::recomputeParentStatus($parent);
+        } catch (\Throwable $e) {
+            Log::error('Keranjang: gagal refund barang belum terkirim transaksi ' . $parent->id . ': ' . $e->getMessage());
         }
 
-        return $summary;
+        return $total;
+    }
+
+    /**
+     * Batalkan pesanan keranjang: barang pending/diproses menjadi
+     * failed dan induk menjadi failed. Barang yang sudah sukses atau
+     * refunded tidak diubah; induk yang sudah success/refunded juga
+     * tidak ditimpa.
+     */
+    public static function cancelCart(Transaction $parent): void
+    {
+        try {
+            TransactionItem::where('transaction_id', $parent->id)
+                ->whereIn('status', ['pending', 'processing'])
+                ->update(['status' => 'failed']);
+
+            if (!in_array(strtolower((string) $parent->status), ['success', 'refunded'], true)) {
+                $parent->update(['status' => 'failed']);
+            }
+        } catch (\Throwable $e) {
+            Log::error('Keranjang: gagal batalkan transaksi ' . $parent->id . ': ' . $e->getMessage());
+        }
     }
 
     protected static function processItem(Transaction $parent, TransactionItem $item): void

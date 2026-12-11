@@ -362,6 +362,7 @@ HTML;
 
     // Admin Actions (Placed before wildcard routes)
     Route::post('/transactions/clear-all', [\App\Http\Controllers\Admin\AdminTransactionController::class, 'clearAll'])->name('transactions.clear-all');
+    Route::post('/transactions/cart-item/{item}/sn', [\App\Http\Controllers\Admin\AdminTransactionController::class, 'updateCartItemSn'])->name('transactions.cart-item-sn')->where('item', '[0-9]+');
     Route::match(['GET', 'POST'], '/transactions/cv/{id}/approve', [\App\Http\Controllers\Admin\AdminTransactionController::class, 'approveCv'])->name('transactions.cv.approve');
     Route::match(['GET', 'POST'], '/transactions/cv/{id}/reject', [\App\Http\Controllers\Admin\AdminTransactionController::class, 'rejectCv'])->name('transactions.cv.reject');
     Route::match(['GET', 'POST', 'DELETE'], '/transactions/cv/{id}', [\App\Http\Controllers\Admin\AdminTransactionController::class, 'destroyCv'])->name('transactions.cv.destroy');

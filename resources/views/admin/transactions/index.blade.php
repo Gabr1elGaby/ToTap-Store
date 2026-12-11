@@ -1,5 +1,5 @@
 <x-app-layout>
-    <div class="py-12 bg-slate-50 dark:bg-gray-900 min-h-screen text-gray-900 dark:text-gray-100 transition-colors duration-200" x-data="{ openSnModal: false, openProofModal: false, activeTrx: '', activeSn: '', activeProduct: '', activeProofEmail: '' }">
+    <div class="py-12 bg-slate-50 dark:bg-gray-900 min-h-screen text-gray-900 dark:text-gray-100 transition-colors duration-200" x-data="{ openSnModal: false, openProofModal: false, openCartSnModal: false, activeTrx: '', activeSn: '', activeProduct: '', activeProofEmail: '', activeCartItem: '', activeCartProduct: '' }">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
             
             <!-- Header Card -->
@@ -900,6 +900,11 @@
                                                                 @if(!empty($cartItem->note))
                                                                     <div class="text-[11px] text-gray-500 dark:text-gray-400 italic mt-0.5">{{ $cartItem->note }}</div>
                                                                 @endif
+                                                                @if(!in_array($cartItem->status, ['success', 'refunded']))
+                                                                    <button type="button" @click="activeCartItem = '{{ $cartItem->id }}'; activeCartProduct = '{{ addslashes($cartItem->product_name ?? 'Barang Keranjang') }}'; openCartSnModal = true;" title="Input SN / Akun untuk barang ini" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 transition cursor-pointer mt-2">
+                                                                        <i class="fas fa-key"></i> Input SN
+                                                                    </button>
+                                                                @endif
                                                             </div>
                                                         @endforeach
                                                     </div>
@@ -938,14 +943,73 @@
                                                 {{ $cartTrx->created_at->format('d M Y, H:i') }}
                                             </td>
                                             <td class="py-4 px-6 text-center whitespace-nowrap">
-                                                <!-- Delete Row -->
-                                                <form action="{{ route('admin.transactions.destroy', $cartTrx->id) }}" method="POST" onsubmit="return confirm('Hapus permanen riwayat transaksi ini?');" class="inline">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit" title="Hapus Transaksi" class="inline-flex items-center p-1.5 rounded-xl text-xs text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/50 transition cursor-pointer">
-                                                        <i class="fas fa-trash-alt"></i>
-                                                    </button>
-                                                </form>
+                                                @php
+                                                    $cartStatus = strtolower((string) $cartTrx->status);
+                                                    $cartHasSuccess = $cartTrx->items->contains(fn ($cartItem) => strtolower((string) $cartItem->status) === 'success');
+                                                    $cartHasUndelivered = $cartTrx->items->contains(fn ($cartItem) => !in_array(strtolower((string) $cartItem->status), ['success', 'refunded']));
+                                                @endphp
+                                                <div class="flex items-center justify-center gap-1.5 flex-wrap">
+                                                    @if(in_array($cartStatus, ['pending', 'paid', 'processing']))
+                                                        <!-- ACC & Proses Semua Barang Keranjang -->
+                                                        <form action="{{ route('admin.transactions.approve', $cartTrx->id) }}" method="POST" onsubmit="return confirm('ACC pembayaran keranjang ini dan proses semua barangnya sekarang?');" class="inline">
+                                                            @csrf
+                                                            <button type="submit" title="ACC & Proses Semua Barang Keranjang" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition cursor-pointer">
+                                                                <i class="fas fa-bolt"></i> ACC & Proses
+                                                            </button>
+                                                        </form>
+                                                    @endif
+
+                                                    @if(in_array($cartStatus, ['processing', 'paid']))
+                                                        <!-- Sync Status Per Barang -->
+                                                        <form action="{{ route('admin.transactions.sync-status', $cartTrx->id) }}" method="POST" class="inline">
+                                                            @csrf
+                                                            <button type="submit" title="Sinkronkan status tiap barang dan coba lagi barang yang menunggu" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/30 transition cursor-pointer">
+                                                                <i class="fas fa-sync-alt"></i> Sync
+                                                            </button>
+                                                        </form>
+
+                                                        <!-- Tandai Semua Barang Sukses Manual -->
+                                                        <form action="{{ route('admin.transactions.manual-success', $cartTrx->id) }}" method="POST" onsubmit="return confirm('Tandai semua barang keranjang yang belum terkirim sebagai Sukses Manual?');" class="inline">
+                                                            @csrf
+                                                            <button type="submit" title="Tandai Semua Barang Sukses Manual" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/30 transition cursor-pointer">
+                                                                <i class="fas fa-check-double"></i> Selesai
+                                                            </button>
+                                                        </form>
+                                                    @endif
+
+                                                    @if($cartTrx->user_id && $cartHasUndelivered && in_array($cartStatus, ['paid', 'processing', 'success']))
+                                                        <!-- Refund Barang Belum Terkirim ke Saldo Akun -->
+                                                        <form action="{{ route('admin.transactions.refund', $cartTrx->id) }}" method="POST" onsubmit="return confirm('Refund hanya barang keranjang yang belum terkirim ke Saldo Akun pembeli? Barang yang sudah terkirim tidak ikut di-refund.');" class="inline">
+                                                            @csrf
+                                                            <button type="submit" title="Refund Barang Belum Terkirim ke Saldo Akun" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/80 hover:bg-amber-200 dark:hover:bg-amber-900 border border-amber-300 dark:border-amber-700 transition cursor-pointer">
+                                                                <i class="fas fa-undo"></i> Refund
+                                                            </button>
+                                                        </form>
+                                                    @endif
+
+                                                    @if(in_array($cartStatus, ['pending', 'paid']) && !$cartHasSuccess)
+                                                        <!-- Reject / Batalkan Keranjang -->
+                                                        <form action="{{ route('admin.transactions.reject', $cartTrx->id) }}" method="POST" onsubmit="return confirm('Tolak/Batalkan pesanan keranjang ini?');" class="inline">
+                                                            @csrf
+                                                            <button type="submit" title="Tolak Pesanan Keranjang" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-xl text-xs font-bold text-red-600 dark:text-red-400 bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 transition cursor-pointer">
+                                                                <i class="fas fa-times"></i>
+                                                            </button>
+                                                        </form>
+                                                    @endif
+
+                                                    <a href="{{ route('admin.transactions.invoice', $cartTrx->id) }}" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 transition shadow-sm" title="Lihat Invoice">
+                                                        <i class="fas fa-file-invoice"></i> Invoice
+                                                    </a>
+
+                                                    <!-- Delete Row -->
+                                                    <form action="{{ route('admin.transactions.destroy', $cartTrx->id) }}" method="POST" onsubmit="return confirm('Hapus permanen riwayat transaksi ini?');" class="inline">
+                                                        @csrf
+                                                        @method('DELETE')
+                                                        <button type="submit" title="Hapus Transaksi" class="inline-flex items-center p-1.5 rounded-xl text-xs text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/50 transition cursor-pointer">
+                                                            <i class="fas fa-trash-alt"></i>
+                                                        </button>
+                                                    </form>
+                                                </div>
                                             </td>
                                         </tr>
                                     @endforeach
@@ -1562,6 +1626,57 @@
 
                     <div class="pt-3 flex items-center justify-end gap-2 border-t border-gray-100 dark:border-gray-700">
                         <button type="button" @click="openSnModal = false" class="px-4 py-2.5 rounded-xl bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 font-bold text-xs transition cursor-pointer">
+                            Batal
+                        </button>
+                        <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-2.5 rounded-xl shadow-md transition flex items-center gap-1.5 text-xs cursor-pointer">
+                            <i class="fas fa-paper-plane"></i> Simpan & Kirim ke Customer
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal Input SN Barang Keranjang -->
+        <div x-show="openCartSnModal"
+             x-cloak
+             id="admin-cart-sn-modal"
+             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+             x-transition:enter="transition ease-out duration-200"
+             x-transition:enter-start="opacity-0"
+             x-transition:enter-end="opacity-100"
+             x-transition:leave="transition ease-in duration-150"
+             x-transition:leave-start="opacity-100"
+             x-transition:leave-end="opacity-0">
+
+            <div @click.away="openCartSnModal = false"
+                 class="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl border border-gray-200 dark:border-gray-700 w-full max-w-lg p-6 sm:p-8 space-y-5">
+
+                <div class="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-700">
+                    <div>
+                        <h3 class="text-lg font-black text-gray-900 dark:text-white flex items-center gap-2">
+                            <i class="fas fa-key text-emerald-500"></i> Input SN Barang Keranjang
+                        </h3>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Barang: <span class="font-bold text-gray-700 dark:text-gray-200" x-text="activeCartProduct"></span></p>
+                    </div>
+                    <button type="button" @click="openCartSnModal = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-lg cursor-pointer">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+
+                <form :action="'/admin/transactions/cart-item/' + activeCartItem + '/sn'" method="POST" class="space-y-4">
+                    @csrf
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-1.5">
+                            Masukkan Token / Kunci Akses / SN:
+                        </label>
+                        <textarea name="sn" rows="3" maxlength="1000" required class="w-full p-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-slate-50 dark:bg-gray-900 text-emerald-600 dark:text-emerald-400 font-mono text-xs focus:ring-2 focus:ring-emerald-500" placeholder="Paste Token atau Serial Number barang ini di sini..."></textarea>
+                        <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-1">
+                            Barang ini akan ditandai sukses dan SN-nya langsung tampil di invoice pembeli. Barang lain dalam keranjang yang sama tidak terpengaruh.
+                        </p>
+                    </div>
+
+                    <div class="pt-3 flex items-center justify-end gap-2 border-t border-gray-100 dark:border-gray-700">
+                        <button type="button" @click="openCartSnModal = false" class="px-4 py-2.5 rounded-xl bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 font-bold text-xs transition cursor-pointer">
                             Batal
                         </button>
                         <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-2.5 rounded-xl shadow-md transition flex items-center gap-1.5 text-xs cursor-pointer">
