@@ -900,9 +900,9 @@
                                                                 @if(!empty($cartItem->note))
                                                                     <div class="text-[11px] text-gray-500 dark:text-gray-400 italic mt-0.5">{{ $cartItem->note }}</div>
                                                                 @endif
-                                                                @if(!in_array($cartItem->status, ['success', 'refunded']))
-                                                                    <button type="button" @click="activeCartItem = '{{ $cartItem->id }}'; activeCartProduct = '{{ addslashes($cartItem->product_name ?? 'Barang Keranjang') }}'; openCartSnModal = true;" title="Input SN / Akun untuk barang ini" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 transition cursor-pointer mt-2">
-                                                                        <i class="fas fa-key"></i> Input SN
+                                                                @if($cartItem->status !== 'refunded')
+                                                                    <button type="button" @click="activeCartItem = '{{ $cartItem->id }}'; activeCartProduct = '{{ addslashes($cartItem->product_name ?? 'Barang Keranjang') }}'; openCartSnModal = true;" title="{{ $cartItem->status === 'success' ? 'Input / Edit Token / SN Akun barang ini' : 'Input Token / SN Akun barang ini' }}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 transition cursor-pointer mt-2">
+                                                                        <i class="fas fa-key"></i> {{ $cartItem->status === 'success' ? 'Edit SN' : 'Input Token/SN' }}
                                                                     </button>
                                                                 @endif
                                                             </div>
@@ -960,11 +960,11 @@
                                                     @endif
 
                                                     @if(in_array($cartStatus, ['processing', 'paid']))
-                                                        <!-- Sync Status Per Barang -->
+                                                        <!-- Cek Provider Per Barang -->
                                                         <form action="{{ route('admin.transactions.sync-status', $cartTrx->id) }}" method="POST" class="inline">
                                                             @csrf
-                                                            <button type="submit" title="Sinkronkan status tiap barang dan coba lagi barang yang menunggu" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/30 transition cursor-pointer">
-                                                                <i class="fas fa-sync-alt"></i> Sync
+                                                            <button type="submit" title="Cek status provider tiap barang dan coba lagi barang yang menunggu" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/30 transition cursor-pointer">
+                                                                <i class="fas fa-sync-alt"></i> Cek Provider
                                                             </button>
                                                         </form>
 
@@ -977,17 +977,17 @@
                                                         </form>
                                                     @endif
 
-                                                    @if($cartTrx->user_id && $cartHasUndelivered && in_array($cartStatus, ['paid', 'processing', 'success']))
+                                                    @if($cartTrx->user_id && $cartHasUndelivered && $cartStatus !== 'refunded')
                                                         <!-- Refund Barang Belum Terkirim ke Saldo Akun -->
                                                         <form action="{{ route('admin.transactions.refund', $cartTrx->id) }}" method="POST" onsubmit="return confirm('Refund hanya barang keranjang yang belum terkirim ke Saldo Akun pembeli? Barang yang sudah terkirim tidak ikut di-refund.');" class="inline">
                                                             @csrf
                                                             <button type="submit" title="Refund Barang Belum Terkirim ke Saldo Akun" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/80 hover:bg-amber-200 dark:hover:bg-amber-900 border border-amber-300 dark:border-amber-700 transition cursor-pointer">
-                                                                <i class="fas fa-undo"></i> Refund
+                                                                <i class="fas fa-undo"></i> Refund Saldo
                                                             </button>
                                                         </form>
                                                     @endif
 
-                                                    @if(in_array($cartStatus, ['pending', 'paid']) && !$cartHasSuccess)
+                                                    @if(!in_array($cartStatus, ['refunded', 'failed']))
                                                         <!-- Reject / Batalkan Keranjang -->
                                                         <form action="{{ route('admin.transactions.reject', $cartTrx->id) }}" method="POST" onsubmit="return confirm('Tolak/Batalkan pesanan keranjang ini?');" class="inline">
                                                             @csrf
@@ -995,6 +995,13 @@
                                                                 <i class="fas fa-times"></i>
                                                             </button>
                                                         </form>
+                                                    @endif
+
+                                                    <button type="button" @click="activeTrx = '{{ $cartTrx->id }}'; activeProofEmail = '{{ addslashes($cartTrx->user->email ?? '') }}'; openProofModal = true;" title="Kirim gambar bukti ke email customer" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-sky-700 dark:text-sky-300 bg-sky-100 dark:bg-sky-950/80 hover:bg-sky-200 dark:hover:bg-sky-900 border border-sky-300 dark:border-sky-700 transition cursor-pointer">
+                                                        <i class="fas fa-envelope-open-text"></i> Kirim Bukti
+                                                    </button>
+                                                    @if(!empty($cartTrx->proof_sent_at))
+                                                        <span class="block w-full text-[10px] text-emerald-600 dark:text-emerald-400 font-bold mt-1">Bukti terkirim {{ \Carbon\Carbon::parse($cartTrx->proof_sent_at)->format('d M H:i') }}</span>
                                                     @endif
 
                                                     <a href="{{ route('admin.transactions.invoice', $cartTrx->id) }}" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 transition shadow-sm" title="Lihat Invoice">
