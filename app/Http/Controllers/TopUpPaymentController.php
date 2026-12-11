@@ -17,6 +17,21 @@ class TopUpPaymentController extends Controller
             ->where('id', $id)
             ->firstOrFail();
 
+        // KERANJANG BELANJA: penuhi/sinkronkan tiap barang, lalu tampilkan
+        // rincian barangnya di invoice. Jalur satu produk dilewati.
+        $cartItems = collect();
+        if ($transaction->isCart()) {
+            if (in_array(strtolower($transaction->status), ['processing', 'paid', 'success'])) {
+                \App\Services\CartFulfillmentService::fulfill($transaction);
+                $transaction->refresh();
+            }
+            \App\Models\TransactionItem::ensureSchema();
+            $cartItems = \App\Models\TransactionItem::where('transaction_id', $transaction->id)
+                ->orderBy('id')
+                ->get();
+            return view('topup.checkout', compact('transaction', 'cartItems'));
+        }
+
         // Jika produk manual: hanya alokasikan stok jika statusnya SUDAH DIBAYAR/LUNAS (processing/paid)
         $prod = $transaction->gameProduct ?? $transaction->product;
         if ($prod && ($prod->provider === 'manual' || ($transaction->game && $transaction->game->category === 'manual'))) {
@@ -36,7 +51,7 @@ class TopUpPaymentController extends Controller
             }
         }
 
-        return view('topup.checkout', compact('transaction'));
+        return view('topup.checkout', compact('transaction', 'cartItems'));
     }
 
     public function cancel(Request $request, $id)
@@ -62,6 +77,40 @@ class TopUpPaymentController extends Controller
             ->where('id', $id)
             ->firstOrFail();
         $paymentData = json_decode($transaction->snap_token, true);
+
+        // KERANJANG BELANJA: verifikasi dan pemenuhan per barang.
+        if ($transaction->isCart()) {
+            $statusLower = strtolower((string) $transaction->status);
+
+            if (in_array($statusLower, ['success', 'paid', 'processing', 'completed'])) {
+                \App\Services\CartFulfillmentService::fulfill($transaction);
+                $transaction->refresh();
+                return response()->json(['success' => true, 'status' => $transaction->status, 'message' => 'Pembayaran Berhasil!']);
+            }
+
+            if ($statusLower === 'cancelled') {
+                return response()->json(['success' => false, 'status' => 'cancelled', 'message' => 'Transaksi ini sudah dibatalkan.']);
+            }
+
+            $fintarId = $paymentData['fintar_id'] ?? null;
+            if (($paymentData['gateway'] ?? '') === 'fintar' || !empty($fintarId)) {
+                $fintar = app(\App\Services\FintarService::class);
+                $checkRes = $fintar->checkTransaction($fintarId ?: $transaction->id);
+
+                if (!empty($checkRes['is_paid'])) {
+                    $transaction->update(['status' => 'processing']);
+                    try {
+                        \App\Services\CartFulfillmentService::fulfill($transaction->fresh());
+                        \App\Services\NotificationService::sendAdminPaymentReceivedNotification($transaction->fresh(), 'transaction');
+                    } catch (\Throwable $e) {
+                        Log::error('Fintar Verify Cart Fulfillment Error: ' . $e->getMessage());
+                    }
+                    return response()->json(['success' => true, 'status' => 'processing', 'message' => 'Pembayaran Berhasil & Pesanan Sedang Diproses!']);
+                }
+            }
+
+            return response()->json(['success' => false, 'message' => 'Pembayaran belum terdeteksi. Silakan selesaikan pembayaran terlebih dahulu.']);
+        }
 
         if (in_array(strtolower($transaction->status), ['success', 'paid', 'processing', 'completed'])) {
             $prod = $transaction->gameProduct ?? $transaction->product;

@@ -82,6 +82,59 @@
                     </div>
                 </div>
                 
+                {{-- Keranjang belanja: rincian tiap barang dan status
+                     pengirimannya. Invoice satu produk tidak berubah. --}}
+                @if(isset($cartItems) && $cartItems->isNotEmpty())
+                    <div class="bg-white dark:bg-gray-800 rounded-2xl p-4 sm:p-6 mb-8 border border-gray-200 dark:border-gray-700">
+                        <h3 class="text-sm font-black text-gray-900 dark:text-white mb-4">Rincian Barang Keranjang ({{ $cartItems->count() }} barang)</h3>
+                        @foreach($cartItems as $cartItem)
+                            @php
+                                $itemStatus = strtolower((string) $cartItem->status);
+                                $itemStatusLabel = [
+                                    'success' => 'Sukses Terkirim',
+                                    'processing' => 'Sedang Diproses',
+                                    'pending' => 'Menunggu Pembayaran',
+                                    'refunded' => 'Dana Kembali ke Saldo Akun',
+                                ][$itemStatus] ?? ucfirst($itemStatus);
+                                $itemStatusStyle = [
+                                    'success' => 'background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;',
+                                    'processing' => 'background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe;',
+                                    'pending' => 'background:#fffbeb;color:#92400e;border:1px solid #fde68a;',
+                                    'refunded' => 'background:#fef2f2;color:#991b1b;border:1px solid #fecaca;',
+                                ][$itemStatus] ?? 'background:#f3f4f6;color:#374151;border:1px solid #e5e7eb;';
+                                $showItemSn = $itemStatus === 'success'
+                                    && !empty($cartItem->provider_sn)
+                                    && !\App\Services\VipResellerService::isPendingSn($cartItem->provider_sn);
+                            @endphp
+                            <div class="border border-gray-200 dark:border-gray-700 rounded-xl p-3.5 mb-3 bg-gray-50 dark:bg-gray-900">
+                                <div class="flex items-start justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <div class="font-black text-xs sm:text-sm text-gray-900 dark:text-white break-words">{{ $cartItem->product_name }}</div>
+                                        <div class="text-[11px] text-gray-500 dark:text-gray-400 font-mono break-all">
+                                            Tujuan: {{ $cartItem->target_field_1 }}@if($cartItem->target_field_2) ({{ $cartItem->target_field_2 }})@endif
+                                        </div>
+                                    </div>
+                                    <div class="text-right shrink-0">
+                                        @if($cartItem->discount_amount > 0)
+                                            <div class="text-[11px] font-bold text-gray-400 line-through">Rp{{ number_format($cartItem->price_original, 0, ',', '.') }}</div>
+                                        @endif
+                                        <div class="font-black text-xs sm:text-sm text-gray-900 dark:text-white font-mono">Rp{{ number_format($cartItem->price_final, 0, ',', '.') }}</div>
+                                        <span style="{{ $itemStatusStyle }}display:inline-block;margin-top:4px;padding:2px 10px;border-radius:9999px;font-size:10px;font-weight:800;">{{ $itemStatusLabel }}</span>
+                                    </div>
+                                </div>
+                                @if($showItemSn)
+                                    <div class="mt-3 p-3 rounded-xl bg-white dark:bg-gray-800 border border-emerald-200 dark:border-emerald-800">
+                                        <div class="text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-wider mb-1">Isi Pengiriman</div>
+                                        <div class="text-xs font-mono font-bold text-gray-900 dark:text-white break-all" style="white-space:pre-wrap;">{{ $cartItem->provider_sn }}</div>
+                                    </div>
+                                @elseif($itemStatus === 'refunded')
+                                    <p class="mt-2 text-[11px] font-medium text-red-500">Barang ini gagal diproses provider. Dana sebesar Rp{{ number_format($cartItem->price_final, 0, ',', '.') }} sudah otomatis kembali ke Saldo Akun Anda.</p>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+
                 <!-- Total Amount Banner -->
                 <div class="bg-indigo-50 dark:bg-gray-900 p-4 sm:p-5 rounded-2xl border border-indigo-200 dark:border-gray-700 mb-8 space-y-2.5">
                     <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-2">

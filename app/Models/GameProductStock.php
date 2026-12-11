@@ -86,6 +86,13 @@ class GameProductStock extends Model
      */
     public static function fulfillManualStock(\App\Models\Transaction $transaction): bool
     {
+        // Transaksi keranjang belanja dipenuhi per barang oleh
+        // CartFulfillmentService; jalur satu produk ini tidak boleh
+        // mengalokasikan stok untuk barang pertama saja.
+        if ($transaction->isCart()) {
+            return false;
+        }
+
         // Jika sudah berhasil dan sudah ada SN/script yang valid, jangan kurangi stok lagi
         if ($transaction->status === 'success' && !empty($transaction->provider_sn) && !\App\Services\VipResellerService::isPendingSn($transaction->provider_sn)) {
             return true;
