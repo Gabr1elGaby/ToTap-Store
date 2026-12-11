@@ -64,17 +64,35 @@ class FintarService
             ],
         ];
 
-        try {
+        // Minta metode QRIS secara eksplisit, meniru pola Virtual Account
+        // yang mengirim payment_methods dan menerima data pembayaran
+        // tertanam. Tanpa ini Fintar kini hanya memberi checkout_url
+        // halaman pembayaran tanpa qr_string, sehingga QR tidak bisa
+        // ditampilkan di invoice toko.
+        $payloadQris = $payload;
+        $payloadQris['payment_methods'] = ['qris'];
+
+        $sendRequest = function (array $body, string $idempotencyKey) {
             $response = Http::withoutVerifying()
                 ->withHeaders([
                     'Authorization'   => 'Bearer ' . $this->apiKey,
                     'Content-Type'    => 'application/json',
-                    'Idempotency-Key' => 'fintar_' . md5($orderId . '_' . $amount),
+                    'Idempotency-Key' => $idempotencyKey,
                 ])
-                ->post("{$this->baseUrl}/transactions", $payload);
+                ->post("{$this->baseUrl}/transactions", $body);
 
-            $result = $response->json();
-            $statusCode = $response->status();
+            return [$response->json(), $response->status()];
+        };
+
+        try {
+            [$result, $statusCode] = $sendRequest($payloadQris, 'fintar_' . md5($orderId . '_' . $amount . '_qris'));
+
+            // Bila permintaan eksplisit ditolak Fintar, ulangi sekali
+            // dengan payload lama agar checkout tidak ikut tumbang.
+            if (!($statusCode >= 200 && $statusCode < 300 && isset($result['id']))) {
+                Log::warning('Fintar createTransaction payment_methods qris ditolak, mengulang payload lama: ' . json_encode($result));
+                [$result, $statusCode] = $sendRequest($payload, 'fintar_' . md5($orderId . '_' . $amount));
+            }
 
             if ($statusCode >= 200 && $statusCode < 300 && isset($result['id'])) {
                 $qrString = $result['payment']['qr_string'] ?? null;
