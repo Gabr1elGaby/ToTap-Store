@@ -47,6 +47,22 @@
         <meta property="og:url" content="{{ url('/') }}">
         <meta property="og:type" content="website">
 
+        <!-- Schema.org JSON-LD: identitas organisasi dan akun resmi,
+             agar Google mengaitkan website dengan TikTok ToTap Store.
+             Tautan luar tidak masuk sitemap, ini jalur resminya. -->
+        <script type="application/ld+json">
+        {!! json_encode([
+            chr(64) . 'context' => 'https://schema.org',
+            chr(64) . 'type' => 'Organization',
+            'name' => 'ToTap Store',
+            'url' => url('/'),
+            'logo' => asset('images/logo-totap-v2.png'),
+            'sameAs' => [
+                'https://www.tiktok.com/@totap.store',
+            ],
+        ], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) !!}
+        </script>
+
         <!-- Early Theme Initialization to prevent flicker -->
         <script>
             localStorage.setItem('totap_theme', 'light');
