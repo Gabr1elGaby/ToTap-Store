@@ -31,7 +31,8 @@ class AdminTransactionController extends Controller
                     $gq->whereIn('category', ['Aplikasi Premium', 'App & Entertainment', 'streaming'])
                        ->orWhere('category', 'LIKE', '%transfer%');
                 })->where('id', 'not like', 'INV/APKPRE/%')
-                  ->where('id', 'not like', 'INV/TRASA/%');
+                  ->where('id', 'not like', 'INV/TRASA/%')
+                  ->where('id', 'not like', 'INV/CART/%');
             })
             ->latest();
 
@@ -42,6 +43,7 @@ class AdminTransactionController extends Controller
                     $gq->whereIn('category', ['Aplikasi Premium', 'App & Entertainment', 'streaming']);
                 })->orWhere('id', 'like', 'INV/APKPRE/%');
             })
+            ->where('id', 'not like', 'INV/CART/%')
             ->latest();
 
         // Transfer Saldo Query
@@ -52,6 +54,16 @@ class AdminTransactionController extends Controller
                 })->orWhere('id', 'like', 'INV/TRASA/%');
             })
             ->latest();
+
+        // Keranjang Query (pembayaran gabungan beberapa produk, tab tersendiri)
+        // Tabel rincian barang mungkin belum ada di sebagian lingkungan,
+        // jadi query hanya dijalankan bila tabelnya tersedia.
+        $cartTableReady = \Illuminate\Support\Facades\Schema::hasTable('transaction_items');
+        $cartQuery = $cartTableReady
+            ? Transaction::with(['user', 'items'])
+                ->where('id', 'like', 'INV/CART/%')
+                ->latest()
+            : null;
 
         if ($search) {
             $filterClosure = function ($q) use ($search) {
@@ -70,12 +82,18 @@ class AdminTransactionController extends Controller
             $gameQuery->where($filterClosure);
             $appQuery->where($filterClosure);
             $transferQuery->where($filterClosure);
+            if ($cartQuery) {
+                $cartQuery->where($filterClosure);
+            }
         }
 
         if ($status) {
             $gameQuery->where('status', $status);
             $appQuery->where('status', $status);
             $transferQuery->where('status', $status);
+            if ($cartQuery) {
+                $cartQuery->where('status', $status);
+            }
         }
 
         // Filter berdasarkan status review pelanggan
@@ -97,6 +115,12 @@ class AdminTransactionController extends Controller
                 $q->whereIn('invoice_number', $allKeys)
                   ->orWhereIn('id', $allKeys);
             });
+            if ($cartQuery) {
+                $cartQuery->where(function ($q) use ($allKeys) {
+                    $q->whereIn('invoice_number', $allKeys)
+                      ->orWhereIn('id', $allKeys);
+                });
+            }
         } elseif ($reviewStatus === 'unreviewed') {
             $strippedIds = array_map(function($id) {
                 return str_starts_with($id, 'TRX-') ? substr($id, 4) : $id;
@@ -116,11 +140,20 @@ class AdminTransactionController extends Controller
                 $q->whereNotIn('invoice_number', $allKeys)
                   ->whereNotIn('id', $allKeys);
             })->whereIn('status', ['success', 'paid']);
+            if ($cartQuery) {
+                $cartQuery->where(function ($q) use ($allKeys) {
+                    $q->whereNotIn('invoice_number', $allKeys)
+                      ->whereNotIn('id', $allKeys);
+                })->whereIn('status', ['success', 'paid']);
+            }
         }
 
         $transactions = $gameQuery->paginate(20, ['*'], 'topup_page')->withQueryString();
         $appTransactions = $appQuery->paginate(20, ['*'], 'app_page')->withQueryString();
         $transferTransactions = $transferQuery->paginate(20, ['*'], 'transfer_page')->withQueryString();
+        $cartTransactions = $cartQuery
+            ? $cartQuery->paginate(20, ['*'], 'cart_page')->withQueryString()
+            : new \Illuminate\Pagination\LengthAwarePaginator([], 0, 20, 1, ['pageName' => 'cart_page']);
 
         // Software / License Orders
         $orders = Order::with(['product', 'plan', 'user'])->latest()->paginate(20);
@@ -191,7 +224,7 @@ class AdminTransactionController extends Controller
             }
         } catch (\Throwable $e) {}
 
-        return view('admin.transactions.index', compact('transactions', 'appTransactions', 'transferTransactions', 'orders', 'cvOrders', 'deposits', 'search', 'status', 'reviewedMap', 'reviewStatus'));
+        return view('admin.transactions.index', compact('transactions', 'appTransactions', 'transferTransactions', 'cartTransactions', 'orders', 'cvOrders', 'deposits', 'search', 'status', 'reviewedMap', 'reviewStatus'));
     }
 
     public function invoice(string $id)
