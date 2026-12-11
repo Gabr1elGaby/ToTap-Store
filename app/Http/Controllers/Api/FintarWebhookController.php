@@ -149,6 +149,8 @@ class FintarWebhookController extends Controller
             return response()->json(['success' => true, 'message' => 'Already processed']);
         }
 
+        $previousStatus = strtolower((string) $transaction->status);
+
         DB::beginTransaction();
         try {
             $transaction->update([
@@ -160,6 +162,33 @@ class FintarWebhookController extends Controller
             DB::rollBack();
             Log::error('Fintar Webhook: Error updating transaction status: ' . $e->getMessage());
             return response()->json(['success' => false, 'message' => 'Database error'], 500);
+        }
+
+        // KERANJANG BELANJA: tiap barang dikirim sendiri sendiri oleh
+        // CartFulfillmentService (termasuk refund per barang dan komisi
+        // reseller per barang). Jalur satu produk di bawah dilewati.
+        if ($transaction->isCart()) {
+            try {
+                \App\Services\CartFulfillmentService::fulfill($transaction->fresh());
+            } catch (\Throwable $e) {
+                Log::error('Fintar Webhook: Cart Fulfillment Error: ' . $e->getMessage());
+            }
+
+            if ($previousStatus === 'pending') {
+                try {
+                    NotificationService::sendAdminPaymentReceivedNotification($transaction->fresh(), 'transaction');
+                } catch (\Throwable $e) {}
+            }
+
+            Log::info("Fintar Webhook: Cart transaction {$transaction->id} processed.");
+
+            return response()->json([
+                'success'  => true,
+                'type'     => 'transaction',
+                'order_id' => $transaction->id,
+                'status'   => $transaction->fresh()->status,
+                'message'  => 'Payment verified and transaction processed automatically.',
+            ]);
         }
 
         // EKSEKUSI OTOMATIS: Fulfill Manual Stok atau Tembak API VIP Reseller

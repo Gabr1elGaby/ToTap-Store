@@ -242,6 +242,13 @@ class ResellerHelper
     public static function creditForTransaction(Transaction $transaction): ?ResellerCommission
     {
         try {
+            // Transaksi keranjang belanja komisinya dikreditkan per barang
+            // oleh CartFulfillmentService; jalur induk ini harus dilewati
+            // agar komisi tidak dobel.
+            if ($transaction->isCart()) {
+                return null;
+            }
+
             self::ensureSchema();
 
             if (!in_array(strtolower((string) $transaction->status), ['success', 'completed'], true)) {

@@ -525,6 +525,243 @@ class PromoHelper
     }
 
     /**
+     * Hitung diskon promo untuk keranjang belanja (beberapa produk
+     * berbeda dalam satu pembayaran).
+     *
+     * Aturannya mencerminkan calculateDiscount untuk tiga promo yang
+     * sama, dengan penyesuaian keranjang:
+     * - Diskon dihitung per barang sesuai kategorinya (nilai khusus per
+     *   kategori bila diisi). Promo flat dibagi proporsional menurut
+     *   harga barang yang memenuhi kategori.
+     * - Syarat minimal belanja dihitung dari subtotal barang yang
+     *   memenuhi kategori promo, bukan dari satu barang saja.
+     * - Lantai untung minimum berlaku per barang: harga akhir tiap
+     *   barang tidak boleh di bawah modal x (1 + minProfit%).
+     * - Batas maksimal potongan diterapkan SEKALI untuk satu
+     *   pembayaran; bila total diskon melewatinya, diskon tiap barang
+     *   dipangkas proporsional dengan total bilangan bulat rupiah.
+     *
+     * $items: daftar array berisi game (model Game), price_original,
+     * dan price_modal. Kembalikan diskon per indeks item, total diskon,
+     * dan judul promo terpilih (pilihan pelanggan bila valid, selain
+     * itu yang terbesar). Perilaku calculateDiscount lama tidak berubah.
+     */
+    public static function calculateCartDiscount($user, array $items, ?string $selectedPromoType = null): array
+    {
+        $settings = self::getSettings();
+        $items = array_values($items);
+
+        $subtotal = 0;
+        foreach ($items as $item) {
+            $subtotal += max(0, (int) ($item['price_original'] ?? 0));
+        }
+
+        $emptyResult = [
+            'has_discount'    => false,
+            'original_amount' => (int) $subtotal,
+            'discount_amount' => 0,
+            'final_amount'    => (int) $subtotal,
+            'promo_type'      => 'none',
+            'promo_title'     => null,
+            'discounts'       => array_fill(0, count($items), 0),
+            'eligible_promos' => [],
+        ];
+
+        if (empty($items) || $subtotal <= 0) {
+            return $emptyResult;
+        }
+
+        $dayCheck = self::isDayPromoActiveToday();
+        $dateCheck = self::isDatePromoActiveToday();
+
+        $promoDefs = [
+            [
+                'type'   => 'first_user',
+                'prefix' => 'first_user',
+                'title'  => $settings['first_user_title'],
+                'active' => !empty($settings['first_user_active']) && self::isFirstTimeUser($user),
+            ],
+            [
+                'type'   => 'day_promo',
+                'prefix' => 'day_promo',
+                'title'  => $settings['promo_day_title'],
+                'active' => !empty($dayCheck['active']),
+            ],
+            [
+                'type'   => 'date_promo',
+                'prefix' => 'date_promo',
+                'title'  => $settings['promo_date_title'],
+                'active' => !empty($dateCheck['active']),
+            ],
+        ];
+
+        $eligiblePromos = [];
+
+        foreach ($promoDefs as $def) {
+            if (!$def['active']) {
+                continue;
+            }
+
+            $prefix = $def['prefix'];
+            $allowedCategories = $settings[$prefix . '_categories'] ?? ['all'];
+            $promoType = $settings[$prefix . '_type'] ?? 'percent';
+            $maxDiscount = (float) ($settings[$prefix . '_max_discount'] ?? 0);
+            $minSpend = (float) ($settings[$prefix . '_min_spend'] ?? 0);
+            $minProfitPercent = max(0, (float) ($settings[$prefix . '_min_profit'] ?? 0));
+
+            // Barang yang memenuhi kategori promo ini.
+            $eligibleIndexes = [];
+            $eligibleSubtotal = 0;
+            foreach ($items as $idx => $item) {
+                if (self::isCategoryEligible($item['game'] ?? null, $allowedCategories)) {
+                    $eligibleIndexes[] = $idx;
+                    $eligibleSubtotal += max(0, (int) ($item['price_original'] ?? 0));
+                }
+            }
+
+            if (empty($eligibleIndexes) || $eligibleSubtotal < $minSpend) {
+                continue;
+            }
+
+            // Diskon mentah per barang.
+            $rawDiscounts = array_fill(0, count($items), 0.0);
+            $valuesUsed = [];
+            foreach ($eligibleIndexes as $idx) {
+                $item = $items[$idx];
+                $price = max(0, (int) ($item['price_original'] ?? 0));
+                $value = self::valueForCategory($settings, $prefix, $item['game'] ?? null);
+                $valuesUsed[] = $value;
+
+                if ($promoType === 'percent') {
+                    $discount = ($price * $value) / 100;
+                } else {
+                    // Promo flat dibagi proporsional menurut harga barang.
+                    $discount = $eligibleSubtotal > 0
+                        ? ($value * $price) / $eligibleSubtotal
+                        : 0;
+                }
+
+                // Diskon tidak boleh melebihi harga barang itu sendiri.
+                $discount = min($discount, (float) $price);
+
+                // Proteksi keuntungan minimal toko per barang (anti rugi).
+                $priceModal = (float) ($item['price_modal'] ?? 0);
+                if ($priceModal > 0) {
+                    $floorPrice = ceil($priceModal * (1 + ($minProfitPercent / 100)));
+                    $maxAllowedDiscount = max(0, $price - (int) $floorPrice);
+                    $discount = min($discount, (float) $maxAllowedDiscount);
+                }
+
+                $rawDiscounts[$idx] = max(0.0, $discount);
+            }
+
+            // Bulatkan ke atas per barang, sama seperti calculateDiscount.
+            $discounts = [];
+            foreach ($rawDiscounts as $idx => $raw) {
+                $discounts[$idx] = (int) ceil($raw);
+            }
+
+            // Batas maksimal potongan sekali per pembayaran: pangkas
+            // proporsional, jaga total tetap bilangan bulat rupiah.
+            $totalDiscount = array_sum($discounts);
+            if ($maxDiscount > 0 && $totalDiscount > $maxDiscount) {
+                $cap = (int) floor($maxDiscount);
+                $scale = $cap / $totalDiscount;
+                $trimmed = [];
+                $fractions = [];
+                foreach ($discounts as $idx => $disc) {
+                    $scaled = $disc * $scale;
+                    $trimmed[$idx] = (int) floor($scaled);
+                    $fractions[$idx] = $scaled - $trimmed[$idx];
+                }
+                $remainder = $cap - array_sum($trimmed);
+                if ($remainder > 0) {
+                    $order = array_keys($fractions);
+                    usort($order, function ($a, $b) use ($fractions) {
+                        return $fractions[$b] <=> $fractions[$a];
+                    });
+                    foreach ($order as $idx) {
+                        if ($remainder <= 0) {
+                            break;
+                        }
+                        // Jangan naikkan diskon barang melewati hitungan awalnya.
+                        if ($trimmed[$idx] < $discounts[$idx]) {
+                            $trimmed[$idx]++;
+                            $remainder--;
+                        }
+                    }
+                }
+                $discounts = $trimmed;
+                $totalDiscount = array_sum($discounts);
+            }
+
+            if ($totalDiscount <= 0) {
+                continue;
+            }
+
+            $title = $def['title'];
+            if ($promoType === 'percent' && !empty($valuesUsed)
+                && count(array_unique($valuesUsed)) === 1) {
+                $title .= ' (' . $valuesUsed[0] . '%)';
+            }
+
+            $eligiblePromos[] = [
+                'type'            => $def['type'],
+                'title'           => $title,
+                'discount_amount' => (int) $totalDiscount,
+                'discounts'       => $discounts,
+            ];
+        }
+
+        if (empty($eligiblePromos) || $selectedPromoType === 'none') {
+            $emptyResult['eligible_promos'] = array_map(function ($ep) {
+                return [
+                    'type'            => $ep['type'],
+                    'title'           => $ep['title'],
+                    'discount_amount' => $ep['discount_amount'],
+                ];
+            }, $eligiblePromos);
+            return $emptyResult;
+        }
+
+        usort($eligiblePromos, function ($a, $b) {
+            return $b['discount_amount'] <=> $a['discount_amount'];
+        });
+
+        $chosen = null;
+        if (!empty($selectedPromoType)) {
+            foreach ($eligiblePromos as $ep) {
+                if ($ep['type'] === $selectedPromoType) {
+                    $chosen = $ep;
+                    break;
+                }
+            }
+        }
+        if (!$chosen) {
+            $chosen = $eligiblePromos[0];
+        }
+
+        $discountAmount = min((int) $chosen['discount_amount'], (int) $subtotal);
+
+        return [
+            'has_discount'    => true,
+            'original_amount' => (int) $subtotal,
+            'discount_amount' => (int) $discountAmount,
+            'final_amount'    => max(0, (int) $subtotal - $discountAmount),
+            'promo_type'      => $chosen['type'],
+            'promo_title'     => $chosen['title'],
+            'discounts'       => $chosen['discounts'],
+            'eligible_promos' => array_map(function ($ep) {
+                return [
+                    'type'            => $ep['type'],
+                    'title'           => $ep['title'],
+                    'discount_amount' => $ep['discount_amount'],
+                ];
+            }, $eligiblePromos),
+        ];
+    }
+
+    /**
      * Ensure database columns exist for discount breakdown
      */
     public static function ensureSchema(): void

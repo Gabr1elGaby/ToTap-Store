@@ -181,6 +181,13 @@ Route::post('/topup/checkout/{id}/verify', [\App\Http\Controllers\TopUpPaymentCo
 Route::post('/topup/checkout/{id}/cancel', [\App\Http\Controllers\TopUpPaymentController::class, 'cancel'])->name('topup.checkout.cancel')->where('id', '.*');
 Route::post('/topup/verify/{id}', [\App\Http\Controllers\TopUpPaymentController::class, 'verify'])->name('topup.verify')->where('id', '.*');
 
+// Keranjang belanja: beberapa produk berbeda, satu pembayaran.
+// Keranjang hanya hidup di sesi browser; login wajib saat checkout.
+Route::get('/keranjang', [\App\Http\Controllers\CartController::class, 'index'])->name('cart.index');
+Route::post('/keranjang/tambah', [\App\Http\Controllers\CartController::class, 'add'])->name('cart.add');
+Route::post('/keranjang/hapus', [\App\Http\Controllers\CartController::class, 'remove'])->name('cart.remove');
+Route::post('/keranjang/checkout', [\App\Http\Controllers\CartController::class, 'checkout'])->name('cart.checkout');
+
 // Rute Transaksi / Aksi CV & Software (Backend Auth Lock)
 Route::middleware(['auth'])->group(function () {
     Route::post('/cv', [\App\Http\Controllers\CvController::class, 'store'])->name('cv.store');

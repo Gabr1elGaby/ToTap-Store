@@ -67,7 +67,15 @@
 
             <!-- Desktop Right Actions (Auth Dropdown/Buttons) -->
             <div class="hidden sm:flex sm:items-center sm:gap-4 sm:ms-6 shrink-0">
-                
+                {{-- Keranjang belanja (sesi browser) --}}
+                <a href="{{ route('cart.index') }}" title="Keranjang Belanja"
+                   style="position:relative;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:12px;border:1px solid #d1d5db;color:#374151;text-decoration:none;">
+                    <i class="fas fa-cart-shopping"></i>
+                    @php $cartCount = count(session('cart_items', [])); @endphp
+                    @if($cartCount > 0)
+                        <span style="position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:9999px;background:#4f46e5;color:#ffffff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;">{{ $cartCount }}</span>
+                    @endif
+                </a>
                 
 
                 @auth
@@ -141,7 +149,16 @@
 
             <!-- Mobile Action Buttons (Hamburger 3 Lines) -->
             <div class="-me-2 flex items-center gap-1 sm:hidden">
-                
+                {{-- Keranjang belanja (sesi browser) --}}
+                <a href="{{ route('cart.index') }}" title="Keranjang Belanja"
+                   style="position:relative;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:12px;color:#4b5563;text-decoration:none;">
+                    <i class="fas fa-cart-shopping"></i>
+                    @php $cartCountMobile = count(session('cart_items', [])); @endphp
+                    @if($cartCountMobile > 0)
+                        <span style="position:absolute;top:0;right:0;min-width:18px;height:18px;padding:0 4px;border-radius:9999px;background:#4f46e5;color:#ffffff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;">{{ $cartCountMobile }}</span>
+                    @endif
+                </a>
+
 
                 <!-- Hamburger Button (Mobile 3 Lines) -->
                 <button type="button" onclick="toggleMobileMenu()" class="inline-flex items-center justify-center p-2 rounded-xl text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none transition duration-150 ease-in-out cursor-pointer">

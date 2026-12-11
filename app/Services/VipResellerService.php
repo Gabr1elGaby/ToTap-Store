@@ -513,6 +513,13 @@ class VipResellerService
     public function syncTransaction(\App\Models\Transaction $transaction)
     {
         try {
+            // Transaksi keranjang belanja disinkronkan per barang oleh
+            // CartFulfillmentService; sinkronisasi induk satu produk ini
+            // tidak boleh mengubah status transaksi keranjang.
+            if ($transaction->isCart()) {
+                return false;
+            }
+
             $product = $transaction->gameProduct ?? $transaction->product;
             if ($product && $product->provider === 'manual') {
                 return false;

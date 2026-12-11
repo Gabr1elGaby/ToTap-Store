@@ -891,6 +891,62 @@
                                     <span>Beli Sekarang</span>
                                     <i class="fas fa-arrow-right text-xs"></i>
                                 </button>
+
+                                @if(!$isTransfer)
+                                    {{-- Keranjang belanja: simpan barang ini di sesi,
+                                         bayar beberapa produk sekaligus nanti.
+                                         type button agar tidak memicu modal
+                                         konfirmasi Beli Sekarang. --}}
+                                    <button type="button" id="add-to-cart-btn"
+                                            class="w-full py-3.5 rounded-xl font-black text-sm flex items-center justify-center gap-2 transition"
+                                            style="background:#ffffff;border:2px solid #4f46e5;color:#4f46e5;cursor:pointer;"
+                                            :disabled="!selectedProduct"
+                                            :style="!selectedProduct ? 'background:#ffffff;border:2px solid #d1d5db;color:#9ca3af;cursor:not-allowed;opacity:0.75;' : 'background:#ffffff;border:2px solid #4f46e5;color:#4f46e5;cursor:pointer;'">
+                                        <i class="fas fa-cart-plus text-xs"></i>
+                                        <span>Tambah ke Keranjang</span>
+                                    </button>
+                                    <script>
+                                        (function () {
+                                            var btn = document.getElementById('add-to-cart-btn');
+                                            if (!btn) return;
+                                            btn.addEventListener('click', function () {
+                                                var form = document.getElementById('topup-form');
+                                                var fd = new FormData(form);
+                                                var productId = fd.get('product_id');
+                                                var playerId = (fd.get('player_id') || '').toString().trim();
+                                                var zoneId = (fd.get('zone_id') || '').toString().trim();
+                                                function warn(msg) {
+                                                    if (window.Swal) {
+                                                        Swal.fire({ icon: 'warning', title: 'Oops...', text: msg });
+                                                    } else {
+                                                        alert(msg);
+                                                    }
+                                                }
+                                                if (!productId) { warn('Pilih nominal terlebih dahulu!'); return; }
+                                                if (!playerId) { warn('Masukkan data tujuan terlebih dahulu!'); return; }
+                                                var cartForm = document.createElement('form');
+                                                cartForm.method = 'POST';
+                                                cartForm.action = '{{ route('cart.add') }}';
+                                                cartForm.style.display = 'none';
+                                                var fields = {
+                                                    _token: fd.get('_token') || '',
+                                                    product_id: productId,
+                                                    player_id: playerId,
+                                                    zone_id: zoneId
+                                                };
+                                                Object.keys(fields).forEach(function (key) {
+                                                    var input = document.createElement('input');
+                                                    input.type = 'hidden';
+                                                    input.name = key;
+                                                    input.value = fields[key];
+                                                    cartForm.appendChild(input);
+                                                });
+                                                document.body.appendChild(cartForm);
+                                                cartForm.submit();
+                                            });
+                                        })();
+                                    </script>
+                                @endif
                             </div>
                         </div>
                     </form>
