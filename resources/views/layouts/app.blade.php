@@ -74,11 +74,10 @@
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
-        <link rel="icon" href="{{ asset('images/favicon-512.png') }}" sizes="512x512" type="image/png">
-        <link rel="icon" href="{{ asset('images/favicon-192.png') }}" sizes="192x192" type="image/png">
-        <link rel="shortcut icon" href="{{ asset('images/favicon-192.png') }}" type="image/png">
-        <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/apple-touch-icon.png') }}">
-        <link rel="apple-touch-icon-precomposed" href="{{ asset('images/apple-touch-icon.png') }}">
+        <link rel="icon" href="{{ asset('images/logo-totap-v2.png') }}" type="image/png">
+        <link rel="shortcut icon" href="{{ asset('images/logo-totap-v2.png') }}">
+        <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/logo-totap-v2.png') }}">
+        <link rel="apple-touch-icon-precomposed" href="{{ asset('images/logo-totap-v2.png') }}">
         <link rel="manifest" href="{{ asset('manifest.json') }}">
     <style>
         /* SVG Safety fallback to prevent unstyled icon overflow */

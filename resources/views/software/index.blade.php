@@ -4,8 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Software Enterprise - ToTap Store</title>
-    <link rel="icon" href="{{ asset('images/favicon-512.png') }}" sizes="512x512" type="image/png">
-    <link rel="icon" href="{{ asset('images/favicon-192.png') }}" sizes="192x192" type="image/png">
+    <link rel="icon" href="{{ asset('images/logo-totap-v2.png') }}" type="image/png">
     
     <!-- Early Theme Initialization -->
     <script>
