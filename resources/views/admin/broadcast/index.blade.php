@@ -86,6 +86,12 @@
                             class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm">
                         <p class="text-[11px] text-gray-400 mt-1">Alamat yang dibuka saat poster diklik. Kosongkan untuk menuju halaman utama ToTap Store.</p>
                     </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 dark:text-gray-300 mb-1.5">Jadwal Kirim (opsional, WIB)</label>
+                        <input type="datetime-local" name="scheduled_at" value="{{ old('scheduled_at') }}" id="broadcast-scheduled-at"
+                            class="w-full sm:w-auto rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm">
+                        <p class="text-[11px] text-gray-400 mt-1">Kosongkan untuk mengirim sekarang. Bila diisi, broadcast tersimpan sebagai terjadwal dan baru terkirim otomatis pada tanggal dan jam tersebut (WIB). Daftar penerima dikumpulkan saat jadwalnya tiba, dan jadwal bisa dibatalkan dari riwayat di bawah sebelum terkirim. Kirim tes tetap terkirim langsung dan tidak mengikuti jadwal.</p>
+                    </div>
                     <div class="flex flex-wrap items-center gap-3">
                         <button type="submit" formaction="{{ route('admin.broadcast.test') }}"
                             class="px-4 py-2.5 rounded-xl bg-white dark:bg-gray-700 border border-indigo-300 dark:border-indigo-500 text-indigo-600 dark:text-indigo-300 text-sm font-bold hover:bg-indigo-50 dark:hover:bg-gray-600 transition">
@@ -102,7 +108,11 @@
                     document.getElementById('broadcast-form').addEventListener('submit', function (e) {
                         if (e.submitter && e.submitter.id === 'broadcast-send-btn') {
                             var total = {{ (int) $recipients['total'] }};
-                            if (!confirm('Kirim broadcast ini ke ' + total.toLocaleString('id-ID') + ' penerima? Email yang sudah terkirim tidak bisa ditarik kembali.')) {
+                            var scheduledAt = document.getElementById('broadcast-scheduled-at').value;
+                            var message = scheduledAt
+                                ? 'Jadwalkan broadcast ini terkirim pada ' + scheduledAt.replace('T', ' pukul ') + ' WIB? Jadwal masih bisa dibatalkan dari riwayat sebelum terkirim.'
+                                : 'Kirim broadcast ini ke ' + total.toLocaleString('id-ID') + ' penerima? Email yang sudah terkirim tidak bisa ditarik kembali.';
+                            if (!confirm(message)) {
                                 e.preventDefault();
                             }
                         }
@@ -173,6 +183,22 @@
                                                 <span class="px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 text-xs font-bold">Mengirim</span>
                                             @elseif($item->status === 'failed')
                                                 <span class="px-2 py-0.5 rounded-full bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300 text-xs font-bold">Gagal</span>
+                                            @elseif($item->status === 'terjadwal')
+                                                <span class="px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 text-xs font-bold">Terjadwal</span>
+                                                @if(!empty($item->scheduled_at))
+                                                    <div class="text-[11px] text-gray-500 dark:text-gray-400 mt-1 whitespace-nowrap">{{ $item->scheduled_at->copy()->setTimezone('Asia/Jakarta')->format('d M Y H:i') }} WIB</div>
+                                                @endif
+                                                <form method="POST" action="{{ route('admin.broadcast.cancel-schedule', $item->id) }}" class="mt-1.5" onsubmit="return confirm('Batalkan jadwal broadcast ini? Broadcast tidak akan terkirim.');">
+                                                    @csrf
+                                                    <button type="submit" class="px-2.5 py-1 rounded-lg bg-white dark:bg-gray-700 border border-red-300 dark:border-red-500 text-red-600 dark:text-red-300 text-xs font-bold hover:bg-red-50 dark:hover:bg-gray-600 transition">
+                                                        Batalkan Jadwal
+                                                    </button>
+                                                </form>
+                                            @elseif($item->status === 'dibatalkan')
+                                                <span class="px-2 py-0.5 rounded-full bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300 text-xs font-bold">Dibatalkan</span>
+                                                @if(!empty($item->scheduled_at))
+                                                    <div class="text-[11px] text-gray-500 dark:text-gray-400 mt-1 whitespace-nowrap">Jadwal {{ $item->scheduled_at->copy()->setTimezone('Asia/Jakarta')->format('d M Y H:i') }} WIB</div>
+                                                @endif
                                             @else
                                                 <span class="px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 text-xs font-bold">Antre</span>
                                             @endif

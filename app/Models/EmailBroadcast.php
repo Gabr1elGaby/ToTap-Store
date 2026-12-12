@@ -15,6 +15,7 @@ class EmailBroadcast extends Model
         'sent_count',
         'failed_count',
         'status',
+        'scheduled_at',
         'created_by',
     ];
 
@@ -22,6 +23,7 @@ class EmailBroadcast extends Model
         'recipients_count' => 'integer',
         'sent_count' => 'integer',
         'failed_count' => 'integer',
+        'scheduled_at' => 'datetime',
     ];
 
     public function creator()
