@@ -14,15 +14,103 @@
         -ms-overflow-style: none;
         scrollbar-width: none;
     }
+
+    /* Sidebar kiri khusus halaman admin di layar desktop (lg ke atas).
+       Di bawah lg tidak tampil sama sekali, navbar atas tetap seperti semula. */
+    .admin-sidebar { display: none; }
+    @media (min-width: 1024px) {
+        .admin-sidebar {
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: 240px;
+            z-index: 40;
+            background: #ffffff;
+            border-right: 1px solid #e5e7eb;
+            padding: 20px 12px;
+            overflow-y: auto;
+        }
+        .admin-sidebar-title {
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: #9ca3af;
+            padding: 0 12px 12px;
+        }
+        .admin-sidebar-link {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #374151;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+        .admin-sidebar-link:hover {
+            background: #eef2ff;
+            color: #4f46e5;
+        }
+        .admin-sidebar-link.active {
+            background: #4f46e5;
+            color: #ffffff;
+        }
+        .admin-sidebar-link.active i { color: #ffffff !important; }
+        .admin-sidebar-link i { width: 18px; text-align: center; flex-shrink: 0; }
+        /* Di halaman admin desktop logo dan tautan menu atas disembunyikan,
+           bar atas tinggal ramping berisi keranjang dan menu akun. */
+        .admin-hide-lg { display: none !important; }
+        .admin-topbar-inner { max-width: none !important; }
+    }
 </style>
+@php
+    $isAdminPage = Auth::check() && Auth::user()->role === 'superadmin' && request()->routeIs('admin.*');
+@endphp
+
+@if($isAdminPage)
+    {{-- Sidebar kiri khusus admin desktop (lg ke atas), tanpa logo.
+         Di layar kecil tidak tampil; menu tetap lewat navbar atas. --}}
+    <aside class="admin-sidebar">
+        <div class="admin-sidebar-title">Panel Admin</div>
+        @php
+            $adminMenuItems = [
+                ['route' => 'admin.dashboard', 'pattern' => 'admin.dashboard', 'label' => 'Dashboard', 'icon' => 'fa-chart-line', 'color' => '#6366f1'],
+                ['route' => 'admin.products.index', 'pattern' => 'admin.products.*', 'label' => 'Products', 'icon' => 'fa-boxes', 'color' => '#3b82f6'],
+                ['route' => 'admin.games.index', 'pattern' => 'admin.games.*', 'label' => 'Top Up & App', 'icon' => 'fa-gamepad', 'color' => '#a855f7'],
+                ['route' => 'admin.plans.index', 'pattern' => 'admin.plans.*', 'label' => 'Plans', 'icon' => 'fa-tags', 'color' => '#22c55e'],
+                ['route' => 'admin.transactions.index', 'pattern' => 'admin.transactions.*', 'label' => 'Transaksi', 'icon' => 'fa-receipt', 'color' => '#eab308'],
+                ['route' => 'admin.promos.index', 'pattern' => 'admin.promos.*', 'label' => 'Diskon & Promo', 'icon' => 'fa-gift', 'color' => '#ec4899'],
+                ['route' => 'admin.reviews.index', 'pattern' => 'admin.reviews.*', 'label' => 'Ulasan', 'icon' => 'fa-star', 'color' => '#f59e0b'],
+                ['route' => 'admin.reseller.index', 'pattern' => 'admin.reseller.*', 'label' => 'Reseller', 'icon' => 'fa-handshake', 'color' => '#0ea5e9'],
+                ['route' => 'admin.broadcast.index', 'pattern' => 'admin.broadcast.*', 'label' => 'Broadcast Email', 'icon' => 'fa-bullhorn', 'color' => '#6366f1'],
+                ['route' => 'admin.articles.index', 'pattern' => 'admin.articles.*', 'label' => 'Artikel', 'icon' => 'fa-newspaper', 'color' => '#10b981'],
+            ];
+        @endphp
+        @foreach($adminMenuItems as $item)
+            <a href="{{ route($item['route']) }}"
+               class="admin-sidebar-link {{ request()->routeIs($item['pattern']) ? 'active' : '' }}">
+                <i class="fas {{ $item['icon'] }}" style="color: {{ $item['color'] }};"></i>
+                <span>{{ __($item['label']) }}</span>
+            </a>
+        @endforeach
+    </aside>
+@endif
+
 <nav x-data="{ open: false }"
      class="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-50 transition-colors duration-200">
     <!-- Primary Navigation Menu -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 {{ $isAdminPage ? 'admin-topbar-inner' : '' }}">
         <div class="flex justify-between h-16">
             <div class="flex items-center min-w-0">
                 <!-- Logo -->
-                <div class="shrink-0 flex items-center">
+                <div class="shrink-0 flex items-center {{ $isAdminPage ? 'admin-hide-lg' : '' }}">
                     <a href="/" class="no-underline">
                         <div class="flex items-center gap-2">
                             <picture>@if(file_exists(base_path('images/logo-totap-v2.webp')))<source srcset="{{ asset('images/logo-totap-v2.webp') }}" type="image/webp">@elseif(file_exists(base_path('images/logo-totap-v2-mobile.webp')))<source media="(max-width: 767px)" srcset="{{ asset('images/logo-totap-v2-mobile.webp') }}" type="image/webp">@endif<img src="{{ asset('images/logo-totap-v2.png') }}" width="189" height="204" class="h-10 w-auto object-contain drop-shadow-md" alt="Logo"></picture>
@@ -33,7 +121,7 @@
 
                 <!-- Desktop Navigation Links (Super Admin Only) -->
                 @if(Auth::check() && Auth::user()->role === 'superadmin')
-                <div class="hidden space-x-3 xl:space-x-5 sm:-my-px sm:ms-6 sm:flex overflow-x-auto min-w-0 no-scrollbar">
+                <div class="hidden space-x-3 xl:space-x-5 sm:-my-px sm:ms-6 sm:flex overflow-x-auto min-w-0 no-scrollbar {{ $isAdminPage ? 'admin-hide-lg' : '' }}">
                     <x-nav-link :href="route('admin.dashboard')" :active="request()->routeIs('admin.dashboard')">
                         {{ __('Dashboard') }}
                     </x-nav-link>
