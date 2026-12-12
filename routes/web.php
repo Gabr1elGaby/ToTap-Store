@@ -3,6 +3,12 @@
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
+// Berhenti berlangganan email broadcast (link bertanda tangan dari email)
+Route::middleware('signed')->group(function () {
+    Route::get('/berhenti-berlangganan', [\App\Http\Controllers\UnsubscribeController::class, 'show'])->name('unsubscribe.show');
+    Route::post('/berhenti-berlangganan', [\App\Http\Controllers\UnsubscribeController::class, 'store'])->name('unsubscribe.store');
+});
+
 Route::get('/', function () {
     // REAL-TIME AUTO MAINTENANCE: Expire overdue software subscriptions
     try {
@@ -398,6 +404,12 @@ HTML;
     Route::post('/reseller/{user}/toggle', [\App\Http\Controllers\ResellerController::class, 'adminToggle'])->name('reseller.toggle');
     Route::post('/reseller/withdrawals/{id}/complete', [\App\Http\Controllers\ResellerController::class, 'adminCompleteWithdrawal'])->name('reseller.withdrawals.complete');
     Route::post('/reseller/withdrawals/{id}/reject', [\App\Http\Controllers\ResellerController::class, 'adminRejectWithdrawal'])->name('reseller.withdrawals.reject');
+
+    // Broadcast Email ke pelanggan (akun terdaftar + email tujuan transaksi sukses)
+    Route::get('/broadcast-email', [\App\Http\Controllers\Admin\BroadcastEmailController::class, 'index'])->name('broadcast.index');
+    Route::post('/broadcast-email/tes', [\App\Http\Controllers\Admin\BroadcastEmailController::class, 'sendTest'])->name('broadcast.test');
+    Route::post('/broadcast-email/kirim', [\App\Http\Controllers\Admin\BroadcastEmailController::class, 'send'])->name('broadcast.send');
+    Route::post('/broadcast-email/proses-antrean', [\App\Http\Controllers\Admin\BroadcastEmailController::class, 'processQueue'])->name('broadcast.process-queue');
 
     // Discount & Promo Settings
     Route::get('/promos', [\App\Http\Controllers\Admin\PromoSettingController::class, 'index'])->name('promos.index');

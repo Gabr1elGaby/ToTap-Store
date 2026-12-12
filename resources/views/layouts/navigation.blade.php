@@ -58,6 +58,9 @@
                     <x-nav-link :href="route('admin.reseller.index')" :active="request()->routeIs('admin.reseller.*')">
                         <span class="mr-1 text-sky-500">🤝</span> {{ __('Reseller') }}
                     </x-nav-link>
+                    <x-nav-link :href="route('admin.broadcast.index')" :active="request()->routeIs('admin.broadcast.*')">
+                        <span class="mr-1 text-indigo-500">📣</span> {{ __('Broadcast Email') }}
+                    </x-nav-link>
                     <x-nav-link :href="route('admin.articles.index')" :active="request()->routeIs('admin.articles.*')">
                         <span class="mr-1 text-emerald-400">📝</span> {{ __('Artikel') }}
                     </x-nav-link>
@@ -199,6 +202,9 @@
                 </x-responsive-nav-link>
                 <x-responsive-nav-link :href="route('admin.reseller.index')" :active="request()->routeIs('admin.reseller.*')">
                     <i class="fas fa-handshake mr-2 text-sky-500"></i> {{ __('Reseller') }}
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('admin.broadcast.index')" :active="request()->routeIs('admin.broadcast.*')">
+                    <i class="fas fa-bullhorn mr-2 text-indigo-500"></i> {{ __('Broadcast Email') }}
                 </x-responsive-nav-link>
                 <x-responsive-nav-link :href="route('admin.articles.index')" :active="request()->routeIs('admin.articles.*')">
                     <i class="fas fa-newspaper mr-2 text-emerald-500"></i> {{ __('Artikel SEO') }}
