@@ -67,6 +67,11 @@
             <h1>ToTap Store</h1>
             <p>Top Up Game &amp; Aplikasi Premium Terpercaya</p>
         </div>
+        @if(!empty($imageUrl))
+            <a href="{{ $imageLink }}" style="display:block;text-decoration:none;">
+                <img src="{{ $imageUrl }}" alt="{{ $broadcastSubject }}" width="600" style="display:block;width:100%;max-width:600px;height:auto;border:0;">
+            </a>
+        @endif
         <div class="content">
             {!! nl2br(e($broadcastBody)) !!}
         </div>

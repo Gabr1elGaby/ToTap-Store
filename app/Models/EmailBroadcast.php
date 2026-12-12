@@ -9,6 +9,8 @@ class EmailBroadcast extends Model
     protected $fillable = [
         'subject',
         'body',
+        'image_path',
+        'image_link',
         'recipients_count',
         'sent_count',
         'failed_count',
