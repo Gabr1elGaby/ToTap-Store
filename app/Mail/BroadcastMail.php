@@ -14,11 +14,15 @@ class BroadcastMail extends Mailable
     public $broadcastSubject;
     public $broadcastBody;
     public $unsubscribeUrl;
+    public $imageUrl;
+    public $imageLink;
 
-    public function __construct(string $subject, string $body, string $recipientEmail)
+    public function __construct(string $subject, string $body, string $recipientEmail, ?string $imageUrl = null, ?string $imageLink = null)
     {
         $this->broadcastSubject = $subject;
         $this->broadcastBody = $body;
+        $this->imageUrl = $imageUrl;
+        $this->imageLink = $imageLink ?: 'https://totapstore.com';
         // Link bertanda tangan (signed URL) memakai APP_KEY, tanpa kedaluwarsa
         // supaya link di email lama tetap bisa dipakai pelanggan.
         $this->unsubscribeUrl = URL::signedRoute('unsubscribe.show', ['email' => strtolower($recipientEmail)]);

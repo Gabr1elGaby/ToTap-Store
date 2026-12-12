@@ -58,7 +58,7 @@
                     Setiap email otomatis dilengkapi footer ToTap Store dan link berhenti berlangganan.
                 </p>
 
-                <form method="POST" action="{{ route('admin.broadcast.send') }}" class="space-y-4" id="broadcast-form">
+                <form method="POST" action="{{ route('admin.broadcast.send') }}" enctype="multipart/form-data" class="space-y-4" id="broadcast-form">
                     @csrf
                     <div>
                         <label class="block text-xs font-bold text-gray-600 dark:text-gray-300 mb-1.5">Subjek Email</label>
@@ -72,6 +72,19 @@
                             placeholder="Halo!&#10;&#10;Tulis isi pengumuman di sini. Baris baru akan tampil apa adanya di email. Link ditulis lengkap, contoh: https://totapstore.com"
                             class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm">{{ old('body') }}</textarea>
                         <p class="text-[11px] text-gray-400 mt-1">Teks biasa saja, tidak perlu HTML. Footer dan link berhenti berlangganan ditambahkan otomatis.</p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 dark:text-gray-300 mb-1.5">Gambar Poster (opsional)</label>
+                        <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp"
+                            class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:text-indigo-700 file:font-bold">
+                        <p class="text-[11px] text-gray-400 mt-1">Poster tampil besar di bagian atas email. Format JPG, PNG, atau WebP, maksimal 2 MB; gambar otomatis dikecilkan dan diubah ke JPG supaya ringan dan terbaca semua aplikasi email. Catatan: Gmail kadang menyembunyikan gambar sampai penerima menekan tombol tampilkan gambar, jadi isi teks tetap harus lengkap.</p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 dark:text-gray-300 mb-1.5">Link Tujuan Gambar (opsional)</label>
+                        <input type="url" name="image_link" value="{{ old('image_link') }}" maxlength="500"
+                            placeholder="https://totapstore.com"
+                            class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm">
+                        <p class="text-[11px] text-gray-400 mt-1">Alamat yang dibuka saat poster diklik. Kosongkan untuk menuju halaman utama ToTap Store.</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-3">
                         <button type="submit" formaction="{{ route('admin.broadcast.test') }}"
@@ -129,6 +142,7 @@
                                 <tr class="text-left text-xs text-gray-500 dark:text-gray-400 border-b border-gray-100 dark:border-gray-700">
                                     <th class="py-2 pr-3">Waktu</th>
                                     <th class="py-2 pr-3">Subjek</th>
+                                    <th class="py-2 pr-3">Gambar</th>
                                     <th class="py-2 pr-3">Penerima</th>
                                     <th class="py-2 pr-3">Terkirim</th>
                                     <th class="py-2 pr-3">Gagal</th>
@@ -140,6 +154,15 @@
                                     <tr class="border-b border-gray-50 dark:border-gray-700/50 text-gray-700 dark:text-gray-200">
                                         <td class="py-2.5 pr-3 whitespace-nowrap">{{ $item->created_at->format('d M Y H:i') }}</td>
                                         <td class="py-2.5 pr-3 font-semibold">{{ $item->subject }}</td>
+                                        <td class="py-2.5 pr-3">
+                                            @if(!empty($item->image_path))
+                                                <a href="{{ asset($item->image_path) }}" target="_blank" rel="noopener">
+                                                    <img src="{{ asset($item->image_path) }}" alt="Poster broadcast" class="w-14 h-14 object-cover rounded-lg border border-gray-200 dark:border-gray-600">
+                                                </a>
+                                            @else
+                                                <span class="text-gray-400">-</span>
+                                            @endif
+                                        </td>
                                         <td class="py-2.5 pr-3">{{ number_format($item->recipients_count, 0, ',', '.') }}</td>
                                         <td class="py-2.5 pr-3">{{ number_format($item->sent_count, 0, ',', '.') }}</td>
                                         <td class="py-2.5 pr-3">{{ number_format($item->failed_count, 0, ',', '.') }}</td>

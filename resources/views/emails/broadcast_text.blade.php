@@ -1,4 +1,6 @@
-{{ $broadcastBody }}
+@if(!empty($imageUrl))Lihat posternya di sini: {{ $imageLink }}
+
+@endif{{ $broadcastBody }}
 
 --
 ToTap Store (totapstore.com)

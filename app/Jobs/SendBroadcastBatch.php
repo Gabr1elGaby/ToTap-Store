@@ -50,7 +50,13 @@ class SendBroadcastBatch implements ShouldQueue
 
         foreach ($this->emails as $email) {
             try {
-                Mail::to($email)->send(new BroadcastMail($broadcast->subject, $broadcast->body, $email));
+                Mail::to($email)->send(new BroadcastMail(
+                    $broadcast->subject,
+                    $broadcast->body,
+                    $email,
+                    !empty($broadcast->image_path) ? url($broadcast->image_path) : null,
+                    $broadcast->image_link ?? null
+                ));
                 $broadcast->increment('sent_count');
             } catch (\Throwable $e) {
                 $broadcast->increment('failed_count');
