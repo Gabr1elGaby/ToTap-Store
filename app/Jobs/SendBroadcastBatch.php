@@ -44,6 +44,12 @@ class SendBroadcastBatch implements ShouldQueue
             return;
         }
 
+        // Pengaman: broadcast yang masih terjadwal atau sudah dibatalkan
+        // tidak boleh terkirim, apa pun isi antreannya.
+        if (in_array($broadcast->status, ['terjadwal', 'dibatalkan'], true)) {
+            return;
+        }
+
         if ($broadcast->status === 'queued') {
             $broadcast->update(['status' => 'sending']);
         }

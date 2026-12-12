@@ -410,6 +410,7 @@ HTML;
     Route::post('/broadcast-email/tes', [\App\Http\Controllers\Admin\BroadcastEmailController::class, 'sendTest'])->name('broadcast.test');
     Route::post('/broadcast-email/kirim', [\App\Http\Controllers\Admin\BroadcastEmailController::class, 'send'])->name('broadcast.send');
     Route::post('/broadcast-email/proses-antrean', [\App\Http\Controllers\Admin\BroadcastEmailController::class, 'processQueue'])->name('broadcast.process-queue');
+    Route::post('/broadcast-email/{id}/batalkan-jadwal', [\App\Http\Controllers\Admin\BroadcastEmailController::class, 'cancelSchedule'])->name('broadcast.cancel-schedule')->whereNumber('id');
 
     // Discount & Promo Settings
     Route::get('/promos', [\App\Http\Controllers\Admin\PromoSettingController::class, 'index'])->name('promos.index');

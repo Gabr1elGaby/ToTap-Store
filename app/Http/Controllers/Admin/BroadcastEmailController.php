@@ -3,10 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Jobs\SendBroadcastBatch;
 use App\Mail\BroadcastMail;
 use App\Models\EmailBroadcast;
+use App\Services\BroadcastDispatchService;
 use App\Services\BroadcastRecipientService;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -15,9 +16,6 @@ use Illuminate\Support\Facades\Schema;
 
 class BroadcastEmailController extends Controller
 {
-    /** Jumlah alamat per job antrean. */
-    const BATCH_SIZE = 50;
-
     public function index()
     {
         $recipients = BroadcastRecipientService::collect();
@@ -64,12 +62,31 @@ class BroadcastEmailController extends Controller
 
     public function send(Request $request)
     {
-        $validated = $this->validateBroadcast($request);
+        $validated = $this->validateBroadcast($request, true);
+
+        // Jadwal diisi admin dalam WIB, sedangkan aplikasi berjalan dalam
+        // UTC, jadi waktu jadwal diubah dulu ke UTC sebelum disimpan dan
+        // dibandingkan dengan waktu sekarang.
+        $scheduledAt = null;
+        if (!empty($validated['scheduled_at'])) {
+            $scheduledAt = Carbon::parse($validated['scheduled_at'], 'Asia/Jakarta')->utc();
+
+            if ($scheduledAt->lessThanOrEqualTo(now())) {
+                return back()->withInput()->with('error', 'Jadwal kirim harus di masa depan. Pilih tanggal dan jam setelah sekarang (WIB), atau kosongkan jadwal untuk mengirim sekarang.');
+            }
+
+            if (!Schema::hasColumn('email_broadcasts', 'scheduled_at')) {
+                return back()->withInput()->with('error', 'Fitur jadwal kirim belum aktif di server ini karena migration-nya belum dijalankan. Jalankan php artisan migrate di hosting, atau kosongkan jadwal untuk mengirim sekarang.');
+            }
+        }
 
         $recipients = BroadcastRecipientService::collect();
         $emails = $recipients['emails'];
 
-        if (count($emails) === 0) {
+        // Broadcast terjadwal tetap boleh disimpan walau penerima saat ini
+        // kosong, karena daftar penerima dikumpulkan ulang saat jadwalnya
+        // tiba. Pengiriman langsung tetap ditolak bila tidak ada penerima.
+        if ($scheduledAt === null && count($emails) === 0) {
             return back()->withInput()->with('error', 'Tidak ada penerima yang valid, broadcast tidak dikirim.');
         }
 
@@ -85,7 +102,7 @@ class BroadcastEmailController extends Controller
             'subject' => $validated['subject'],
             'body' => $validated['body'],
             'recipients_count' => count($emails),
-            'status' => 'queued',
+            'status' => $scheduledAt !== null ? 'terjadwal' : 'queued',
             'created_by' => $request->user()->id,
         ];
         // Kolom gambar hanya diisi bila migration-nya sudah jalan, supaya
@@ -94,30 +111,66 @@ class BroadcastEmailController extends Controller
             $data['image_path'] = $imagePath;
             $data['image_link'] = $validated['image_link'] ?? null;
         }
+        if ($scheduledAt !== null) {
+            $data['scheduled_at'] = $scheduledAt;
+        }
 
         $broadcast = EmailBroadcast::create($data);
 
-        foreach (array_chunk($emails, self::BATCH_SIZE) as $chunk) {
-            SendBroadcastBatch::dispatch($broadcast->id, $chunk);
+        if ($scheduledAt !== null) {
+            return redirect()->route('admin.broadcast.index')
+                ->with('success', 'Broadcast "' . $broadcast->subject . '" dijadwalkan terkirim pada ' . $scheduledAt->copy()->setTimezone('Asia/Jakarta')->format('d M Y H:i') . ' WIB. Daftar penerima dikumpulkan saat jadwalnya tiba; jadwal bisa dibatalkan dari riwayat bawah sebelum terkirim.');
         }
+
+        BroadcastDispatchService::startSending($broadcast, $emails);
 
         return redirect()->route('admin.broadcast.index')
             ->with('success', 'Broadcast "' . $broadcast->subject . '" masuk antrean untuk ' . number_format(count($emails), 0, ',', '.') . ' penerima. Pengiriman berjalan bertahap lewat antrean; pantau statusnya di riwayat bawah.');
     }
 
-    private function validateBroadcast(Request $request): array
+    /**
+     * Batalkan broadcast yang masih terjadwal supaya tidak pernah terkirim.
+     * Hanya broadcast berstatus terjadwal yang bisa dibatalkan; yang sudah
+     * masuk antrean atau terkirim tidak bisa ditarik kembali.
+     */
+    public function cancelSchedule($id)
     {
-        return $request->validate([
+        $broadcast = EmailBroadcast::findOrFail($id);
+
+        $cancelled = EmailBroadcast::query()
+            ->where('id', $broadcast->id)
+            ->where('status', 'terjadwal')
+            ->update(['status' => 'dibatalkan']);
+
+        if ($cancelled !== 1) {
+            return back()->with('error', 'Broadcast "' . $broadcast->subject . '" tidak bisa dibatalkan karena pengirimannya sudah dimulai atau jadwalnya sudah dibatalkan.');
+        }
+
+        return back()->with('success', 'Jadwal broadcast "' . $broadcast->subject . '" dibatalkan dan tidak akan terkirim.');
+    }
+
+    private function validateBroadcast(Request $request, bool $forSend = false): array
+    {
+        $rules = [
             'subject' => 'required|string|max:150',
             'body' => 'required|string|max:20000',
             // WebP diterima untuk diunggah tetapi selalu diubah ke JPG,
             // karena dukungan WebP di klien email masih buruk.
             'image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
             'image_link' => 'nullable|url|max:500',
-        ], [
+        ];
+
+        // Jadwal kirim hanya diperiksa saat broadcast benar-benar dikirim,
+        // supaya kirim tes tetap bisa jalan walau jadwal belum diisi benar.
+        if ($forSend) {
+            $rules['scheduled_at'] = 'nullable|date';
+        }
+
+        return $request->validate($rules, [
             'image.mimes' => 'Gambar poster harus berformat JPG, PNG, atau WebP.',
             'image.max' => 'Ukuran gambar poster maksimal 2 MB.',
             'image_link.url' => 'Link tujuan gambar harus berupa alamat lengkap, contoh: https://totapstore.com',
+            'scheduled_at.date' => 'Jadwal kirim tidak valid. Pilih tanggal dan jam yang benar, atau kosongkan untuk mengirim sekarang.',
         ]);
     }
 
@@ -210,6 +263,10 @@ class BroadcastEmailController extends Controller
      */
     public function processQueue()
     {
+        // Broadcast terjadwal yang sudah jatuh tempo ikut dimulai dari sini,
+        // supaya tombol manual ini tetap berguna bila scheduler hosting mati.
+        BroadcastDispatchService::dispatchDue();
+
         try {
             Artisan::call('queue:work', [
                 '--stop-when-empty' => true,
