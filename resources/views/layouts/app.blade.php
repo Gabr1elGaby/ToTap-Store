@@ -96,11 +96,6 @@
             color: #60A5FA !important;
             border-bottom-color: #60A5FA !important;
         }
-
-        /* Konten bergeser ke kanan selebar sidebar admin (desktop saja) */
-        @media (min-width: 1024px) {
-            .admin-sidebar-layout { padding-left: 240px; }
-        }
     </style>
 </head>
     <body class="font-sans antialiased text-gray-900 dark:text-white bg-slate-50 dark:bg-gray-900 transition-colors duration-200" x-data="{ showLogin: false, showRegister: false }" @open-login.window="showLogin = true" @open-register.window="showRegister = true" :class="{ 'overflow-hidden': showLogin || showRegister }">
@@ -108,7 +103,10 @@
         <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-NVR2XKKS"
         height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         <!-- End Google Tag Manager (noscript) -->
-        <div class="min-h-screen bg-slate-50 dark:bg-gray-900 transition-colors duration-200 {{ (Auth::check() && Auth::user()->role === 'superadmin' && request()->routeIs('admin.*')) ? 'admin-sidebar-layout' : '' }}">
+        {{-- Geser konten selebar sidebar superadmin diatur dari
+             layouts/navigation (padding-left pada body), supaya berlaku
+             juga di halaman mandiri yang tidak memakai layout ini. --}}
+        <div class="min-h-screen bg-slate-50 dark:bg-gray-900 transition-colors duration-200">
             @include('layouts.navigation')
 
             <!-- Page Heading -->

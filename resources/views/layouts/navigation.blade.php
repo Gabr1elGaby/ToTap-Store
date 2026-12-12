@@ -15,8 +15,9 @@
         scrollbar-width: none;
     }
 
-    /* Sidebar kiri khusus halaman admin di layar desktop (lg ke atas).
-       Di bawah lg tidak tampil sama sekali, navbar atas tetap seperti semula. */
+    /* Sidebar kiri untuk superadmin di semua halaman, layar desktop saja
+       (lg ke atas). Di bawah lg tidak tampil sama sekali, navbar atas
+       tetap seperti semula. Pelanggan dan pengunjung tidak terpengaruh. */
     .admin-sidebar { display: none; }
     @media (min-width: 1024px) {
         .admin-sidebar {
@@ -32,6 +33,26 @@
             border-right: 1px solid #e5e7eb;
             padding: 20px 12px;
             overflow-y: auto;
+        }
+        .admin-sidebar-logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 0 12px 16px;
+            text-decoration: none;
+        }
+        .admin-sidebar-logo img {
+            height: 44px;
+            width: auto;
+            object-fit: contain;
+        }
+        .admin-sidebar-logo-text {
+            font-family: 'Righteous', cursive;
+            font-size: 17px;
+            letter-spacing: 0.08em;
+            white-space: nowrap;
+            color: #111827;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
         }
         .admin-sidebar-title {
             font-size: 11px;
@@ -64,20 +85,35 @@
         }
         .admin-sidebar-link.active i { color: #ffffff !important; }
         .admin-sidebar-link i { width: 18px; text-align: center; flex-shrink: 0; }
-        /* Di halaman admin desktop logo dan tautan menu atas disembunyikan,
-           bar atas tinggal ramping berisi keranjang dan menu akun. */
+        /* Untuk superadmin desktop logo dan tautan menu atas disembunyikan
+           di semua halaman (sudah pindah ke sidebar), bar atas tinggal
+           ramping berisi keranjang dan menu akun. */
         .admin-hide-lg { display: none !important; }
         .admin-topbar-inner { max-width: none !important; }
     }
 </style>
 @php
-    $isAdminPage = Auth::check() && Auth::user()->role === 'superadmin' && request()->routeIs('admin.*');
+    $isSuperAdmin = Auth::check() && Auth::user()->role === 'superadmin';
 @endphp
 
-@if($isAdminPage)
-    {{-- Sidebar kiri khusus admin desktop (lg ke atas), tanpa logo.
+@if($isSuperAdmin)
+    {{-- Konten semua halaman bergeser ke kanan selebar sidebar untuk
+         superadmin desktop, termasuk halaman mandiri (beranda, artikel,
+         produk) yang tidak memakai layout app. Sidebar-nya sendiri
+         position:fixed di kiri, jadi tidak ikut bergeser. --}}
+    <style>
+        @media (min-width: 1024px) {
+            body { padding-left: 240px; }
+        }
+    </style>
+
+    {{-- Sidebar kiri superadmin desktop (lg ke atas) di semua halaman.
          Di layar kecil tidak tampil; menu tetap lewat navbar atas. --}}
     <aside class="admin-sidebar">
+        <a href="/" class="admin-sidebar-logo">
+            <picture>@if(file_exists(base_path('images/logo-totap-v2.webp')))<source srcset="{{ asset('images/logo-totap-v2.webp') }}" type="image/webp">@endif<img src="{{ asset('images/logo-totap-v2.png') }}" width="189" height="204" alt="Logo ToTap Store"></picture>
+            <span class="admin-sidebar-logo-text">TOTAP STORE</span>
+        </a>
         <div class="admin-sidebar-title">Panel Admin</div>
         @php
             $adminMenuItems = [
@@ -106,11 +142,11 @@
 <nav x-data="{ open: false }"
      class="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-50 transition-colors duration-200">
     <!-- Primary Navigation Menu -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 {{ $isAdminPage ? 'admin-topbar-inner' : '' }}">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 {{ $isSuperAdmin ? 'admin-topbar-inner' : '' }}">
         <div class="flex justify-between h-16">
             <div class="flex items-center min-w-0">
                 <!-- Logo -->
-                <div class="shrink-0 flex items-center {{ $isAdminPage ? 'admin-hide-lg' : '' }}">
+                <div class="shrink-0 flex items-center {{ $isSuperAdmin ? 'admin-hide-lg' : '' }}">
                     <a href="/" class="no-underline">
                         <div class="flex items-center gap-2">
                             <picture>@if(file_exists(base_path('images/logo-totap-v2.webp')))<source srcset="{{ asset('images/logo-totap-v2.webp') }}" type="image/webp">@elseif(file_exists(base_path('images/logo-totap-v2-mobile.webp')))<source media="(max-width: 767px)" srcset="{{ asset('images/logo-totap-v2-mobile.webp') }}" type="image/webp">@endif<img src="{{ asset('images/logo-totap-v2.png') }}" width="189" height="204" class="h-10 w-auto object-contain drop-shadow-md" alt="Logo"></picture>
@@ -121,7 +157,7 @@
 
                 <!-- Desktop Navigation Links (Super Admin Only) -->
                 @if(Auth::check() && Auth::user()->role === 'superadmin')
-                <div class="hidden space-x-3 xl:space-x-5 sm:-my-px sm:ms-6 sm:flex overflow-x-auto min-w-0 no-scrollbar {{ $isAdminPage ? 'admin-hide-lg' : '' }}">
+                <div class="hidden space-x-3 xl:space-x-5 sm:-my-px sm:ms-6 sm:flex overflow-x-auto min-w-0 no-scrollbar {{ $isSuperAdmin ? 'admin-hide-lg' : '' }}">
                     <x-nav-link :href="route('admin.dashboard')" :active="request()->routeIs('admin.dashboard')">
                         {{ __('Dashboard') }}
                     </x-nav-link>
