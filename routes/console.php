@@ -11,3 +11,5 @@ Artisan::command('inspire', function () {
 Schedule::command('subscriptions:expire')->daily();
 Schedule::command('vip:sync-stock')->everyFifteenMinutes();
 Schedule::command('invoices:delete-expired-pending')->everyFiveMinutes();
+// Proses antrean email broadcast bertahap (shared hosting tanpa queue worker tetap jalan lewat cron schedule:run)
+Schedule::command('queue:work --stop-when-empty --max-time=50 --tries=1')->everyMinute()->withoutOverlapping();
