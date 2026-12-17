@@ -80,13 +80,42 @@ class GameProductController extends Controller
             }
 
             if (!empty($prod->product_code) && is_array($vipServiceMap) && array_key_exists($prod->product_code, $vipServiceMap)) {
-                // Stok dibaca dari daftar yang diambil sekali di atas:
-                // status available berarti tersedia, selain itu habis,
-                // sama seperti pemetaan pada cronSyncAll.
+                // Status dibaca dari daftar yang diambil sekali di atas:
+                // available berarti tersedia, selain itu habis, sama
+                // seperti pemetaan pada cronSyncAll. Untuk yang tersedia,
+                // jumlah stok aslinya ditampilkan: diambil dari field stok
+                // pada daftar bila VIP menyediakannya, bila tidak dicek
+                // per produk dan hasilnya disimpan 5 menit agar halaman
+                // tidak lambat setiap dibuka.
                 $vipItem = $vipServiceMap[$prod->product_code];
-                $prod->stock_info = strtolower((string) ($vipItem['status'] ?? '')) === 'available'
-                    ? ['status' => 'available', 'stock' => null, 'label' => 'Tersedia']
-                    : ['status' => 'empty', 'stock' => 0, 'label' => '0 Pcs (Habis)'];
+                if (strtolower((string) ($vipItem['status'] ?? '')) !== 'available') {
+                    $prod->stock_info = ['status' => 'empty', 'stock' => 0, 'label' => '0 Pcs (Habis)'];
+                } else {
+                    $vipQty = null;
+                    foreach (['stock', 'stok', 'qty', 'sisa_stok', 'available_stock', 'ready_stock', 'total_stock'] as $qtyKey) {
+                        if (isset($vipItem[$qtyKey]) && is_numeric($vipItem[$qtyKey])) {
+                            $vipQty = (int) $vipItem[$qtyKey];
+                            break;
+                        }
+                    }
+
+                    if ($vipQty !== null) {
+                        $prod->stock_info = $vipQty > 0
+                            ? ['status' => 'available', 'stock' => $vipQty, 'label' => number_format($vipQty, 0, ',', '.') . ' Pcs']
+                            : ['status' => 'empty', 'stock' => 0, 'label' => '0 Pcs (Habis)'];
+                    } else {
+                        $stockCacheKey = 'admin_vip_stock_' . $prod->product_code;
+                        $prod->stock_info = \Illuminate\Support\Facades\Cache::remember($stockCacheKey, 300, function () use ($vipService, $prod) {
+                            $res = $vipService->checkServiceStock($prod->product_code);
+                            $parsed = \App\Services\VipResellerService::parseStockResponse($res);
+                            if ($parsed !== null) {
+                                return $parsed;
+                            }
+
+                            return ['status' => 'available', 'stock' => null, 'label' => 'Tersedia'];
+                        });
+                    }
+                }
             } elseif (!empty($prod->product_code)) {
                 $stockCacheKey = 'admin_vip_stock_' . $prod->product_code;
                 $prod->stock_info = \Illuminate\Support\Facades\Cache::remember($stockCacheKey, 300, function () use ($vipService, $prod) {
