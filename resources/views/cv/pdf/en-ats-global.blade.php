@@ -24,7 +24,7 @@
         }
         .ats-page {
             width: 100%;
-            padding: 35px 45px;
+            padding: 0;
             box-sizing: border-box;
             background-color: #ffffff;
         }
