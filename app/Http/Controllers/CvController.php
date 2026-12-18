@@ -25,31 +25,81 @@ class CvController extends Controller
 
     public function store(Request $request)
     {
-        // Accept the incoming JSON payload and save to tables
+        // Accept the incoming JSON payload and save to tables.
+        // Isi tiap array ikut divalidasi supaya kiriman yang bentuknya
+        // salah menghasilkan pesan yang jelas, bukan error 500 diam.
         $data = $request->validate([
             'template_id' => 'required|exists:cv_templates,id',
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255',
             'phone' => 'nullable|string|max:20',
-            'address' => 'nullable|string',
-            'linkedin' => 'nullable|string',
-            'website' => 'nullable|string',
-            'job_title' => 'nullable|string',
+            'address' => 'nullable|string|max:255',
+            'linkedin' => 'nullable|string|max:255',
+            'website' => 'nullable|string|max:255',
+            'job_title' => 'nullable|string|max:255',
             'profile' => 'nullable|string',
             'photo' => 'nullable|string',
-            'social_media' => 'nullable|string',
-            
+            'social_media' => 'nullable|string|max:255',
+
             'educations' => 'nullable|array',
+            'educations.*.institution' => 'nullable|string|max:255',
+            'educations.*.major' => 'nullable|string|max:255',
+            'educations.*.degree' => 'nullable|string|max:255',
+            'educations.*.start_year' => 'nullable|string|max:50',
+            'educations.*.end_year' => 'nullable|string|max:50',
+            'educations.*.description' => 'nullable|string',
             'experiences' => 'nullable|array',
+            'experiences.*.company' => 'nullable|string|max:255',
+            'experiences.*.position' => 'nullable|string|max:255',
+            'experiences.*.location' => 'nullable|string|max:255',
+            'experiences.*.start_year' => 'nullable|string|max:50',
+            'experiences.*.end_year' => 'nullable|string|max:50',
+            'experiences.*.is_current' => 'nullable|boolean',
+            'experiences.*.description' => 'nullable|string',
             'organizations' => 'nullable|array',
+            'organizations.*.organization_name' => 'nullable|string|max:255',
+            'organizations.*.name' => 'nullable|string|max:255',
+            'organizations.*.role' => 'nullable|string|max:255',
+            'organizations.*.period' => 'nullable|string|max:100',
+            'organizations.*.year' => 'nullable|string|max:50',
+            'organizations.*.description' => 'nullable|string',
             'internships' => 'nullable|array',
+            'internships.*.company' => 'nullable|string|max:255',
+            'internships.*.position' => 'nullable|string|max:255',
+            'internships.*.start_year' => 'nullable|string|max:50',
+            'internships.*.end_year' => 'nullable|string|max:50',
+            'internships.*.description' => 'nullable|string',
             'skills' => 'nullable|array',
+            'skills.*.name' => 'nullable|string|max:255',
+            'skills.*.level' => 'nullable|numeric|min:0|max:100',
             'tools' => 'nullable|array',
+            'tools.*.name' => 'nullable|string|max:255',
             'certificates' => 'nullable|array',
+            'certificates.*.name' => 'nullable|string|max:255',
+            'certificates.*.issuer' => 'nullable|string|max:255',
+            'certificates.*.year' => 'nullable|string|max:50',
             'projects' => 'nullable|array',
-            
+            'projects.*.name' => 'nullable|string|max:255',
+            'projects.*.role' => 'nullable|string|max:255',
+            'projects.*.year' => 'nullable|string|max:50',
+            'projects.*.description' => 'nullable|string',
             'volunteers' => 'nullable|array',
+            'volunteers.*.name' => 'nullable|string|max:255',
+            'volunteers.*.role' => 'nullable|string|max:255',
+            'volunteers.*.year' => 'nullable|string|max:50',
+            'volunteers.*.description' => 'nullable|string',
+        ], [
+            'name.required' => 'Nama Lengkap wajib diisi.',
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format Email tidak valid, contoh: nama@email.com.',
+            'phone.max' => 'Nomor HP terlalu panjang, maksimal 20 karakter.',
+            'template_id.required' => 'Template CV belum dipilih.',
+            'template_id.exists' => 'Template CV yang dipilih tidak ditemukan.',
+            '*.string' => 'Ada isian yang bentuknya tidak sesuai, periksa kembali form Anda.',
+            '*.max' => 'Ada isian yang terlalu panjang, periksa kembali form Anda.',
         ]);
+
+        $this->ensureCvSchema();
 
         DB::beginTransaction();
         try {
@@ -63,7 +113,20 @@ class CvController extends Controller
                         $photoData = base64_decode($photoData);
                         if ($photoData !== false) {
                             $filename = uniqid('cv_photo_') . '.' . $type;
+                            if (!is_dir(public_path('images'))) {
+                                mkdir(public_path('images'), 0755, true);
+                            }
                             file_put_contents(public_path('images/' . $filename), $photoData);
+                            // Di hosting docroot adalah root repo, jadi
+                            // folder images yang tersaji adalah
+                            // base_path('images'), bukan public/images.
+                            // Salin ke sana mengikuti pola
+                            // PromoSettingController agar foto benar-benar
+                            // bisa dibuka lewat URL dan terbaca PDF.
+                            $rootImages = base_path('images');
+                            if (is_dir($rootImages) && realpath($rootImages) !== realpath(public_path('images'))) {
+                                copy(public_path('images/' . $filename), $rootImages . '/' . $filename);
+                            }
                             $photoPath = 'images/' . $filename;
                         }
                     }
@@ -83,7 +146,9 @@ class CvController extends Controller
                 'phone' => $data['phone'] ?? null,
                 'address' => $data['address'] ?? null,
                 'linkedin' => $data['linkedin'] ?? null,
-                'website' => (isset($data['website']) ? $data['website'] . ' ' : '') . ($data['social_media'] ?? ''),
+                // Template hanya menampilkan kolom website, jadi social
+                // media digabung di sana dengan pemisah yang jelas.
+                'website' => implode(' | ', array_filter([trim($data['website'] ?? ''), trim($data['social_media'] ?? '')])) ?: null,
                 'photo' => $photoPath,
                 'job_title' => $data['job_title'] ?? null,
                 'profile' => $data['profile'] ?? null,
@@ -94,6 +159,7 @@ class CvController extends Controller
 
             if (!empty($data['educations'])) {
                 foreach ($data['educations'] as $edu) {
+                    if ($this->isBlankItem($edu)) continue;
                     DB::table('cv_educations')->insert([
                         'cv_id' => $cvId,
                         'institution' => $edu['institution'] ?? '',
@@ -109,6 +175,7 @@ class CvController extends Controller
 
             if (!empty($data['experiences'])) {
                 foreach ($data['experiences'] as $exp) {
+                    if ($this->isBlankItem($exp)) continue;
                     DB::table('cv_experiences')->insert([
                         'cv_id' => $cvId,
                         'company' => $exp['company'] ?? '',
@@ -126,11 +193,12 @@ class CvController extends Controller
             $orgs = array_merge($request->input('organizations', []), $request->input('volunteers', []));
             if (!empty($orgs)) {
                 foreach ($orgs as $org) {
+                    if ($this->isBlankItem($org)) continue;
                     DB::table('cv_organizations')->insert([
                         'cv_id' => $cvId,
                         'organization_name' => $org['organization_name'] ?? $org['name'] ?? '',
                         'role' => $org['role'] ?? '',
-                        'period' => ($org['period'] ?? '') . ($org['year'] ?? ''),
+                        'period' => trim($org['period'] ?? '') !== '' ? $org['period'] : ($org['year'] ?? null),
                         'description' => $org['description'] ?? null,
                         'created_at' => now(), 'updated_at' => now()
                     ]);
@@ -139,31 +207,41 @@ class CvController extends Controller
 
             if (!empty($data['internships'])) {
                 foreach ($data['internships'] as $int) {
+                    if ($this->isBlankItem($int)) continue;
                     DB::table('cv_internships')->insert([
                         'cv_id' => $cvId,
                         'company' => $int['company'] ?? '',
                         'position' => $int['position'] ?? '',
-                        'period' => ($int['start_year'] ?? '') . ' - ' . ($int['end_year'] ?? ''),
+                        'period' => implode(' - ', array_filter([trim($int['start_year'] ?? ''), trim($int['end_year'] ?? '')])) ?: null,
                         'description' => $int['description'] ?? null,
                         'created_at' => now(), 'updated_at' => now()
                     ]);
                 }
             }
 
-            $skills = array_merge($request->input('skills', []), $request->input('tools', []));
-            if (!empty($skills)) {
-                foreach ($skills as $skill) {
-                    DB::table('cv_skills')->insert([
+            // Skills dan tools disimpan di tabel yang sama tetapi
+            // dibedakan penanda is_tool, karena template PDF
+            // menampilkannya di bagian yang berbeda seperti pratinjau.
+            $hasIsTool = \Illuminate\Support\Facades\Schema::hasColumn('cv_skills', 'is_tool');
+            foreach (['skills' => false, 'tools' => true] as $group => $isTool) {
+                foreach ($data[$group] ?? [] as $skill) {
+                    if (trim($skill['name'] ?? '') === '') continue;
+                    $row = [
                         'cv_id' => $cvId,
-                        'name' => $skill['name'] ?? '',
-                        'level' => $skill['level'] ?? null,
+                        'name' => $skill['name'],
+                        'level' => $isTool ? null : ($skill['level'] ?? null),
                         'created_at' => now(), 'updated_at' => now()
-                    ]);
+                    ];
+                    if ($hasIsTool) {
+                        $row['is_tool'] = $isTool;
+                    }
+                    DB::table('cv_skills')->insert($row);
                 }
             }
 
             if (!empty($data['certificates'])) {
                 foreach ($data['certificates'] as $cert) {
+                    if ($this->isBlankItem($cert)) continue;
                     DB::table('cv_certificates')->insert([
                         'cv_id' => $cvId,
                         'name' => $cert['name'] ?? '',
@@ -177,14 +255,25 @@ class CvController extends Controller
 
             if (!empty($data['projects'])) {
                 foreach ($data['projects'] as $proj) {
-                    DB::table('cv_projects')->insert([
+                    if ($this->isBlankItem($proj)) continue;
+                    // Peran dan tahun proyek disimpan ke kolomnya
+                    // sendiri (ditambahkan malas oleh ensureCvSchema),
+                    // bukan lagi dititipkan ke technologies/link.
+                    $row = [
                         'cv_id' => $cvId,
                         'name' => $proj['name'] ?? '',
                         'description' => $proj['description'] ?? null,
-                        'technologies' => $proj['role'] ?? null,
-                        'link' => $proj['year'] ?? null,
+                        'technologies' => $proj['technologies'] ?? null,
+                        'link' => $proj['link'] ?? null,
                         'created_at' => now(), 'updated_at' => now()
-                    ]);
+                    ];
+                    if (\Illuminate\Support\Facades\Schema::hasColumn('cv_projects', 'role')) {
+                        $row['role'] = $proj['role'] ?? null;
+                    }
+                    if (\Illuminate\Support\Facades\Schema::hasColumn('cv_projects', 'year')) {
+                        $row['year'] = $proj['year'] ?? null;
+                    }
+                    DB::table('cv_projects')->insert($row);
                 }
             }
 
@@ -195,7 +284,8 @@ class CvController extends Controller
             return response()->json(['redirect' => route('cv.checkout.show', $accessToken)]);
         } catch (\Exception $e) {
             DB::rollBack();
-            return response()->json(['message' => 'Failed to save CV', 'error' => $e->getMessage()], 500);
+            \Illuminate\Support\Facades\Log::error('Gagal menyimpan CV: ' . $e->getMessage());
+            return response()->json(['message' => 'CV gagal disimpan. Silakan coba lagi beberapa saat, data isian Anda tetap tersimpan di browser ini.'], 500);
         }
     }
 
@@ -216,13 +306,20 @@ class CvController extends Controller
         $experiences = DB::table('cv_experiences')->where('cv_id', $cvId)->get();
         $organizations = DB::table('cv_organizations')->where('cv_id', $cvId)->get();
         $internships = DB::table('cv_internships')->where('cv_id', $cvId)->get();
-        $skills = DB::table('cv_skills')->where('cv_id', $cvId)->get();
+        $allSkills = DB::table('cv_skills')->where('cv_id', $cvId)->get();
+        // Baris lama belum punya penanda is_tool: semuanya tampil
+        // sebagai skills seperti sebelumnya.
+        $skills = $allSkills->filter(fn ($row) => empty($row->is_tool))->values();
+        $tools = $allSkills->filter(fn ($row) => !empty($row->is_tool))->values();
         $certificates = DB::table('cv_certificates')->where('cv_id', $cvId)->get();
-        $projects = DB::table('cv_projects')->where('cv_id', $cvId)->get();
-        
+        $projects = $this->normalizeProjects(DB::table('cv_projects')->where('cv_id', $cvId)->get());
 
         if (!empty($cv->photo)) {
-            $cv->photo = public_path($cv->photo);
+            // Foto tersaji dari base_path('images') di hosting; jalur
+            // public_path adalah cadangan untuk data lama.
+            $cv->photo = file_exists(base_path($cv->photo))
+                ? base_path($cv->photo)
+                : public_path($cv->photo);
         }
 
         $userData = [
@@ -232,9 +329,9 @@ class CvController extends Controller
             'organizations' => $organizations,
             'internships' => $internships,
             'skills' => $skills,
+            'tools' => $tools,
             'certificates' => $certificates,
             'projects' => $projects,
-            
         ];
 
         if ($cv->status !== 'PAID') {
@@ -259,6 +356,85 @@ class CvController extends Controller
             'Pragma' => 'no-cache',
             'Expires' => '0',
         ]);
+    }
+
+    /**
+     * Kolom tambahan yang ditambahkan malas mengikuti pola codebase,
+     * tanpa migration baru: peran dan tahun proyek, serta penanda
+     * tools pada cv_skills.
+     */
+    private function ensureCvSchema(): void
+    {
+        try {
+            if (!\Illuminate\Support\Facades\Schema::hasColumn('cv_projects', 'role')) {
+                \Illuminate\Support\Facades\Schema::table('cv_projects', function ($table) {
+                    $table->string('role')->nullable();
+                });
+            }
+            if (!\Illuminate\Support\Facades\Schema::hasColumn('cv_projects', 'year')) {
+                \Illuminate\Support\Facades\Schema::table('cv_projects', function ($table) {
+                    $table->string('year')->nullable();
+                });
+            }
+            if (!\Illuminate\Support\Facades\Schema::hasColumn('cv_skills', 'is_tool')) {
+                \Illuminate\Support\Facades\Schema::table('cv_skills', function ($table) {
+                    $table->boolean('is_tool')->default(false);
+                });
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('ensureCvSchema gagal: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Baris array yang seluruh isiannya kosong tidak perlu disimpan
+     * dan tidak perlu tampil sebagai blok kosong di PDF.
+     */
+    private function isBlankItem($item): bool
+    {
+        if (!is_array($item)) {
+            return true;
+        }
+        foreach ($item as $value) {
+            if (is_string($value) && trim($value) !== '') {
+                return false;
+            }
+            if (!empty($value) && !is_string($value)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Samakan tampilan proyek di pratinjau dan PDF untuk semua
+     * template: peran tampil sebagai baris technologies dan tahun
+     * tampil sebagai link dalam kurung, sesuai pola template yang
+     * ada. Data lama yang perannya tertitip di technologies dan
+     * tahunnya tertitip di link tetap tampil sama.
+     */
+    private function normalizeProjects($projects): array
+    {
+        $normalized = [];
+        foreach ($projects as $proj) {
+            $row = is_array($proj) ? $proj : (array) $proj;
+            if ($this->isBlankItem($row)) {
+                continue;
+            }
+            $role = trim((string) ($row['role'] ?? ''));
+            $year = trim((string) ($row['year'] ?? ''));
+            if (empty($row['technologies']) && $role !== '') {
+                $row['technologies'] = $role;
+            }
+            if (empty($row['link']) && $year !== '') {
+                $row['link'] = $year;
+            }
+            // Hindari peran tampil dobel pada template yang membaca
+            // role dan technologies sekaligus.
+            unset($row['role'], $row['year']);
+            $normalized[] = (object) $row;
+        }
+        return $normalized;
     }
 
     public function previewExample($slug)
@@ -498,9 +674,32 @@ class CvController extends Controller
         $certificates = $userData['certificates'] ?? [];
         $educations = $userData['educations'] ?? [];
         $experiences = $userData['experiences'] ?? [];
-        $projects = $userData['projects'] ?? [];
-        $internships = $userData['internships'] ?? [];
+        $projects = $this->normalizeProjects($userData['projects'] ?? []);
+
+        // Magang di form memakai start_year/end_year, sedangkan
+        // template membaca period seperti data tersimpan.
+        $internships = array_map(function ($intern) {
+            if (is_array($intern) && empty($intern['period'])) {
+                $intern['period'] = implode(' - ', array_filter([
+                    trim($intern['start_year'] ?? ''),
+                    trim($intern['end_year'] ?? ''),
+                ]));
+            }
+            return $intern;
+        }, $userData['internships'] ?? []);
+
+        // Volunteer disimpan menyatu ke organizations, jadi pratinjau
+        // menggabungkannya dengan cara yang sama.
         $organizations = $userData['organizations'] ?? [];
+        foreach ($userData['volunteers'] ?? [] as $vol) {
+            if ($this->isBlankItem($vol)) continue;
+            $organizations[] = [
+                'organization_name' => $vol['name'] ?? '',
+                'role' => $vol['role'] ?? '',
+                'period' => $vol['year'] ?? '',
+                'description' => $vol['description'] ?? null,
+            ];
+        }
 
         return view('cv.templates.' . $slug, compact(
             'userData', 'data',

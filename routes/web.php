@@ -201,6 +201,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/api/cv/{token}/status', [\App\Http\Controllers\CvPaymentController::class, 'statusApi'])->name('cv.status.api');
     
     Route::get('/checkout/cv/{token}', [\App\Http\Controllers\CvPaymentController::class, 'show'])->name('cv.checkout.show');
+    Route::post('/checkout/cv/{token}/bayar-saldo', [\App\Http\Controllers\CvPaymentController::class, 'payWithBalance'])->name('cv.checkout.saldo');
 });
 
 Route::middleware(['auth'])->group(function () {

@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Invoice & Pembayaran QRIS - ToTap Store</title>
+    <title>Invoice & Pembayaran CV - ToTap Store</title>
     <link rel="icon" href="{{ asset('images/logo-totap-v2.png') }}" type="image/png">
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -58,11 +58,18 @@
                 @else
                 <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-100 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-300 rounded-full text-xs font-bold uppercase tracking-wider">
                     <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-                    Menunggu Verifikasi Pembayaran
+                    Menunggu Pembayaran
                 </span>
                 @endif
             </div>
         </div>
+
+        @if(session('success'))
+        <div style="background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;border-radius:12px;padding:12px 16px;margin-bottom:20px;font-size:14px;font-weight:600;">{{ session('success') }}</div>
+        @endif
+        @if(session('error'))
+        <div style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:12px;padding:12px 16px;margin-bottom:20px;font-size:14px;font-weight:600;">{{ session('error') }}</div>
+        @endif
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
             
@@ -119,7 +126,7 @@
                             <span class="font-bold text-slate-900 dark:text-white text-sm">Rp{{ number_format($cv->price, 0, ',', '.') }}</span>
                         </div>
                         <div class="flex items-center justify-between py-2.5 text-xs text-slate-500 dark:text-slate-400">
-                            <span>Biaya QRIS</span>
+                            <span>{{ $feeLabel ?? 'Biaya QRIS' }}</span>
                             <span class="font-bold">Rp{{ number_format($qrisFee, 0, ',', '.') }}</span>
                         </div>
                         <div class="flex items-center justify-between pt-4 mt-2 border-t border-slate-200 dark:border-slate-700">
@@ -152,7 +159,7 @@
 
                     <h3 class="text-xl font-black text-slate-900 dark:text-white mb-2">Pembayaran Berhasil!</h3>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mb-6 leading-relaxed">
-                        Pembayaran Anda telah diverifikasi oleh Admin. Dokumen CV PDF resolusi tinggi siap diunduh.
+                        Pembayaran Anda sudah terkonfirmasi otomatis. Dokumen CV PDF resolusi tinggi siap diunduh.
                     </p>
 
                     <!-- Active Download Button -->
@@ -263,11 +270,90 @@
                     </script>
                 </div>
                 @else
-                <!-- PENDING PAYMENT & VERIFICATION CARD -->
+                <!-- PENDING PAYMENT CARD -->
                 <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-7 shadow-lg border-2 border-blue-500/30 dark:border-blue-500/20 text-center relative overflow-hidden">
                     <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-500"></div>
 
-                    <!-- Header QRIS -->
+                    @if(!empty($isExpired))
+                    <!-- INVOICE KEDALUWARSA -->
+                    <h3 class="text-lg font-black text-slate-900 dark:text-white mb-2">Invoice Kedaluwarsa</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mb-5 leading-relaxed">
+                        Batas pembayaran 24 jam untuk invoice ini sudah lewat, jadi QRIS dan Virtual Account-nya tidak bisa dibayar lagi.
+                        Data CV yang Anda isi tersimpan otomatis di browser ini, silakan buat CV baru dari halaman template untuk mendapatkan invoice baru.
+                    </p>
+                    <a href="{{ route('cv.index') }}"
+                       class="w-full bg-blue-600 hover:bg-blue-700 text-white font-extrabold py-3.5 px-4 rounded-xl shadow-lg transition flex items-center justify-center gap-2 text-sm">
+                        Buat CV Baru
+                    </a>
+                    @else
+                    <!-- HITUNG MUNDUR -->
+                    <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:10px 14px;margin-bottom:16px;">
+                        <span style="display:block;font-size:11px;font-weight:700;color:#1d4ed8;text-transform:uppercase;letter-spacing:.05em;">Sisa Waktu Pembayaran</span>
+                        <span id="cv-countdown" style="display:block;font-size:22px;font-weight:800;color:#1e3a8a;font-variant-numeric:tabular-nums;">--:--:--</span>
+                    </div>
+
+                    <!-- PILIHAN METODE PEMBAYARAN -->
+                    @php $invoiceBaseUrl = route('cv.checkout.show', $cv->access_token ?? $cv->id); @endphp
+                    <div style="display:flex;gap:8px;margin-bottom:18px;">
+                        <a href="{{ $invoiceBaseUrl }}?method=qris" style="flex:1;padding:10px 4px;border-radius:10px;font-size:13px;font-weight:800;text-decoration:none;{{ ($method ?? 'qris') === 'qris' ? 'background:#2563eb;color:#ffffff;' : 'background:#f1f5f9;color:#475569;' }}">QRIS</a>
+                        <a href="{{ $invoiceBaseUrl }}?method=va&bank={{ $bankSlug ?? 'bri' }}" style="flex:1;padding:10px 4px;border-radius:10px;font-size:13px;font-weight:800;text-decoration:none;{{ ($method ?? 'qris') === 'va' ? 'background:#2563eb;color:#ffffff;' : 'background:#f1f5f9;color:#475569;' }}">Virtual Account</a>
+                        <a href="{{ $invoiceBaseUrl }}?method=saldo" style="flex:1;padding:10px 4px;border-radius:10px;font-size:13px;font-weight:800;text-decoration:none;{{ ($method ?? 'qris') === 'saldo' ? 'background:#2563eb;color:#ffffff;' : 'background:#f1f5f9;color:#475569;' }}">Saldo Akun</a>
+                    </div>
+
+                    @if(!empty($paymentError))
+                    <div style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:12px;padding:12px 14px;margin-bottom:16px;font-size:12px;font-weight:700;">{{ $paymentError }}</div>
+                    @endif
+
+                    @if(($method ?? 'qris') === 'va')
+                    <!-- PANEL VIRTUAL ACCOUNT -->
+                    <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-4">Pilih bank, lalu transfer tepat sebesar total tagihan ke nomor Virtual Account di bawah ini.</p>
+                    <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:16px;">
+                        @foreach($vaBanks as $code => $bankName)
+                        <a href="{{ $invoiceBaseUrl }}?method=va&bank={{ substr($code, 3) }}" style="padding:7px 12px;border-radius:999px;font-size:12px;font-weight:800;text-decoration:none;{{ ($bankCode ?? 'va_bri') === $code ? 'background:#2563eb;color:#ffffff;' : 'background:#f1f5f9;color:#475569;' }}">{{ $bankName }}</a>
+                        @endforeach
+                    </div>
+                    @if(!empty($vaNumber))
+                    <div style="background:#f8fafc;border:1px dashed #cbd5e1;border-radius:14px;padding:16px;margin-bottom:14px;">
+                        <span style="display:block;font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.05em;">Virtual Account {{ $vaBankName }}</span>
+                        <span id="cv-va-number" style="display:block;font-size:24px;font-weight:800;color:#0f172a;letter-spacing:.04em;margin:6px 0;">{{ $vaNumber }}</span>
+                        <button type="button" onclick="copyCvVa()" style="background:#2563eb;color:#ffffff;border:none;border-radius:8px;padding:8px 16px;font-size:12px;font-weight:800;cursor:pointer;">Salin Nomor VA</button>
+                        <span id="cv-va-copied" style="display:none;font-size:12px;font-weight:700;color:#059669;margin-left:8px;">Tersalin!</span>
+                    </div>
+                    <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-5">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-bold rounded-full text-xs border border-emerald-200 dark:border-emerald-800">
+                            Total Transfer: Rp{{ number_format($payTotal, 0, ',', '.') }}
+                        </span>
+                    </p>
+                    @endif
+
+                    @elseif(($method ?? 'qris') === 'saldo')
+                    <!-- PANEL SALDO AKUN -->
+                    <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-4">Bayar langsung memakai Saldo Akun ToTap Store Anda, tanpa biaya tambahan. PDF aktif seketika setelah pembayaran.</p>
+                    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:16px;margin-bottom:16px;text-align:left;">
+                        <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:8px;">
+                            <span style="color:#64748b;font-weight:600;">Saldo Akun Anda</span>
+                            <strong style="color:#0f172a;">Rp{{ number_format($userBalance ?? 0, 0, ',', '.') }}</strong>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;font-size:13px;">
+                            <span style="color:#64748b;font-weight:600;">Total Tagihan</span>
+                            <strong style="color:#2563eb;">Rp{{ number_format($payTotal, 0, ',', '.') }}</strong>
+                        </div>
+                    </div>
+                    @if(($userBalance ?? 0) >= $payTotal)
+                    <form method="POST" action="{{ route('cv.checkout.saldo', $cv->access_token ?? $cv->id) }}" onsubmit="return confirm('Bayar CV ini memakai Saldo Akun sebesar Rp{{ number_format($payTotal, 0, ',', '.') }}?');">
+                        @csrf
+                        <button type="submit" style="width:100%;background:linear-gradient(135deg,#2563eb,#4f46e5);color:#ffffff;border:none;border-radius:12px;padding:14px 16px;font-size:15px;font-weight:800;cursor:pointer;" class="shadow-lg">
+                            Bayar Pakai Saldo Akun
+                        </button>
+                    </form>
+                    @else
+                    <div style="background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:12px;padding:12px 14px;font-size:12px;font-weight:700;">
+                        Saldo Akun Anda belum mencukupi untuk pembayaran ini. Silakan isi saldo dulu, atau pilih QRIS / Virtual Account.
+                    </div>
+                    @endif
+
+                    @else
+                    <!-- PANEL QRIS -->
                     <div class="flex items-center justify-center gap-2 mb-3">
                         <img src="https://upload.wikimedia.org/wikipedia/commons/a/a2/Logo_QRIS.svg" alt="QRIS" class="h-7 object-contain">
                     </div>
@@ -278,7 +364,6 @@
                         </span>
                     </p>
 
-                    <!-- QR Box -->
                     <div class="inline-block p-4 bg-white rounded-2xl shadow-inner border border-slate-200 dark:border-slate-700 mb-4">
                         @php
                             // QRIS hanya dari Fintar.
@@ -290,7 +375,7 @@
                         <img src="{{ $qrSrc }}" alt="QRIS Dinamis ToTap Store" class="w-52 h-52 mx-auto rounded-lg">
                         @else
                         <div class="w-52 mx-auto p-4 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs font-bold">
-                            QRIS pembayaran sedang tidak tersedia. Silakan muat ulang halaman ini beberapa saat lagi. Jangan membayar ke QRIS lain.
+                            QRIS pembayaran sedang tidak tersedia. Silakan muat ulang halaman ini beberapa saat lagi, atau pilih metode pembayaran lain. Jangan membayar ke QRIS lain.
                         </div>
                         @endif
                         <div class="mt-3 text-center space-y-0.5">
@@ -299,7 +384,6 @@
                         </div>
                     </div>
 
-                    <!-- Supported Badges -->
                     <div class="flex flex-wrap items-center justify-center gap-2 mb-6">
                         <span class="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-600 dark:text-slate-300 rounded">GoPay</span>
                         <span class="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-600 dark:text-slate-300 rounded">OVO</span>
@@ -309,56 +393,113 @@
                         <span class="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-600 dark:text-slate-300 rounded">Livin'</span>
                         <span class="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-600 dark:text-slate-300 rounded">BRImo</span>
                     </div>
+                    @endif
 
                     @php
                         $invNo = $cv->invoice_number ?? ('INV/CV/TTS/' . $cv->id);
                         $adminWa = '6285198503253';
-                        $waMsg = "Halo Admin ToTap Store, saya sudah melakukan pembayaran untuk CV & Resume:\n\n"
+                        $waMsg = "Halo Admin ToTap Store, saya butuh bantuan soal pembayaran CV & Resume:\n\n"
                                . "• No. Invoice: " . $invNo . "\n"
                                . "• Nama Pemesan: " . $cv->name . "\n"
-                               . "• Template: " . ($cv->template_name ?? 'CV') . "\n"
-                               . "• Total Tagihan: Rp " . number_format($payTotal, 0, ',', '.') . "\n\n"
-                               . "Berikut saya kirimkan bukti transfernya. Mohon bantu di-ACC ya min agar link download PDF aktif. Terima kasih!";
+                               . "• Template: " . ($cv->template_name ?? 'CV') . "\n\n"
+                               . "Pembayaran saya belum terkonfirmasi otomatis. Mohon bantu dicek ya min. Terima kasih!";
                         $waUrl = "https://wa.me/{$adminWa}?text=" . urlencode($waMsg);
                     @endphp
 
-                    <!-- WhatsApp Confirmation Button -->
-                    <a href="{{ $waUrl }}" target="_blank"
-                       style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: #ffffff !important;"
-                       class="w-full font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-emerald-500/25 transition-all transform hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center gap-2 text-sm sm:text-base mb-3 cursor-pointer">
-                        <svg class="w-5 h-5 flex-shrink-0" style="color: #ffffff !important;" fill="currentColor" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-5.805 1.534zm6.224-3.82c1.516.903 3.327 1.42 5.093 1.421 5.352 0 9.708-4.355 9.71-9.708.002-2.6-1.009-5.044-2.85-6.885-1.84-1.841-4.285-2.85-6.887-2.851-5.353 0-9.708 4.355-9.71 9.708-.001 1.82.518 3.593 1.498 5.126l-1.018 3.717 3.764-.989z"/></svg>
+                    <!-- Tombol cek pembayaran manual -->
+                    <button type="button" id="cv-check-paid-btn" onclick="checkCvPaid(true)"
+                       style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: #ffffff !important; border: none; cursor: pointer;"
+                       class="w-full font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-emerald-500/25 transition-all transform hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center gap-2 text-sm sm:text-base mb-2">
                         <span style="color: #ffffff !important; font-weight: 800;">Saya Sudah Membayar</span>
-                    </a>
+                    </button>
+                    <p id="cv-check-paid-msg" style="display:none;font-size:12px;font-weight:700;color:#b45309;margin-bottom:8px;"></p>
+                    <a href="{{ $waUrl }}" target="_blank" class="text-xs font-bold text-emerald-600 hover:underline inline-block mb-3">Pembayaran belum terkonfirmasi? Hubungi Admin via WhatsApp</a>
 
                     <!-- Locked Download Button -->
                     <div class="mt-2 p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700/60 text-center">
                         <button type="button" disabled class="w-full bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-500 font-bold py-2.5 px-3 rounded-lg flex items-center justify-center gap-2 text-xs cursor-not-allowed">
                             <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
-                            <span>Download PDF (Menunggu ACC Admin)</span>
+                            <span>Download PDF (Aktif Otomatis Setelah Bayar)</span>
                         </button>
                         <p class="text-[10px] text-slate-400 dark:text-slate-500 mt-2 leading-relaxed">
-                            ⚡ Halaman ini otomatis mengecek status. Begitu Admin meng-ACC pembayaran, tombol download di atas langsung berubah hijau dan aktif.
+                            ⚡ Halaman ini mengecek pembayaran otomatis tiap 5 detik. Begitu pembayaran terkonfirmasi, tombol download langsung aktif tanpa perlu menunggu admin.
                         </p>
                     </div>
+                    @endif
                 </div>
 
-                <!-- Auto Polling Script -->
+                <!-- Hitung mundur + cek status otomatis -->
                 <script>
                     const cvToken = "{{ $cv->access_token ?? $cv->id }}";
-                    const checkInterval = setInterval(async () => {
+                    const cvExpiresAt = {{ isset($expiresAt) ? $expiresAt->getTimestamp() * 1000 : 0 }};
+
+                    function copyCvVa() {
+                        const el = document.getElementById('cv-va-number');
+                        if (!el) return;
+                        const done = () => {
+                            const note = document.getElementById('cv-va-copied');
+                            if (note) { note.style.display = 'inline'; setTimeout(() => note.style.display = 'none', 2000); }
+                        };
+                        if (navigator.clipboard && navigator.clipboard.writeText) {
+                            navigator.clipboard.writeText(el.innerText.trim()).then(done).catch(done);
+                        } else {
+                            const ta = document.createElement('textarea');
+                            ta.value = el.innerText.trim();
+                            document.body.appendChild(ta);
+                            ta.select();
+                            try { document.execCommand('copy'); } catch (e) {}
+                            document.body.removeChild(ta);
+                            done();
+                        }
+                    }
+
+                    function tickCvCountdown() {
+                        const el = document.getElementById('cv-countdown');
+                        if (!el || !cvExpiresAt) return;
+                        let diff = Math.floor((cvExpiresAt - Date.now()) / 1000);
+                        if (diff <= 0) {
+                            el.innerText = '00:00:00';
+                            window.location.reload();
+                            return;
+                        }
+                        const jam = String(Math.floor(diff / 3600)).padStart(2, '0');
+                        const menit = String(Math.floor((diff % 3600) / 60)).padStart(2, '0');
+                        const detik = String(diff % 60).padStart(2, '0');
+                        el.innerText = jam + ':' + menit + ':' + detik;
+                    }
+                    tickCvCountdown();
+                    setInterval(tickCvCountdown, 1000);
+
+                    async function checkCvPaid(manual) {
+                        const btn = document.getElementById('cv-check-paid-btn');
+                        const msg = document.getElementById('cv-check-paid-msg');
+                        if (manual && btn) { btn.disabled = true; btn.style.opacity = '0.6'; }
                         try {
                             const res = await fetch(`/api/cv/${cvToken}/status`);
                             if (res.ok) {
                                 const data = await res.json();
                                 if (data.is_paid) {
-                                    clearInterval(checkInterval);
                                     window.location.reload();
+                                    return;
+                                }
+                                if (manual && msg) {
+                                    msg.innerText = 'Pembayaran belum terkonfirmasi. Tunggu sebentar lalu coba lagi, halaman ini juga mengecek otomatis tiap 5 detik.';
+                                    msg.style.display = 'block';
                                 }
                             }
                         } catch (err) {
-                            console.error("Status polling error:", err);
+                            if (manual && msg) {
+                                msg.innerText = 'Gagal mengecek status pembayaran. Periksa koneksi Anda lalu coba lagi.';
+                                msg.style.display = 'block';
+                            }
+                        } finally {
+                            if (manual && btn) { btn.disabled = false; btn.style.opacity = '1'; }
                         }
-                    }, 4000);
+                    }
+
+                    @if(empty($isExpired))
+                    setInterval(() => checkCvPaid(false), 5000);
+                    @endif
                 </script>
                 @endif
             </div>
