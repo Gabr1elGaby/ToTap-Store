@@ -490,7 +490,7 @@
                         @php
                             $inst = is_array($edu) ? ($edu["institution"] ?? "") : ($edu->institution ?? "");
                             $deg  = is_array($edu) ? ($edu["degree"] ?? "") : ($edu->degree ?? "");
-                            $maj  = is_array($edu) ? ($edu["major"] ?? ($edu["field"] ?? "")) : ($edu->major ?? ($edu["field"] ?? ""));
+                            $maj  = is_array($edu) ? ($edu["major"] ?? ($edu["field"] ?? "")) : ($edu->major ?? ($edu->field ?? ""));
                             $start= is_array($edu) ? ($edu["start_year"] ?? "") : ($edu->start_year ?? "");
                             $end  = is_array($edu) ? ($edu["end_year"] ?? "") : ($edu->end_year ?? "");
                             $isCur= is_array($edu) ? ($edu["is_current"] ?? false) : ($edu->is_current ?? false);

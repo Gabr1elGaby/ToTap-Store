@@ -125,8 +125,8 @@
         $getVal = function($obj, ...$keys) use ($userData) {
             if (isset($userData['cv'])) {
                 foreach ($keys as $k) {
-                    if (isset($userData['cv'][$k]) && !empty($userData['cv'][$k])) return $userData['cv'][$k];
-                    if (isset($userData['cv']->$k) && !empty($userData['cv']->$k)) return $userData['cv']->$k;
+                    if (is_array($userData['cv']) && isset($userData['cv'][$k]) && !empty($userData['cv'][$k])) return $userData['cv'][$k];
+                    if (is_object($userData['cv']) && isset($userData['cv']->$k) && !empty($userData['cv']->$k)) return $userData['cv']->$k;
                 }
             }
             foreach ($keys as $k) {
@@ -224,7 +224,7 @@
             @php
                 $inst = is_array($edu) ? ($edu["institution"] ?? "") : ($edu->institution ?? "");
                 $deg  = is_array($edu) ? ($edu["degree"] ?? "") : ($edu->degree ?? "");
-                $maj  = is_array($edu) ? ($edu["major"] ?? ($edu["field"] ?? "")) : ($edu->major ?? ($edu["field"] ?? ""));
+                $maj  = is_array($edu) ? ($edu["major"] ?? ($edu["field"] ?? "")) : ($edu->major ?? ($edu->field ?? ""));
                 $start= is_array($edu) ? ($edu["start_year"] ?? "") : ($edu->start_year ?? "");
                 $end  = is_array($edu) ? ($edu["end_year"] ?? "") : ($edu->end_year ?? "");
                 $isCur= is_array($edu) ? ($edu["is_current"] ?? false) : ($edu->is_current ?? false);
