@@ -282,6 +282,8 @@
         $internships = (!empty($internships) && count($internships) > 0) ? $internships : ($data->internships ?? ($userData["internships"] ?? []));
         $organizations = (!empty($organizations) && count($organizations) > 0) ? $organizations : ($data->organizations ?? ($userData["organizations"] ?? []));
         $certificates = (!empty($certificates) && count($certificates) > 0) ? $certificates : ($data->certificates ?? ($userData["certificates"] ?? []));
+        $languages = (!empty($languages) && count($languages) > 0) ? $languages : ($data->languages ?? ($userData["languages"] ?? []));
+        $achievements = (!empty($achievements) && count($achievements) > 0) ? $achievements : ($data->achievements ?? ($userData["achievements"] ?? []));
         $tools = (!empty($tools) && count($tools) > 0) ? $tools : ($data->tools ?? ($userData["tools"] ?? []));
     @endphp
 
@@ -398,6 +400,41 @@
                     @endforeach
                     @endif
 
+                    <!-- BAHASA / LANGUAGES -->
+                    @if(!empty($languages) && count($languages) > 0)
+                    <div class="sidebar-heading">Bahasa</div>
+                    <div class="skill-container">
+                        @foreach($languages as $lang)
+                            @php
+                                $ln = is_array($lang) ? ($lang["name"] ?? ($lang["language"] ?? "")) : ($lang->name ?? ($lang->language ?? ""));
+                                $lp = is_array($lang) ? ($lang["proficiency"] ?? ($lang["level"] ?? "")) : ($lang->proficiency ?? ($lang->level ?? ""));
+                            @endphp
+                            @if(!empty($ln))
+                            <div class="skill-bullet-item">• {{ $ln }}@if(!empty($lp)) ({{ $lp }})@endif</div>
+                            @endif
+                        @endforeach
+                    </div>
+                    @endif
+
+                    <!-- PRESTASI / ACHIEVEMENTS -->
+                    @if(!empty($achievements) && count($achievements) > 0)
+                    <div class="sidebar-heading">Prestasi</div>
+                    @foreach($achievements as $ach)
+                        @php
+                            $aTitle = is_array($ach) ? ($ach["title"] ?? ($ach["name"] ?? "")) : ($ach->title ?? ($ach->name ?? ""));
+                            $aYear = is_array($ach) ? ($ach["year"] ?? "") : ($ach->year ?? "");
+                            $aDesc = is_array($ach) ? ($ach["description"] ?? "") : ($ach->description ?? "");
+                        @endphp
+                        @if(!empty($aTitle))
+                        <div class="cert-item">
+                            <div class="cert-title">{{ $aTitle }}</div>
+                            @if(!empty($aDesc))<div class="cert-issuer">{{ $aDesc }}</div>@endif
+                            @if(!empty($aYear))<div class="cert-year">{{ $aYear }}</div>@endif
+                        </div>
+                        @endif
+                    @endforeach
+                    @endif
+
                 </td>
 
                 <!-- MAIN CONTENT (68%) -->
@@ -425,8 +462,9 @@
                             $start= is_array($exp) ? ($exp["start_year"] ?? "") : ($exp->start_year ?? "");
                             $end  = is_array($exp) ? ($exp["end_year"] ?? "") : ($exp->end_year ?? "");
                             $isCur= is_array($exp) ? ($exp["is_current"] ?? false) : ($exp->is_current ?? false);
-                            $dateStr = $start ? ($start . " - " . ($isCur ? "Sekarang" : ($end ?: "Sekarang"))) : ($end ?: "");
+                            $dateStr = $isCur ? trim($start . " - Sekarang", " -") : trim($start . ($end ? " - " . $end : ""), " -");
                             $desc = is_array($exp) ? ($exp["description"] ?? "") : ($exp->description ?? "");
+                            $loc = is_array($exp) ? ($exp["location"] ?? "") : ($exp->location ?? "");
                         @endphp
                         @if(!empty($comp) || !empty($pos))
                         <div class="item-block">
@@ -436,7 +474,7 @@
                                     <td class="item-date">{{ $dateStr }}</td>
                                 </tr>
                             </table>
-                            <div class="item-subtitle">{{ $comp }}</div>
+                            <div class="item-subtitle">{{ $comp }}@if(!empty($loc)), {{ $loc }}@endif</div>
                             @if(!empty($desc))
                             <div class="item-desc">{!! nl2br(e($desc)) !!}</div>
                             @endif
@@ -455,8 +493,11 @@
                             $maj  = is_array($edu) ? ($edu["major"] ?? ($edu["field"] ?? "")) : ($edu->major ?? ($edu["field"] ?? ""));
                             $start= is_array($edu) ? ($edu["start_year"] ?? "") : ($edu->start_year ?? "");
                             $end  = is_array($edu) ? ($edu["end_year"] ?? "") : ($edu->end_year ?? "");
-                            $dateStr = $start ? ($start . " - " . ($end ?: "Sekarang")) : ($end ?: "");
+                            $isCur= is_array($edu) ? ($edu["is_current"] ?? false) : ($edu->is_current ?? false);
+                            $loc  = is_array($edu) ? ($edu["location"] ?? "") : ($edu->location ?? "");
+                            $dateStr = $isCur ? trim($start . " - Sekarang", " -") : trim($start . ($end ? " - " . $end : ""), " -");
                             $sub  = trim($deg . ($deg && $maj ? " - " : "") . $maj);
+                            $sub = trim($sub . (!empty($loc) ? ($sub ? ", " : "") . $loc : ""));
                             $desc = is_array($edu) ? ($edu["description"] ?? "") : ($edu->description ?? "");
                         @endphp
                         @if(!empty($inst))
@@ -480,14 +521,17 @@
                     @foreach($projects as $proj)
                         @php
                             $pName = is_array($proj) ? ($proj["name"] ?? "") : ($proj->name ?? "");
+                            $pRole = is_array($proj) ? ($proj["role"] ?? "") : ($proj->role ?? "");
+                            $pYear = is_array($proj) ? ($proj["year"] ?? "") : ($proj->year ?? "");
                             $pTech = is_array($proj) ? ($proj["technologies"] ?? "") : ($proj->technologies ?? "");
                             $pLink = is_array($proj) ? ($proj["link"] ?? "") : ($proj->link ?? "");
                             $pDesc = is_array($proj) ? ($proj["description"] ?? "") : ($proj->description ?? "");
                         @endphp
                         @if(!empty($pName))
                         <div class="item-block">
-                            <div class="item-title">{{ $pName }} @if($pLink)<span style="font-weight: normal; font-size: 6.5pt; color: #db2777;">({{ $pLink }})</span>@endif</div>
-                            @if(!empty($pTech))<div class="item-subtitle" style="font-size: 7pt;">{{ $pTech }}</div>@endif
+                            <div class="item-title">{{ $pName }} @if($pYear)<span style="font-weight: normal; font-size: 6.5pt; color: #db2777;">({{ $pYear }})</span>@endif @if($pLink)<span style="font-weight: normal; font-size: 6.5pt; color: #db2777;">({{ $pLink }})</span>@endif</div>
+                            @php $pSub = implode(" | ", array_filter([$pRole, $pTech])); @endphp
+                            @if(!empty($pSub))<div class="item-subtitle" style="font-size: 7pt;">{{ $pSub }}</div>@endif
                             @if(!empty($pDesc))<div class="item-desc">{!! nl2br(e($pDesc)) !!}</div>@endif
                         </div>
                         @endif
@@ -503,7 +547,7 @@
                             $pos  = is_array($intern) ? ($intern["position"] ?? "") : ($intern->position ?? "");
                             $start= is_array($intern) ? ($intern["start_year"] ?? "") : ($intern->start_year ?? "");
                             $end  = is_array($intern) ? ($intern["end_year"] ?? ($intern["period"] ?? "")) : ($intern->end_year ?? ($intern->period ?? ""));
-                            $dateStr = $start ? ($start . " - " . ($end ?: "Sekarang")) : ($end ?: "");
+                            $dateStr = trim($start . ($end ? " - " . $end : ""), " -");
                             $desc = is_array($intern) ? ($intern["description"] ?? "") : ($intern->description ?? "");
                         @endphp
                         @if(!empty($comp) || !empty($pos))

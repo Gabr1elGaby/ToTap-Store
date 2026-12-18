@@ -219,6 +219,9 @@
         $internships = (!empty($internships) && count($internships) > 0) ? $internships : ($data->internships ?? ($userData["internships"] ?? []));
         $organizations = (!empty($organizations) && count($organizations) > 0) ? $organizations : ($data->organizations ?? ($userData["organizations"] ?? []));
         $certificates = (!empty($certificates) && count($certificates) > 0) ? $certificates : ($data->certificates ?? ($userData["certificates"] ?? []));
+        $tools = (!empty($tools) && count($tools) > 0) ? $tools : ($data->tools ?? ($userData["tools"] ?? []));
+        $languages = (!empty($languages) && count($languages) > 0) ? $languages : ($data->languages ?? ($userData["languages"] ?? []));
+        $achievements = (!empty($achievements) && count($achievements) > 0) ? $achievements : ($data->achievements ?? ($userData["achievements"] ?? []));
 
         $photoSrc = $getVal($data, "photo");
         if (empty($photoSrc) && !empty($userData['cv'])) {
@@ -268,20 +271,31 @@
                     <div class="side-value">{{ $getVal($data, "linkedin") }}</div>
                 </div>
                 @endif
+                @if($getVal($data, "website") !== "")
+                <div class="side-item">
+                    <div class="side-label">WEBSITE / PORTOFOLIO</div>
+                    <div class="side-value">{{ $getVal($data, "website") }}</div>
+                </div>
+                @endif
 
                 <!-- SKILLS -->
                 @if(!empty($skills) && count($skills) > 0)
-                <div class="side-heading">Keahlian & Tools</div>
+                <div class="side-heading">Keahlian</div>
                 @foreach($skills as $sk)
                     @php
                         $sName = $p($sk, "name");
-                        $sLvl  = $p($sk, "level", 80);
-                        $sLvl  = is_numeric($sLvl) ? (int)$sLvl : 80;
+                        $sLvl  = $p($sk, "level");
                     @endphp
+                    @if(!empty($sName))
+                        @if(!empty($sLvl) && is_numeric($sLvl) && $sLvl > 0)
                     <div class="skill-row">
-                        <div class="skill-name-row">{{ $sName }} ({{ $sLvl }}%)</div>
-                        <div class="skill-bar-bg"><div class="skill-bar-fill" style="width: {{ $sLvl }}%;"></div></div>
+                        <div class="skill-name-row">{{ $sName }} ({{ (int)$sLvl }}%)</div>
+                        <div class="skill-bar-bg"><div class="skill-bar-fill" style="width: {{ (int)$sLvl }}%;"></div></div>
                     </div>
+                        @else
+                    <div class="side-item" style="margin-bottom: 2.5pt;">• {{ $sName }}</div>
+                        @endif
+                    @endif
                 @endforeach
                 @endif
 
@@ -298,6 +312,45 @@
                         <div class="side-value" style="font-weight: bold;">{{ $cName }}</div>
                         @if($cIssuer || $cYear)<div style="font-size: 6pt; color: #94a3b8;">{{ $cIssuer }} @if($cYear)({{ $cYear }})@endif</div>@endif
                     </div>
+                @endforeach
+                @endif
+
+                <!-- TOOLS -->
+                @if(!empty($tools) && count($tools) > 0)
+                <div class="side-heading">Tools & Software</div>
+                @foreach($tools as $tool)
+                    @php $tName = is_array($tool) ? ($tool["name"] ?? "") : ($tool->name ?? ""); @endphp
+                    @if(!empty($tName))<div class="side-item" style="margin-bottom: 2.5pt;">• {{ $tName }}</div>@endif
+                @endforeach
+                @endif
+
+                <!-- BAHASA / LANGUAGES -->
+                @if(!empty($languages) && count($languages) > 0)
+                <div class="side-heading">Bahasa</div>
+                @foreach($languages as $lang)
+                    @php
+                        $ln = is_array($lang) ? ($lang["name"] ?? ($lang["language"] ?? "")) : ($lang->name ?? ($lang->language ?? ""));
+                        $lp = is_array($lang) ? ($lang["proficiency"] ?? ($lang["level"] ?? "")) : ($lang->proficiency ?? ($lang->level ?? ""));
+                    @endphp
+                    @if(!empty($ln))<div class="side-item" style="margin-bottom: 2.5pt;">• {{ $ln }}@if(!empty($lp)) ({{ $lp }})@endif</div>@endif
+                @endforeach
+                @endif
+
+                <!-- PRESTASI / ACHIEVEMENTS -->
+                @if(!empty($achievements) && count($achievements) > 0)
+                <div class="side-heading">Prestasi</div>
+                @foreach($achievements as $ach)
+                    @php
+                        $aTitle = is_array($ach) ? ($ach["title"] ?? ($ach["name"] ?? "")) : ($ach->title ?? ($ach->name ?? ""));
+                        $aYear = is_array($ach) ? ($ach["year"] ?? "") : ($ach->year ?? "");
+                        $aDesc = is_array($ach) ? ($ach["description"] ?? "") : ($ach->description ?? "");
+                    @endphp
+                    @if(!empty($aTitle))
+                    <div class="side-item">
+                        <div class="side-value" style="font-weight: bold;">{{ $aTitle }}</div>
+                        @if($aDesc || $aYear)<div style="font-size: 6pt; color: #94a3b8;">{{ $aDesc }} @if($aYear)({{ $aYear }})@endif</div>@endif
+                    </div>
+                    @endif
                 @endforeach
                 @endif
             </td>
@@ -329,8 +382,9 @@
                         $start= $p($exp, "start_year");
                         $end  = $p($exp, "end_year");
                         $isCur= $p($exp, "is_current");
-                        $dateStr = $start ? ($start . " - " . ($isCur ? "Sekarang" : ($end ?: "Sekarang"))) : ($end ?: "");
+                        $dateStr = $isCur ? trim($start . " - Sekarang", " -") : trim($start . ($end ? " - " . $end : ""), " -");
                         $desc = $p($exp, "description");
+                        $loc = $p($exp, "location");
                     @endphp
                     <div class="item-block">
                         <table class="item-header-table">
@@ -339,7 +393,7 @@
                                 <td class="item-date">{{ $dateStr }}</td>
                             </tr>
                         </table>
-                        <div class="item-subtitle">{{ $comp }}</div>
+                        <div class="item-subtitle">{{ $comp }}@if(!empty($loc)), {{ $loc }}@endif</div>
                         @if(!empty($desc))<div class="item-desc">{!! nl2br(e($desc)) !!}</div>@endif
                     </div>
                 @endforeach
@@ -355,8 +409,11 @@
                         $maj  = $p($edu, "major", $p($edu, "field"));
                         $start= $p($edu, "start_year");
                         $end  = $p($edu, "end_year");
-                        $dateStr = $start ? ($start . " - " . ($end ?: "Sekarang")) : ($end ?: "");
+                        $isCur= $p($edu, "is_current");
+                        $loc  = $p($edu, "location");
+                        $dateStr = $isCur ? trim($start . " - Sekarang", " -") : trim($start . ($end ? " - " . $end : ""), " -");
                         $sub  = trim($deg . ($deg && $maj ? " - " : "") . $maj);
+                        $sub = trim($sub . (!empty($loc) ? ($sub ? ", " : "") . $loc : ""));
                         $desc = $p($edu, "description");
                     @endphp
                     <div class="item-block">
@@ -391,8 +448,9 @@
                         $start= $p($exp, "start_year");
                         $end  = $p($exp, "end_year");
                         $isCur= $p($exp, "is_current");
-                        $dateStr = $start ? ($start . " - " . ($isCur ? "Sekarang" : ($end ?: "Sekarang"))) : ($end ?: "");
+                        $dateStr = $isCur ? trim($start . " - Sekarang", " -") : trim($start . ($end ? " - " . $end : ""), " -");
                         $desc = $p($exp, "description");
+                        $loc = $p($exp, "location");
                     @endphp
                     <div class="item-block">
                         <table class="item-header-table">
@@ -401,7 +459,7 @@
                                 <td class="item-date">{{ $dateStr }}</td>
                             </tr>
                         </table>
-                        <div class="item-subtitle">{{ $comp }}</div>
+                        <div class="item-subtitle">{{ $comp }}@if(!empty($loc)), {{ $loc }}@endif</div>
                         @if(!empty($desc))<div class="item-desc">{!! nl2br(e($desc)) !!}</div>@endif
                     </div>
                 @endforeach
@@ -417,7 +475,8 @@
                         $pTech = $p($prj, "technologies");
                         $pLink = $p($prj, "link");
                         $pDesc = $p($prj, "description");
-                        $pSub  = implode(" | ", array_filter([$pRole, $pTech, $pLink]));
+                        $pYear = $p($prj, "year");
+                        $pSub  = implode(" | ", array_filter([$pRole, $pYear, $pTech, $pLink]));
                     @endphp
                     <div class="item-block">
                         <div class="item-title">{{ $pName }}</div>

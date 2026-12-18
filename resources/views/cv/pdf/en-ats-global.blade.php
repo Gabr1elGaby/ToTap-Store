@@ -129,6 +129,9 @@
         $internships = (!empty($internships) && count($internships) > 0) ? $internships : ($data->internships ?? ($userData["internships"] ?? []));
         $organizations = (!empty($organizations) && count($organizations) > 0) ? $organizations : ($data->organizations ?? ($userData["organizations"] ?? []));
         $certificates = (!empty($certificates) && count($certificates) > 0) ? $certificates : ($data->certificates ?? ($userData["certificates"] ?? []));
+        $tools = (!empty($tools) && count($tools) > 0) ? $tools : ($data->tools ?? ($userData["tools"] ?? []));
+        $languages = (!empty($languages) && count($languages) > 0) ? $languages : ($data->languages ?? ($userData["languages"] ?? []));
+        $achievements = (!empty($achievements) && count($achievements) > 0) ? $achievements : ($data->achievements ?? ($userData["achievements"] ?? []));
     @endphp
 
     <div class="ats-page">
@@ -141,6 +144,7 @@
                 @if(!empty($data->email))<span>{{ $data->email }}</span> •@endif
                 @if($getVal($data, "address", "location") !== "")<span>{{ $getVal($data, "address", "location") }}</span> •@endif
                 @if(!empty($data->linkedin))<span>{{ $data->linkedin }}</span>@endif
+                @if($getVal($data, "website") !== "") • <span>{{ $getVal($data, "website") }}</span>@endif
             </div>
         </div>
 
@@ -160,13 +164,14 @@
                 $start= is_array($exp) ? ($exp["start_year"] ?? "") : ($exp->start_year ?? "");
                 $end  = is_array($exp) ? ($exp["end_year"] ?? "") : ($exp->end_year ?? "");
                 $isCur= is_array($exp) ? ($exp["is_current"] ?? false) : ($exp->is_current ?? false);
-                $dateStr = $start ? ($start . " - " . ($isCur ? "Present" : ($end ?: "Present"))) : ($end ?: "");
+                $dateStr = $isCur ? trim($start . " - Present", " -") : trim($start . ($end ? " - " . $end : ""), " -");
                 $desc = is_array($exp) ? ($exp["description"] ?? "") : ($exp->description ?? "");
+                $loc = is_array($exp) ? ($exp["location"] ?? "") : ($exp->location ?? "");
             @endphp
             <div class="item-block">
                 <table class="item-header-table">
                     <tr>
-                        <td class="item-title">{{ $pos }} — {{ $comp }}</td>
+                        <td class="item-title">{{ $pos }} — {{ $comp }}@if(!empty($loc)), {{ $loc }}@endif</td>
                         <td class="item-date">{{ $dateStr }}</td>
                     </tr>
                 </table>
@@ -185,8 +190,11 @@
                 $maj  = is_array($edu) ? ($edu["major"] ?? ($edu["field"] ?? "")) : ($edu->major ?? ($edu["field"] ?? ""));
                 $start= is_array($edu) ? ($edu["start_year"] ?? "") : ($edu->start_year ?? "");
                 $end  = is_array($edu) ? ($edu["end_year"] ?? "") : ($edu->end_year ?? "");
-                $dateStr = $start ? ($start . " - " . ($end ?: "Present")) : ($end ?: "");
+                $isCur= is_array($edu) ? ($edu["is_current"] ?? false) : ($edu->is_current ?? false);
+                $loc  = is_array($edu) ? ($edu["location"] ?? "") : ($edu->location ?? "");
+                $dateStr = $isCur ? trim($start . " - Present", " -") : trim($start . ($end ? " - " . $end : ""), " -");
                 $sub  = trim($deg . ($deg && $maj ? " - " : "") . $maj);
+                $sub = trim($sub . (!empty($loc) ? ($sub ? ", " : "") . $loc : ""));
                 $desc = is_array($edu) ? ($edu["description"] ?? "") : ($edu->description ?? "");
             @endphp
             <div class="item-block">
@@ -212,7 +220,8 @@
                 $pTech = is_array($prj) ? ($prj["technologies"] ?? "") : ($prj->technologies ?? "");
                 $pLink = is_array($prj) ? ($prj["link"] ?? "") : ($prj->link ?? "");
                 $pDesc = is_array($prj) ? ($prj["description"] ?? "") : ($prj->description ?? "");
-                $pSub  = implode(" | ", array_filter([$pRole, $pTech, $pLink]));
+                $pYear = is_array($prj) ? ($prj["year"] ?? "") : ($prj->year ?? "");
+                $pSub  = implode(" | ", array_filter([$pRole, $pYear, $pTech, $pLink]));
             @endphp
             <div class="item-block">
                 <div class="item-title">{{ $pName }}</div>
@@ -295,6 +304,52 @@
                 <div class="item-title">{{ $cName }} @if($cIssuer)— {{ $cIssuer }}@endif @if($cYear)({{ $cYear }})@endif</div>
             </div>
         @endforeach
+        @endif
+
+        @if(!empty($tools) && count($tools) > 0)
+        <div class="section-heading">Tools & Software</div>
+        <div class="item-desc">
+            @php
+                $toolNames = [];
+                foreach($tools as $tool) {
+                    $tn = is_array($tool) ? ($tool["name"] ?? "") : ($tool->name ?? "");
+                    if (!empty($tn)) $toolNames[] = $tn;
+                }
+            @endphp
+            {{ implode(" • ", $toolNames) }}
+        </div>
+        @endif
+
+        @if(!empty($achievements) && count($achievements) > 0)
+        <div class="section-heading">Achievements</div>
+        @foreach($achievements as $ach)
+            @php
+                $aTitle = is_array($ach) ? ($ach["title"] ?? ($ach["name"] ?? "")) : ($ach->title ?? ($ach->name ?? ""));
+                $aYear = is_array($ach) ? ($ach["year"] ?? "") : ($ach->year ?? "");
+                $aDesc = is_array($ach) ? ($ach["description"] ?? "") : ($ach->description ?? "");
+            @endphp
+            @if(!empty($aTitle))
+            <div class="item-block">
+                <div class="item-title">{{ $aTitle }} @if($aYear)({{ $aYear }})@endif</div>
+                @if(!empty($aDesc))<div class="item-desc">{{ $aDesc }}</div>@endif
+            </div>
+            @endif
+        @endforeach
+        @endif
+
+        @if(!empty($languages) && count($languages) > 0)
+        <div class="section-heading">Languages</div>
+        <div class="item-desc">
+            @php
+                $languageNames = [];
+                foreach($languages as $lang) {
+                    $ln = is_array($lang) ? ($lang["name"] ?? ($lang["language"] ?? "")) : ($lang->name ?? ($lang->language ?? ""));
+                    $lp = is_array($lang) ? ($lang["proficiency"] ?? ($lang["level"] ?? "")) : ($lang->proficiency ?? ($lang->level ?? ""));
+                    if (!empty($ln)) $languageNames[] = $ln . ($lp ? " (" . $lp . ")" : "");
+                }
+            @endphp
+            {{ implode(" • ", $languageNames) }}
+        </div>
         @endif
     </div>
 </body>
