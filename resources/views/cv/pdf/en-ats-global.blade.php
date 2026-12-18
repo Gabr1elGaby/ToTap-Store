@@ -23,8 +23,7 @@
             line-height: 1.4;
         }
         .ats-page {
-            width: 100%;
-            padding: 0;
+            padding: 42px 48px;
             box-sizing: border-box;
             background-color: #ffffff;
         }
