@@ -568,9 +568,49 @@
                     
                     const activeStepIds = templateConfig[this.templateSlug] || templateConfig['ats'];
                     this.steps = this.allSteps.filter(step => activeStepIds.includes(step.id));
-                    
+
+                    // Pulihkan isian yang tersimpan otomatis di browser
+                    // ini, supaya form tidak hilang saat halaman dimuat
+                    // ulang atau setelah kembali dari halaman login.
+                    this.restoreDraft();
+
                     // Initial render
                     this.updatePreview();
+                },
+
+                draftKey() {
+                    return 'cv_draft_' + this.templateSlug;
+                },
+
+                saveDraft() {
+                    try {
+                        // Foto base64 tidak ikut disimpan: ukurannya
+                        // besar dan bisa melebihi kuota localStorage.
+                        const draft = { ...this.data, photo: null };
+                        localStorage.setItem(this.draftKey(), JSON.stringify(draft));
+                    } catch (e) {
+                        // Kuota penuh atau localStorage tidak tersedia:
+                        // form tetap berjalan tanpa simpanan otomatis.
+                    }
+                },
+
+                restoreDraft() {
+                    try {
+                        const raw = localStorage.getItem(this.draftKey());
+                        if (!raw) return;
+                        const draft = JSON.parse(raw);
+                        if (!draft || typeof draft !== 'object') return;
+                        const templateId = this.data.template_id;
+                        this.data = { ...this.data, ...draft, photo: null, template_id: templateId };
+                    } catch (e) {
+                        // Draf rusak diabaikan, mulai dari form kosong.
+                    }
+                },
+
+                clearDraft() {
+                    try {
+                        localStorage.removeItem(this.draftKey());
+                    } catch (e) {}
                 },
 
                 handlePhotoUpload(event) {
@@ -637,6 +677,7 @@
                 },
 
                 async updatePreview() {
+                    this.saveDraft();
                     this.previewLoading = true;
                     try {
                         const response = await fetch(`/cv/preview/${this.templateSlug}`, {
@@ -684,18 +725,31 @@
                             cancelButtonText: 'Batal'
                         }).then((result) => {
                             if (result.isConfirmed) {
-                                window.dispatchEvent(new CustomEvent('open-login'));
+                                // Modal auth tidak tersedia di halaman
+                                // ini, jadi arahkan ke halaman login.
+                                // Setelah login pengguna dikembalikan ke
+                                // form CV ini dan isiannya pulih dari
+                                // simpanan otomatis browser.
+                                this.saveDraft();
+                                window.location.href = '{{ route("login") }}';
                             }
                         });
                     } else {
                         alert('Silakan login terlebih dahulu!');
-                        window.dispatchEvent(new CustomEvent('open-login'));
+                        this.saveDraft();
+                        window.location.href = '{{ route("login") }}';
                     }
                     return;
                     @endguest
 
                     if (!this.data.name || !this.data.email) {
-                        alert("Mohon isi Nama Lengkap dan Email di Step 1.");
+                        alert("Mohon isi Nama Lengkap dan Email di langkah Data Pribadi.");
+                        this.currentStep = 0;
+                        return;
+                    }
+
+                    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.data.email.trim())) {
+                        alert("Format Email belum benar, contoh: nama@email.com. Periksa kembali di langkah Data Pribadi.");
                         this.currentStep = 0;
                         return;
                     }
@@ -713,9 +767,18 @@
                         });
                         
                         const result = await response.json();
-                        
+
                         if (response.ok && result.redirect) {
+                            // Checkout berhasil dibuat: draf tidak
+                            // diperlukan lagi.
+                            this.clearDraft();
                             window.location.href = result.redirect;
+                        } else if (result.errors) {
+                            // Tampilkan semua pesan validasi server
+                            // apa adanya, jangan diam.
+                            const messages = Object.values(result.errors).flat();
+                            alert("Form belum bisa disimpan:\n\n" + messages.map(m => "- " + m).join("\n"));
+                            this.currentStep = 0;
                         } else {
                             alert(result.message || "Gagal menyimpan CV. Periksa kembali form Anda.");
                             console.error(result);
