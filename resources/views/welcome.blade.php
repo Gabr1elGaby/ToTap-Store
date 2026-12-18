@@ -3,7 +3,7 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <link rel="canonical" href="https://totapstore.com">
+        <link rel="canonical" href="https://totapstore.com/">
         <meta name="google-site-verification" content="oxfKQl2rW_hSKMa0neoDOXt1oeVRlOwxuADP8NE4fkg" />
         <!-- Google Tag Manager dan GA4 dimuat TERTUNDA: skrip analitik
              (sekitar 297 KiB) tidak lagi ikut muatan awal halaman, supaya
@@ -46,19 +46,37 @@
         <meta property="og:image" content="{{ asset('images/logo-totap-v2.png') }}">
         <meta property="og:url" content="{{ url('/') }}">
         <meta property="og:type" content="website">
+        <meta property="og:site_name" content="ToTap Store">
 
-        <!-- Schema.org JSON-LD: identitas organisasi dan akun resmi,
-             agar Google mengaitkan website dengan YouTube ToTap Store.
-             Tautan luar tidak masuk sitemap, ini jalur resminya. -->
+        <!-- Schema.org JSON-LD: nama situs dan identitas organisasi
+             beserta akun resminya, agar Google mengenali brand
+             ToTap Store dan tidak mengoreksinya menjadi kata lain.
+             WebSite adalah sinyal nama situs yang dibaca Google
+             bersama og:site_name, judul, dan H1 beranda. -->
         <script type="application/ld+json">
         {!! json_encode([
             chr(64) . 'context' => 'https://schema.org',
-            chr(64) . 'type' => 'Organization',
-            'name' => 'ToTap Store',
-            'url' => url('/'),
-            'logo' => asset('images/logo-totap-v2.png'),
-            'sameAs' => [
-                'https://www.youtube.com/@totapstore',
+            chr(64) . 'graph' => [
+                [
+                    chr(64) . 'type' => 'WebSite',
+                    chr(64) . 'id' => url('/') . '#website',
+                    'name' => 'ToTap Store',
+                    'alternateName' => ['TotapStore', 'totapstore.com'],
+                    'url' => url('/'),
+                    'publisher' => [chr(64) . 'id' => url('/') . '#organization'],
+                ],
+                [
+                    chr(64) . 'type' => 'Organization',
+                    chr(64) . 'id' => url('/') . '#organization',
+                    'name' => 'ToTap Store',
+                    'alternateName' => 'TotapStore',
+                    'url' => url('/'),
+                    'logo' => asset('images/logo-totap-v2.png'),
+                    'sameAs' => [
+                        'https://www.youtube.com/@totapstore',
+                        'https://www.tiktok.com/@totap.store',
+                    ],
+                ],
             ],
         ], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) !!}
         </script>
@@ -334,7 +352,7 @@
                  :style="`transform: translateY(${scrollY * 0.3}px); opacity: ${1 - (scrollY / 400)};`">
                 <div class="text-center max-w-4xl mx-auto">
                     <h1 class="text-4xl md:text-6xl font-extrabold text-gray-900 dark:text-white leading-tight mb-6 tracking-tight">
-                        Pusat Layanan Digital <br>
+                        ToTap Store, Pusat Layanan Digital <br>
                         <span class="text-blue-600 dark:text-blue-500">& Top Up Terlengkap.</span>
                     </h1>
                     <p class="text-lg text-gray-600 dark:text-gray-400 mb-10 leading-relaxed max-w-2xl mx-auto">
